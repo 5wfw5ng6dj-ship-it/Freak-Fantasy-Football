@@ -118,6 +118,7 @@ button.pri{background:var(--turf);color:var(--chalk);border-color:transparent}
 .olmore{font:inherit;font-size:12px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;min-height:0;display:block;margin:2px auto 4px}.olx[hidden]{display:none!important}
 html[data-look=silver] .olmore{border:1.5px solid #e0142a;color:#e0142a;font-weight:700}html[data-look=silver] .olmore[aria-expanded=true]{background:rgba(224,20,42,.12)}
 html[data-look=grid] .olv b{color:#fff}
+.mesel{display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:12px;color:var(--mute);margin:0 0 6px}.mesel select{font:inherit;font-size:13px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card,transparent);color:var(--ink)}
 .sxl{list-style:none;margin:0;padding:0;font-size:12px}
 .sxl li{display:grid!important;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;padding:2px 0;border:0!important}
 .sxl .sv{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.sxl b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -173,7 +174,7 @@ body{font-family:var(--fbody)}
 .hub a{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;padding:14px 16px}
 .hub .ic{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font:400 19px var(--fnum);color:#160a22;flex:none}
 .hub b{display:block;font-size:18px;line-height:1.15}.hub .d{display:block;font-size:13px;color:var(--mute)}
-.hub .ar{margin-left:auto;font-size:22px;color:var(--acc)}
+.hub .ar{margin-left:auto;font-size:22px;color:var(--acc);flex:none}.hub a>span:nth-child(2){min-width:0;flex:1}
 .psearch{position:relative;max-width:520px;margin:0 0 16px}
 .psearch input{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .psres{display:grid;gap:4px;margin-top:6px}
@@ -747,13 +748,13 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let LANG='de';const L=(de,en)=>LANG==='en'?en:de;const LOC=()=>LANG==='en'?'en-US':'de-DE';
 const f1=v=>(Math.round(v*100)/100).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2});
 const PAIR=[['QB','DL','QB','DL'],['RBTE','LB','RB+TE','LB'],['WR','DB','WR','DB']];
-const ME='Corv29';
+let ME='Corv29';const MEID=()=>((D&&D.teams||[]).find(t=>t.mgr===ME)||{}).id;
 let D,T={},R=[],RN=null,RF=[],ODDS=null,NEXT0=null,state={week:null,team:null};
 function futCtx(f,fn){const n0=D.next,o0=D.olp;D.next=f;D.olp=f.olp||{};try{return fn()}finally{D.next=n0;D.olp=o0}}
 const isQ=w=>typeof w==='string'&&w[0]==='q',futOf=w=>isQ(w)?(D.fut||[]).findIndex(f=>'q'+f.week===w):-1;
 function curList(){const w=state.week;if(w==='p')return RN;const i=futOf(w);if(i>=0)return RF[i];return R[(+w||D.weeks.length)-1]}
 try{const s=JSON.parse(localStorage.getItem('duell-ui')||'{}');state={...state,...s}}catch(e){}
-if(state.lang==='en')LANG='en';
+if(state.lang==='en')LANG='en';if(state.me)ME=state.me;
 const LOOKS=['silver','grid','vice'];if(!LOOKS.includes(state.look))state.look='silver';document.documentElement.dataset.look=state.look;
 let JN={};const jn=(n,c='')=>JN[n]?`<span class="jn ${c}">${esc(JN[n])}</span>`:'';const DEFG={DL:1,LB:1,DB:1};let PINFO={};
 const save=()=>{try{localStorage.setItem('duell-ui',JSON.stringify(state))}catch(e){}};
@@ -779,6 +780,7 @@ function attack(me,op){
   return{duels,floor,bp:me.bp,total,K:a.K,off:a.QB+a.RBTE+a.WR};
 }
 function game(g,wk,proj){
+  {const mi=MEID();if(mi!=null&&g[1]&&g[1].t===mi)g=[g[1],g[0]]}
   const [A,B]=g;prep(A,wk,proj);prep(B,wk,proj);const ra=attack(A,B),rb=attack(B,A);
   let w=ra.total>rb.total?0:rb.total>ra.total?1:(ra.off>rb.off?0:rb.off>ra.off?1:-1);
   const ow=A.o>B.o?0:1;
@@ -1597,8 +1599,10 @@ async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM
     livePill((live.size?'LIVE ':L('Stand ','Updated '))+LIVEAT.toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'}),live.size>0)}
   catch(e){livePill(L('Live-Fehler – neuer Versuch in 1 Min.','Live error – retrying in 1 min'),false)}}
 function livePill(t,on){const p=document.getElementById('livepill');if(!p)return;p.querySelector('span').textContent=t;p.classList.toggle('on',!!on)}
-function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=RNP.find(x=>x.A.t===g.A.t&&x.B.t===g.B.t);if(!q)return '';
-  const me=i?q.rb.total:q.ra.total,ot=i?q.ra.total:q.rb.total;
+function rnpOf(a,b){return RNP?RNP.find(x=>(x.A.t===a&&x.B.t===b)||(x.A.t===b&&x.B.t===a)):null}
+const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
+function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
+  const mt=i?g.B.t:g.A.t,ot0=i?g.A.t:g.B.t,me=rnpTot(q,mt),ot=rnpTot(q,ot0);
   return `<div class="lproj${me>ot?' win '+(i?'tb':'ta'):''}">${L('Prognose','Projected')} ${f1(me)}</div>`}
 function liveSide(x,STA,PRJ,DONE,LIVE,zero){const SC=LM.SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
   const M={QB:'QB',RB:'RBTE',FB:'RBTE',TE:'RBTE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB'},OFF=new Set(['QB','RBTE','WR']);
@@ -1996,9 +2000,10 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
 
 function vHub(){
   const me=Object.values(T).find(t=>t.mgr===ME);
-  let game='';if(me&&RN){const g=RN.find(g=>g.A.t===me.id||g.B.t===me.id);if(g){const i=g.A.t===me.id?0:1;game=`${L('gegen','vs')} ${esc(nm(i?g.A.t:g.B.t))} · ${L('Prognose','forecast')} ${f1(i?g.rb.total:g.ra.total)} : ${f1(i?g.ra.total:g.rb.total)}`}}
+  let game='';if(me&&RN){const g=RN.find(g=>g.A.t===me.id||g.B.t===me.id);if(g){const i=g.A.t===me.id?0:1;const q=D.next&&D.next.isLive?rnpOf(g.A.t,g.B.t):null,mt=i?g.B.t:g.A.t,ot=i?g.A.t:g.B.t;game=`${L('gegen','vs')} ${esc(nm(ot))} · ${q?`${L('Stand','Score')} ${f1(i?g.rb.total:g.ra.total)} : ${f1(i?g.ra.total:g.rb.total)} · ${L('Prognose','forecast')} ${f1(rnpTot(q,mt))} : ${f1(rnpTot(q,ot))}`:`${L('Prognose','forecast')} ${f1(i?g.rb.total:g.ra.total)} : ${f1(i?g.ra.total:g.rb.total)}`}`}}
   const tile=(href,ic,col,t,d,hot,attr='')=>`<a class="card ${hot?'hot':''}" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><span><b>${t}</b><span class="d">${d}</span></span><span class="ar">›</span></a>`;
-  return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="hub">
+  const msel=`<label class="mesel"><span>${L('Mein Team','My team')}</span><select id="mesel">${Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)).map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`;
+  return `${msel}<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="hub">
   ${RN?tile('#woche',D.next.week,'#29e6d0',L('Dein Spiel','Your game'),game,1,'data-week="p"'):''}
   ${tile('#tabelle','#','#ff4fa3',L('Tabelle','Standings'),me?`${me.W}–${me.L} · Seed ${me.seed} · ${f1(me.PF)} ${L('Pkt.','pts')}`:'')}
   ${tile('#woche','◆','#ffb347',L('Spieltag','Matchups'),L('Alle Duelle, jede Woche','All duels, every week'))}
@@ -2257,7 +2262,7 @@ document.addEventListener('click',e=>{
   const tte=e.target.closest('[data-tteam]');if(tte){state.team=+tte.dataset.tteam;render();return}
   const rt=e.target.closest('[data-rteam]');if(rt){state.rteam=+rt.dataset.rteam;if(location.hash==='#roster'){e.preventDefault();render()}}
 });
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.so){const k=e.target.dataset.so,v=e.target.value;so()[k]=/^(fw|fg)$/.test(k)?+v:v;if(k==='fw')so().fgAuto=null;render();return}if(e.target.id==='tsel'){state.team=+e.target.value;render()}if(e.target.id==='rsel'){state.rteam=+e.target.value;render()}if(e.target.id==='olw'){state.olw=e.target.value;SAVEMSG='';render()}});
+document.addEventListener('change',e=>{if(e.target.id==='mesel'){ME=state.me=e.target.value;state.team=null;state.rteam=null;state.player=null;if(state.so){delete state.so.hl;delete state.so.qhl;state.so.fgAuto=null}OPC=null;compute();save();render();return}if(e.target.dataset&&e.target.dataset.so){const k=e.target.dataset.so,v=e.target.value;so()[k]=/^(fw|fg)$/.test(k)?+v:v;if(k==='fw')so().fgAuto=null;render();return}if(e.target.id==='tsel'){state.team=+e.target.value;render()}if(e.target.id==='rsel'){state.rteam=+e.target.value;render()}if(e.target.id==='olw'){state.olw=e.target.value;SAVEMSG='';render()}});
 document.addEventListener('click',async e=>{
   if(e.target.id!=='olsave'||!DB)return;
   const wk=state.olw,obj={};document.querySelectorAll('.olsel').forEach(s=>{if(s.value)obj[s.dataset.rid]=s.value});

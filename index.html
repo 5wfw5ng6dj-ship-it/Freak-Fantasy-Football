@@ -1474,7 +1474,7 @@ function vSpieler(){
   const search=`<div class="psearch"><input id="psq" type="search" autocomplete="off" placeholder="${L('Spieler suchen …','Search players …')}" aria-label="${L('Spieler suchen','Search players')}"><div class="psres" id="psres"></div></div>`;
   if(!name)return `${retBar()}<h2>${L('Spieler','Players')}</h2>${search}`;
   const ex=EX[name],op=OPP[name],OGX={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};const rows=D.weeks.map((ws,i)=>{let [p,sd]=findP(ws,name);if(!p&&ex&&ex.w[i+1]){p=[name,ex.pos,ex.g,ex.w[i+1][0],'BN','',1,ex.w[i+1][1],'bn'];sd={t:ex.t}}
-    if(!p&&!ex&&op){const r=op.w.find(x=>x[0]===i+1);if(r){p=[name,op.p,OGX[op.p]||op.p,r[1],'FA','',1,[],'bn'];sd={t:null}}}return {w:i+1,p,sd}});
+    if(!p&&!ex&&op){const r=op.w.find(x=>x[0]===i+1);if(r){p=[name,op.p,OGX[op.p]||op.p,r[1],'FA','',1,(op.x&&op.x[i+1])||[],'bn'];sd={t:null}}}return {w:i+1,p,sd}});
   const nxr=D.next?findP(D.next.games,name):[null,null],nx=nxr[0];
   const played=rows.filter(r=>r.p);let last=(played[played.length-1]||{}).p||nx;if(!last){const ie=playerIndex().find(e=>e.n===name);if(ie)last=[name,ie.pos,ie.g,0,'BN','',0,[],'bn']}
   if(!last)return `<h2>${esc(name)}</h2>${search}<p class="lead">${L('Keine Daten.','No data.')}</p>`;

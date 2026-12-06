@@ -161,7 +161,18 @@ for pid in cand:
         G = lambda k: round(s.get(k, 0) or 0, 1)
         if off: rows.append([w, pt, sn, tm, G('rush_att') + G('rec_tgt'), tplays(w, t), G('rush_rz_att'), G('rec_rz_tgt'), G('rec_tgt'), G('rush_td'), G('rec_td'), G('pass_att') + G('pass_sack'), G('pass_td'), G('pass_rz_att')])
         else: rows.append([w, pt, sn, tm, G('idp_qb_hit'), G('idp_sack'), G('idp_pass_def'), G('idp_int'), G('idp_tkl_solo') + G('idp_tkl_ast')])
-    if len(rows) >= 2: oppo[n] = {'p': g, 't': t, 'w': rows}
+    if len(rows) >= 2:
+        oppo[n] = {'p': g, 't': t, 'w': rows}
+        if pid not in set(names.values()):
+            # Free Agent: Einzelstats je Woche für Profil und Stat-Spinne
+            xs = {}
+            for w in range(1, NW + 1):
+                s = ST[w].get(pid)
+                if not s or not s.get('gp'): continue
+                sc = QBS if g == 'QB' else (SKILL if g in ('RB','WR','TE') else SC)
+                sx = [[k, round(s[k], 2), round(s[k] * wt, 2)] for k, wt in sc.items() if wt and s.get(k) and not k.startswith(('pts_allow', 'yds_allow'))]
+                if sx: xs[w] = sx
+            if xs: oppo[n]['x'] = xs
 dump('opp.json', oppo)
 
 

@@ -178,11 +178,13 @@ for pid, p in P.items():
     if pid in lpl or not p.get('team') or p.get('position') not in FAPOS or p.get('status') != 'Active' or not p.get('full_name'): continue
     lpl[pid] = [p['full_name'], p.get('position') or '', p.get('team') or '', list(p.get('fantasy_positions') or []), p.get('injury_status') or '', p.get('age'), p.get('years_exp')]
 olm = {pid: p['team'] for pid, p in P.items() if p.get('position') in ('OL','OT','OG','G','T','C') and p.get('team')}
+linj = {pid: [P[pid].get('injury_status') or '', P[pid].get('injury_body_part') or '', P[pid].get('injury_start_date') or '', (P[pid].get('injury_notes') or '')[:160], P[pid].get('practice_participation') or '', P[pid].get('news_updated') or 0]
+        for pid in lpl if P.get(pid) and (P[pid].get('injury_status') or P[pid].get('injury_body_part'))}
 sto = collections.defaultdict(list)
 for w in range(1, NW + 1):
     for tm, s in ST[w].items():
         if tm.isalpha() and len(tm) <= 3 and s.get('gp'): sto[tm].append((s.get('def_forced_punts', 0), s.get('def_4_and_stop', 0)))
-dump('live_meta.json', {'league': L['league_id'], 'season': L['season'], 'rp': [x for x in L['roster_positions'] if x != 'BN'], 'rpAll': L['roster_positions'], 'SC': SC, 'players': lpl, 'ol': olm,
+dump('live_meta.json', {'league': L['league_id'], 'season': L['season'], 'rp': [x for x in L['roster_positions'] if x != 'BN'], 'rpAll': L['roster_positions'], 'SC': SC, 'players': lpl, 'ol': olm, 'inj': linj,
      'stopAvg': {k: [round(sum(a for a, b in v) / len(v), 2), round(sum(b for a, b in v) / len(v), 2)] for k, v in sto.items() if v}})
 
 # --- hist.json (Transaktionen der Saison je Spieler) ---

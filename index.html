@@ -1074,27 +1074,32 @@ const slab=k=>{if(LANG==='en'){if(SLE[k])return SLE[k];const d=SL[k];if(d)return
   if(k.startsWith('Pass boost '))return 'Pass-Boost '+k.slice(11);if(k.startsWith('Run boost '))return 'Run-Boost '+k.slice(10);return SL[k]||k};
 const sgn=v=>(v>0?'+':'')+f1(v);
 
-function statFlow(p,items,opts){opts=opts||{};const sx=(items||(p[7]||[]).map(x=>({l:slab(x[0]),c:x[1]!=null?cnt(x[1]):'',v:x[2]}))).filter(x=>x.v);if(!sx.length)return '';
+function statFlow(p,items){if(!items)return statFlow1(p,null,12,130);
+  // chronologisch: linke Seite dynamisch verkleinern, Ziel ≤ 1 Bildschirm, höchstens 1,5 Bildschirme
+  const vh=(window.innerHeight||800),cw=Math.min((document.getElementById('pop')||document.body).clientWidth||360,560)-40,one=vh*.72,max=vh*1.5;let best=null;
+  for(const [fs,kk] of [[12,170],[11,150],[10.5,130],[10,115],[9.5,100],[9,90],[8.5,80],[8,70]]){const r=statFlow1(p,items,fs,kk,true);const css=r.H*cw/r.vw;best=r;if(css<=one)break;if(fs<=9&&css<=max)break}
+  return best.svg}
+function statFlow1(p,items,FS,KK,ret){const sx=(items||(p[7]||[]).map(x=>({l:slab(x[0]),c:x[1]!=null?cnt(x[1]):'',v:x[2]}))).filter(x=>x.v);if(!sx.length)return ret?{svg:'',H:0,vw:1}:'';
   const chrono=!!items,pos=sx.filter(x=>x.v>0),neg=sx.filter(x=>x.v<0);if(!chrono){pos.sort((a,b)=>b.v-a.v);neg.sort((a,b)=>a.v-b.v)}else{pos.reverse();neg.reverse()}
-  const P=pos.reduce((s,x)=>s+x.v,0),N=-neg.reduce((s,x)=>s+x.v,0),tot=P-N,k=(chrono?170:130)/Math.max(P,1),C=state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
-  let lw=0,rw=0;const MW=chrono?92:96,wrap=t=>{const w=String(t).split(' '),out=[];let cur='';for(const x of w){const c=cur?cur+' '+x:x;if(cur&&tw(c,12)>MW){out.push(cur);cur=x}else cur=c}if(cur)out.push(cur);return out};
-  const l2=x=>`${x.c?x.c+' · ':''}${sgn(x.v)}`,lines=x=>{const a=wrap(x.l),b=wrap(l2(x));return {a,b}};pos.concat(neg).forEach(x=>{x._ln=lines(x)});
-  pos.forEach(x=>{for(const t of x._ln.a.concat(x._ln.b))lw=Math.max(lw,tw(t,12))});neg.forEach(x=>{for(const t of x._ln.a.concat(x._ln.b))rw=Math.max(rw,tw(t,12))});
-  const lay=a=>{let y=0;return a.map(x=>{const nl=x._ln.a.length+x._ln.b.length,h=Math.abs(x.v)*k,sl=Math.max(h,nl*13+1)+2,o={x,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
-  const la=lay(pos),ra=lay(neg),lt=la.pop().tot,rt=ra.pop().tot,bh=P*k,top=8,colH=Math.max(lt,rt,bh,30),H=top+colH+30,bT=top+(colH-bh)/2;
-  const vx=Math.min(106-lw-4,150),vx2=neg.length?230+rw+4:196,vw=vx2-vx;let s='',acc=bT;
+  const P=pos.reduce((s,x)=>s+x.v,0),N=-neg.reduce((s,x)=>s+x.v,0),tot=P-N,k=KK/Math.max(P,1),C=state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
+  const fsL=FS,fsR=12,lhL=fsL*1.08,lhR=13;let lw=0,rw=0;
+  const wrapF=(t,fs,MW)=>{const w=String(t).split(' '),out=[];let cur='';for(const x of w){const c=cur?cur+' '+x:x;if(cur&&tw(c,fs)>MW){out.push(cur);cur=x}else cur=c}if(cur)out.push(cur);return out};
+  const l2=x=>`${x.c?x.c+' · ':''}${sgn(x.v)}`;
+  pos.forEach(x=>{x._ln={a:wrapF(x.l,fsL,chrono?100:96),b:wrapF(l2(x),fsL,chrono?100:96),fs:fsL,lh:lhL};for(const t of x._ln.a.concat(x._ln.b))lw=Math.max(lw,tw(t,fsL))});
+  neg.forEach(x=>{x._ln={a:wrapF(x.l,fsR,96),b:wrapF(l2(x),fsR,96),fs:fsR,lh:lhR};for(const t of x._ln.a.concat(x._ln.b))rw=Math.max(rw,tw(t,fsR))});
+  const lay=a=>{let y=0;return a.map(x=>{const nl=x._ln.a.length+x._ln.b.length,h=Math.abs(x.v)*k,sl=Math.max(h,nl*x._ln.lh+1)+2,o={x,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
+  const la=lay(pos),ra=lay(neg),lt=la.pop().tot,rt=ra.pop().tot,bh=P*k,top=8,colH=Math.max(lt,rt,bh,30),H=top+colH+34,bT=top+(colH-bh)/2;
+  const vx=Math.min(106-lw-4,150),vx2=neg.length?230+rw+4:200,vw=vx2-vx;let s='',acc=bT;
   const rib=(x0,a0,b0,x1,a1,b1,c,o)=>{const m=(x0+x1)/2;return `<path d="M${x0},${a0} C${m},${a0} ${m},${a1} ${x1},${a1} L${x1},${b1} C${m},${b1} ${m},${b0} ${x0},${b0} Z" style="fill:${c};opacity:${o}"/>`};
   const offL=top+(colH-lt)/2,offR=top+(colH-rt)/2;
-  const tlines=(x,X,an,yy,c1,c2)=>{const L1=x._ln.a,L2=x._ln.b,n=L1.length+L2.length,y0=yy-(n-1)*6.5+4;let t='';L1.forEach((q,i)=>t+=`<text x="${X}" y="${y0+i*13}" text-anchor="${an}" style="fill:${c1};font:600 12px var(--fbody)">${esc(q)}</text>`);L2.forEach((q,i)=>t+=`<text x="${X}" y="${y0+(L1.length+i)*13}" text-anchor="${an}" style="fill:${c2};font:800 12px var(--fnum)">${esc(q)}</text>`);return t};
-  // chronologisch: neueste oben, Bänder laufen von unten nach oben in den Balken
-  const lst=chrono?la.slice().reverse():la;let accB=bT+bh;
+  const tlines=(x,X,an,yy,c1,c2)=>{const L1=x._ln.a,L2=x._ln.b,fs=x._ln.fs,lh=x._ln.lh,n=L1.length+L2.length,y0=yy-(n-1)*lh/2+fs*.33;let t='';L1.forEach((q,i)=>t+=`<text x="${X}" y="${y0+i*lh}" text-anchor="${an}" style="fill:${c1};font:600 ${fs}px var(--fbody)">${esc(q)}</text>`);L2.forEach((q,i)=>t+=`<text x="${X}" y="${y0+(L1.length+i)*lh}" text-anchor="${an}" style="fill:${c2};font:800 ${fs}px var(--fnum)">${esc(q)}</text>`);return t};
   la.forEach(o=>{const ny=offL+o.yc-o.h/2,yy=offL+o.yc;s+=tlines(o.x,106,'end',yy,'var(--ink)','var(--ink)')+`<rect x="110" y="${ny}" width="4" height="${o.h}" style="fill:${C}"/>`});
-  if(chrono){la.slice().reverse().forEach(o=>{const ny=offL+o.yc-o.h/2;accB-=o.h;s+=rib(114,ny,ny+o.h,168,accB,accB+o.h,C,.28)})}else la.forEach(o=>{const ny=offL+o.yc-o.h/2;s+=rib(114,ny,ny+o.h,168,acc,acc+o.h,C,.28);acc+=o.h});
+  if(chrono){let accB=bT+bh;la.slice().reverse().forEach(o=>{const ny=offL+o.yc-o.h/2;accB-=o.h;s+=rib(114,ny,ny+o.h,168,accB,accB+o.h,C,.28)})}else la.forEach(o=>{const ny=offL+o.yc-o.h/2;s+=rib(114,ny,ny+o.h,168,acc,acc+o.h,C,.28);acc+=o.h});
   s+=`<rect x="168" y="${bT}" width="24" height="${Math.max(bh,1)}" rx="1.5" style="fill:${C}"/>`;
   let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc;s+=rib(192,accN,accN+o.h,222,ny,ny+o.h,CN,.35)+`<rect x="222" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/>`+tlines(o.x,230,'start',yy,'var(--mute)','#c0392b');accN+=o.h});
   if(N>0)s+=`<rect x="168.5" y="${bT+.5}" width="23" height="${Math.max(0,N*k-1)}" style="fill:#fff;opacity:.8;stroke:${C};stroke-dasharray:2 1.5;stroke-width:.8"/>`;
-  s+=`<text x="180" y="${top+colH+24}" text-anchor="middle" style="fill:${C};font:900 22px var(--fnum)">${f1(tot)}</text>`;
-  return `<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow">${s}</svg>`}
+  s+=`<text x="180" y="${top+colH+26}" text-anchor="middle" style="fill:${C};font:900 22px var(--fnum)">${f1(tot)}</text>`;
+  const svg=`<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow">${s}</svg>`;return ret?{svg,H,vw}:svg}
 function statList(p,wk){
   const sx=p[7];
   if(!sx)return `<p class="orig">${L('Keine Einzelstats in diesen Daten.','No individual stats in this data.')}</p>`;

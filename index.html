@@ -184,6 +184,7 @@ body{font-family:var(--fbody)}
 .pstats td,.pstats th{font-size:13px;padding:5px 4px}
 .viz{display:none;margin:0 0 16px}
 .car-wrap{display:none}
+html[data-look=grid] .duel .res{font-size:16px}@media(max-width:520px){.kpis .kpi .v{font-size:22px}#app .card.scroll table th,#app .card.scroll table td{font-size:12px;padding-left:4px;padding-right:4px}}
 .sfmode{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}.sfmode button{font:inherit;font-size:12px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;min-height:0}.sfmode button.on{background:rgba(224,20,42,.12)!important;color:#e0142a!important;border:1.5px solid #e0142a!important;font-weight:800}.sxl[hidden]{display:none!important}
 .wvl{list-style:none;margin:0;padding:0}.wvl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.wvl li:last-child{border:0}
 .wv-a .lnk,.wv-d .lnk{font:inherit;font-weight:800;background:none!important;border:0!important;padding:0!important;color:inherit;cursor:pointer;min-height:0!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:2px}
@@ -740,7 +741,7 @@ html[data-look=silver] .card.mu .sb .score{cursor:pointer;text-decoration:underl
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let LANG='de';const L=(de,en)=>LANG==='en'?en:de;const LOC=()=>LANG==='en'?'en-US':'de-DE';
-const f1=v=>(Math.round(v*10)/10).toLocaleString(LOC(),{minimumFractionDigits:1,maximumFractionDigits:1});
+const f1=v=>(Math.round(v*100)/100).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2});
 const PAIR=[['QB','DL','QB','DL'],['RBTE','LB','RB+TE','LB'],['WR','DB','WR','DB']];
 const ME='Corv29';
 let D,T={},R=[],RN=null,RF=[],ODDS=null,NEXT0=null,state={week:null,team:null};

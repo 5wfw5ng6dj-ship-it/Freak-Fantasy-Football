@@ -1776,7 +1776,7 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
     bon.forEach(b=>{if(b.per&&inc.rec&&pos===b.pos)v+=sc[b.k]*inc.rec});
     const lab=`Q${q} · ${clk}`,d=[];
     if(inc.pass_cmp)d.push(L(`Pass ${inc.pass_yd} Yds`,`pass ${inc.pass_yd} yds`));if(inc.pass_inc)d.push(L('Pass unvollständig','incomplete'));if(inc.pass_int)d.push('INT');if(inc.pass_td)d.push('TD');
-    if(inc.rec)d.push(L(`Fang ${inc.rec_yd} Yds`,`catch ${inc.rec_yd} yds`));if(inc.rec_tgt&&!inc.rec)d.push('Target');if(inc.rec_td)d.push('TD');
+    if(inc.rec)d.push(L(`Catch ${inc.rec_yd} Yds`,`catch ${inc.rec_yd} yds`));if(inc.rec_tgt&&!inc.rec)d.push('Target');if(inc.rec_td)d.push('TD');
     if(inc.rush_att)d.push(L(`Lauf ${inc.rush_yd} Yds`,`run ${inc.rush_yd} yds`));if(inc.rush_td)d.push('TD');if(inc.rush_fd||inc.rec_fd)d.push('1st Down');
     if(inc.idp_tkl_solo)d.push('Tackle');if(inc.idp_tkl_ast)d.push(L('Tackle (geteilt)','assisted tackle'));if(inc.idp_tkl_loss)d.push('TFL');if(inc.idp_sack)d.push(inc.idp_sack<1?'½ Sack':'Sack');if(inc.idp_qb_hit)d.push('QB-Hit');
     if(inc.idp_pass_def)d.push(L('Pass abgewehrt','pass defended'));if(inc.idp_int)d.push('INT');if(inc.idp_fum_rec)d.push(L('Fumble erobert','fumble rec.'));if(inc.fum_lost)d.push(L('Fumble verloren','fumble lost'));

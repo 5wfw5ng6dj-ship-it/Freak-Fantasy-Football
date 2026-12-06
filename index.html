@@ -1947,11 +1947,11 @@ function sOlcal(){const o=so(),k=o.olk==='fr'?'fr':'fp',wk0=D.next?D.next.week:D
 function sQuad(){const o=so(),isT=o.qset==='teams';const base=isT?TMET():PMET(o.qset),rawm=isT?[]:PMETR(o.qset),mets=base.concat(rawm);if(!mets.find(m=>m[0]===o.qx))o.qx=isT?'pf':'avg';if(!mets.find(m=>m[0]===o.qy))o.qy=isT?'pa':'sd';
   const ml=k=>(mets.find(m=>m[0]===k)||[k,k])[1],me=myId();let pts;
   if(isT)pts=teamMetrics().map(t=>({x:t[o.qx],y:t[o.qy],l:t.l,sl:t.l.slice(0,10),me:String(t.id)===String(hlv('qhl'))}));
-  const fa=!isT&&!!o.qfa;
-  if(!isT)pts=[...pseason().values()].filter(e=>e.rp===o.qset&&e.gp>=1&&(!fa||!owner(e.n))).map(e=>({x:pmv(e,o.qx),y:pmv(e,o.qy),l:e.n,sl:short(e.n),me:!fa&&isHl(e.n,'qhl'),extra:owner(e.n)?nm(owner(e.n)):L('kein Kader','no roster')})).filter(p=>p.x!=null&&p.y!=null&&isFinite(p.x)&&isFinite(p.y));
-  return `<div class="bar">${sel('qset',[['teams',L('Teams','Teams')],...SPOS.map(p=>[p,L('Spieler: ','Players: ')+p])],L('Daten','Data'))}${isT?'':`<button class="qfa" data-qfa aria-pressed="${fa}">${L('Nur FA','FA only')}</button>`}${fa?'':hlSel('qhl')}${gsel('qx',base,rawm,L('x-Achse','x axis'))}${gsel('qy',base,rawm,L('y-Achse','y axis'))}</div>
+  const fa=!isT&&!!o.qfa,ow=!isT&&!fa&&!!o.qown,nf=fa||ow;
+  if(!isT)pts=[...pseason().values()].filter(e=>e.rp===o.qset&&e.gp>=1&&(!fa||!owner(e.n))&&(!ow||String(owner(e.n))===String(me))).map(e=>({x:pmv(e,o.qx),y:pmv(e,o.qy),l:e.n,sl:short(e.n),me:!nf&&isHl(e.n,'qhl'),extra:owner(e.n)?nm(owner(e.n)):L('kein Kader','no roster')})).filter(p=>p.x!=null&&p.y!=null&&isFinite(p.x)&&isFinite(p.y));
+  return `<div class="bar">${sel('qset',[['teams',L('Teams','Teams')],...SPOS.map(p=>[p,L('Spieler: ','Players: ')+p])],L('Daten','Data'))}${isT?'':`<button class="qfa" data-qfa aria-pressed="${fa}">${L('Nur FA','FA only')}</button><button class="qfa" data-qown aria-pressed="${ow}">${L('Eigene','Mine')}</button>`}${nf?'':hlSel('qhl')}${gsel('qx',base,rawm,L('x-Achse','x axis'))}${gsel('qy',base,rawm,L('y-Achse','y axis'))}</div>
   ${scat(pts,ml(o.qx),ml(o.qy),[L('x niedrig · y hoch','x low · y high'),L('beides hoch','both high'),L('beides niedrig','both low'),L('x hoch · y niedrig','x high · y low')])}
-  ${fa?`<p class="orig hint">${L('Nur Free Agents ('+pts.length+'), Hervorhebung aus.','Free agents only ('+pts.length+'), highlight off.')}</p>`:''}
+  ${fa?`<p class="orig hint">${L('Nur Free Agents ('+pts.length+'), Hervorhebung aus.','Free agents only ('+pts.length+'), highlight off.')}</p>`:''}${ow?`<p class="orig hint">${L('Nur Spieler von '+esc(ME)+' ('+pts.length+'), Hervorhebung aus.','Only players of '+esc(ME)+' ('+pts.length+'), highlight off.')}</p>`:''}
   <p class="orig hint">${isT?L('Alle 16 Teams, Wochen 1–'+D.weeks.length+'. Linien = Median.','All 16 teams, weeks 1–'+D.weeks.length+'. Lines = median.'):L('Alle Spieler der Position mit mind. 1 Spiel (Starts und Bankwochen), auch Free Agents, die schon in einer Liga-Aufstellung standen. Stat-Werte = Ø pro Spiel. „Alle Sleeper-Stats“ = jeder Wert, den Sleeper für die Wochen 1–'+D.weeks.length+' liefert (auch Snaps, Targets, Air Yards …), Ø pro Spiel. Linien = Median.','All players at the position with 1+ game (starts and bench weeks), incl. free agents who were in a league lineup. Stat values = avg per game. "All Sleeper stats" = every value Sleeper provides for weeks 1–'+D.weeks.length+' (incl. snaps, targets, air yards …), avg per game. Lines = median.')}</p>`}
 /*inj*/
 function sInj(){const wk=D.next?D.next.week:D.weeks.length+1,me=myId();
@@ -2210,7 +2210,8 @@ function render(){CW=null;
 document.addEventListener('click',e=>{
   const lk=e.target.closest('.looks [data-look]');if(lk){state.look=lk.dataset.look;render();try{document.fonts.ready.then(()=>fitNames())}catch(_){}setTimeout(fitNames,400);return}
   if(e.target.closest('.pop-x')){closePop();return}
-  const qf=e.target.closest('[data-qfa]');if(qf){so().qfa=!so().qfa;save();render();return}
+  const qf=e.target.closest('[data-qfa]');if(qf){so().qfa=!so().qfa;if(so().qfa)so().qown=false;save();render();return}
+  const qo=e.target.closest('[data-qown]');if(qo){so().qown=!so().qown;if(so().qown)so().qfa=false;save();render();return}
   const om=e.target.closest('.olmore');if(om){const x=om.nextElementSibling;if(x){x.hidden=!x.hidden;om.setAttribute('aria-expanded',String(!x.hidden));om.textContent=L('Details','Details')+(x.hidden?' ▾':' ▴')}return}
   const sfm=e.target.closest('[data-sfm]');if(sfm){const k=sfm.parentElement.dataset.sfk;chronoShow(k,sfm);return}
   const bkd=e.target.closest('[data-bkd]');if(bkd&&BKD[bkd.dataset.bkd]){const o=BKD[bkd.dataset.bkd];openPop(o.h,esc(o.t),'sheet',bkd.closest('.card.mu')?.dataset.mk);return}

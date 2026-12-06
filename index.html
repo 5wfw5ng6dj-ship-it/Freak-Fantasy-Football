@@ -880,11 +880,12 @@ function stopTxt(side){
   return `${pre}${cnt(side.pu)} Punts · ${pre}${cnt(side.fd)} 4th Downs`;
 }
 function defPend(side){const n=D.next||{};if(!FLOWLIVE||!side||!side.def||!(n.games||[]).flat().includes(side))return false;const on=t=>(n.done||[]).includes(t)||(n.live||[]).includes(t);return !on(side.def)}
-function bpList(side){
+function bpList(side,wk){
   const bx=side.bx||{};
   const items=BPL.filter(([k])=>bx[k]).map(([k,l,v])=>`<li><span>${cnt(bx[k])} × ${esc(bl(l))}</span><b>+${f1(bx[k]*v)}</b></li>`);
   if(!side.bx)return `<p class="orig">${L('Für diese Daten liegt keine Aufschlüsselung vor.','No breakdown available for this data.')}</p>`;
-  const dp=defPend(side);if(items.length&&state.look==='silver')return statFlow1({_nc:1,_grey:dp},BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:cnt(bx[k]),v:bx[k]*v})),12,130)+(PROG?`<p class="orig${dp?' pendnote':''}">${dp?L('Spiel noch nicht begonnen – ','Game not started yet – '):''}${L('Projizierte Werte, daher Kommazahlen.','Projected values, hence decimals.')}</p>`:'');
+  const dp=defPend(side);if(state.look==='silver'&&wk&&side.def&&!dp&&(!PROG||FLOWLIVE)){const fl=items.length?statFlow1({_nc:1},BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:cnt(bx[k]),v:bx[k]*v})),12,130):`<p class="orig">${L('Keine Big Plays in dieser Woche.','No big plays this week.')}</p>`;return chronoToggle({_bp:side,_fl:fl},wk)+fl+'</div>'}
+  if(items.length&&state.look==='silver')return statFlow1({_nc:1,_grey:dp},BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:cnt(bx[k]),v:bx[k]*v})),12,130)+(PROG?`<p class="orig${dp?' pendnote':''}">${dp?L('Spiel noch nicht begonnen – ','Game not started yet – '):''}${L('Projizierte Werte, daher Kommazahlen.','Projected values, hence decimals.')}</p>`:'');
   return items.length?`<ul class="bpl">${items.join('')}</ul>${PROG?`<p class="orig">${L('Projizierte Werte, daher Kommazahlen.','Projected values, hence decimals.')}</p>`:''}`:`<p class="orig">${L('Keine Big Plays in dieser Woche.','No big plays this week.')}</p>`;
 }
 const f2=v=>Number(v).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1093,7 +1094,7 @@ function drive(r,me,op,scale,flip){
   ${state.look==='silver'?flowHTML(r,flip):r.duels.map((x,i)=>`<div class="duel"><span class="lab">${esc(flip?x.ld:x.lo)}</span><button class="tb" aria-expanded="false" title="${L('Antippen für Spieleranteile','Tap for player shares')}">${tug(x,flip)}</button><span class="res ${x.fg?'fg':'ow'} ${win(x)}" title="${x.fg?L('Field Goal (K-Boden)','Field goal (K floor)'):L('Überschuss','Surplus')}">${x.fg?'FG ':''}${f1(x.val)}${(()=>{const pd=projDuel(me,op,i);return pd?`<small class="pres ${win(pd)}">${L('Prog.','Proj.')} ${pd.fg?'FG ':'+'}${f1(pd.val)}</small>`:''})()}</span></div><div class="bk" hidden>${breakdown(x,flip)}</div>`).join('')}
   ${`<div class="mp"><button class="bpt" aria-expanded="false"><span class="bl"><b class="mk">K</b> ${esc(kName(me))} <b>${f1(r.K)}</b></span><span class="br">Floor <b>${f1(r.floor)}</b><span class="more">▾</span></span></button><div class="bpx" hidden>${kickList(me,r,kst)}</div>
   <div class="mrow"><span class="bl">Stops ${esc(op.def||L('Gegner','Opponent'))} <b>${kst}</b></span><span class="br">${op.pu==null?'':`${PROG?'Ø ':''}Punts <b>${cnt(op.pu)}</b> · ${PROG?'Ø ':''}4th <b>${cnt(op.fd)}</b>`}</span></div>
-  <button class="bpt" aria-expanded="false"><span class="bl">Big Plays · DEF ${esc(me.def||'–')}</span><span class="br"><b>+${f1(r.bp)}</b><span class="more">▾</span></span></button><div class="bpx" hidden>${bpList(me)}</div>
+  <button class="bpt" aria-expanded="false"><span class="bl">Big Plays · DEF ${esc(me.def||'–')}</span><span class="br"><b>+${f1(r.bp)}</b><span class="more">▾</span></span></button><div class="bpx" hidden>${bpList(me,typeof CW==='number'?CW:null)}</div>
   <button class="bpt" aria-expanded="false"><span class="bl">${olHead(me)}</span><span class="br"><span class="more">▾</span></span></button><div class="bpx" hidden>${olList(me)}</div></div>`}</div>`;
 }
 const SL={penalty_yd:'Penalty Yards',penalty_k:'Kicker-Strafen (pauschal)',ol_pass:'OL-Boost Passing',ol_rush:'OL-Boost Rushing',pass_yd:'Passing-Yards',pass_td:'Passing-Touchdowns',pass_cmp:'Completions',pass_inc:'Incompletions',pass_int:'Geworfene Interceptions',pass_sack:'Sacks kassiert',pass_2pt:'2-Point (Pass)',pass_td_40p:'Pass-TD 40+ Yards (Bonus)',pass_td_50p:'Pass-TD 50+ Yards (Bonus)',bonus_pass_yd_300:'300+ Pass-Yards (Bonus)',bonus_pass_yd_400:'400+ Pass-Yards (Bonus)',
@@ -1758,9 +1759,20 @@ async function espnPlays(team,week){const J=u=>fetch(u).then(r=>{if(!r.ok)throw 
   const ev=(sb.events||[]).find(e=>((e.competitions||[])[0]||{}).competitors.some(c=>c.team&&c.team.abbreviation===t));if(!ev)throw new Error('nogame');
   const done=((ev.status||{}).type||{}).completed;let sm=done?ESPNC[ev.id]:null;
   if(!sm){sm=await J(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${ev.id}`);if(done)ESPNC[ev.id]=sm}
-  const dr=sm.drives||{},pl=[];(dr.previous||[]).forEach(d=>pl.push(...(d.plays||[])));if(dr.current&&dr.current.plays)pl.push(...dr.current.plays);
+  const dr=sm.drives||{},pl=[];const an=d=>(d.plays||[]).map(p=>{p._off=((d.team||{}).abbreviation)||'';return p});(dr.previous||[]).forEach(d=>pl.push(...an(d)));if(dr.current&&dr.current.plays)pl.push(...an(dr.current));
   const seen=new Set(),out=pl.filter(p=>p&&p.id&&!seen.has(p.id)&&seen.add(p.id));
   const st=((((sm.header||{}).competitions||[])[0]||{}).status)||ev.status||{};out.status={done:!!(st.type||{}).completed||done,live:((st.type||{}).state==='in'),q:st.period,clk:st.displayClock,det:(st.type||{}).shortDetail||''};return out}
+function bpEvents(plays,T){const tE=ESPNAB[T]||T,ev=[],V=Object.fromEntries(BPL.map(([k,,v])=>[k,v])),N=k=>bl((BPL.find(x=>x[0]===k)||[,''])[1]);
+  for(const p of plays){const t=(p.text||'').trim();if(!t||/No Play/i.test(t))continue;const off=p._off||'',opp=off&&off!==tE,q=(p.period||{}).number||0,clk=(p.clock||{}).displayValue||'',inc=[];
+    const kick=/\bkicks\b|kickoff/i.test(t),punt=/\bpunts\b/i.test(t),fg=/field goal/i.test(t);
+    if(opp&&/INTERCEPTED/i.test(t))inc.push('int');
+    if(new RegExp('RECOVERED by '+tE+'-','i').test(t)&&(opp||kick))inc.push('fum_rec');
+    if(opp&&(/Forced by/i.test(t)||/FUMBLES\s*\([^)]*[A-Z]\.\s?[A-Za-z]/.test(t))&&!/Aborted/i.test(t))inc.push('ff');
+    if(opp&&/SAFETY/i.test(t))inc.push('safe');
+    if(/BLOCKED/i.test(t)&&(punt||fg||/extra point/i.test(t))&&opp)inc.push('blk_kick');
+    if(/TOUCHDOWN/i.test(t)){if((punt&&opp)||(kick&&off===tE))inc.push('st_td');else if(opp&&(inc.includes('int')||inc.includes('fum_rec')||/BLOCKED/i.test(t)))inc.push('def_td')}
+    if(!inc.length)continue;const v=inc.reduce((s,k)=>s+(V[k]||0),0);ev.push({l:`Q${q} · ${clk}`,c:inc.map(N).join(', '),v})}
+  return ev}
 function espnCore(name){const sfx=/^(jr\.?|sr\.?|ii|iii|iv|v)$/i,parts=name.replace(/\s+/g,' ').trim().split(' ');while(parts.length>2&&sfx.test(parts[parts.length-1]))parts.pop();
   const ini=parts[0][0],last=parts.slice(1).join(' ').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\ /g,'\\s?');return `${ini}\\.\\s?${last}(?![a-z])`}
 function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^A-Za-z])'+NC,R=new RegExp(N,'i'),ev=[],cum={},esc2=s=>s;const tmE=ESPNAB[team]||team;
@@ -1810,6 +1822,11 @@ function chronoToggle(p,w){const k='s'+(SFCN++);SFC[k]={p,w};return `<div class=
 async function chronoShow(k,btn){const o=SFC[k];if(!o)return;const sm=btn.closest('.sfmode'),nb=sm&&sm.nextElementSibling,box=nb&&nb.classList.contains('sfbox')?nb:document.getElementById('sfb-'+k);if(!box)return;const p=o.p,n=p[0];
   btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
   const lst=box.parentElement&&box.parentElement.querySelector('.sxl');if(lst)lst.hidden=btn.dataset.sfm==='chrono';
+  if(p&&p._bp){if(btn.dataset.sfm==='stat'){box.innerHTML=p._fl;return}box.innerHTML=`<p class="orig">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`;
+    try{const T=p._bp.def,plays=await espnPlays(T,o.w),ev=bpEvents(plays,T);const gs=plays.status,ts=gs&&!gs.done&&gs.live?`<p class="chts"><span class="dot"></span>Live · ${/half/i.test(gs.det)?L('Halbzeit','Halftime'):(gs.q>4?'OT':'Q'+gs.q)+' · '+esc(gs.clk||'')}</p>`:'';
+      if(!ev.length){box.innerHTML=ts+`<p class="orig">${L('Bisher keine Big Plays laut ESPN-Play-by-Play.','No big plays so far per ESPN play-by-play.')}</p>`;return}
+      box.innerHTML=ts+statFlow({_nc:0},ev)+`<p class="orig hint">${L('Aus dem ESPN-Play-by-Play rekonstruiert, unten das erste Play, oben das letzte.','Rebuilt from ESPN play-by-play, first play at the bottom, last at the top.')}</p>`}
+    catch(e){box.innerHTML=`<p class="orig">${L('ESPN-Daten sind gerade nicht abrufbar (oder der Browser blockiert den Abruf).','ESPN data is not available right now (or the browser blocks the request).')}</p>`}return}
   if(btn.dataset.sfm==='stat'){box.innerHTML=statFlow(p);return}
   box.innerHTML=`<p class="orig">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`;
   const pi=PINFO[n]||{},lm=(typeof LM!=='undefined'&&LM&&LM.players)?Object.values(LM.players).find(x=>x[0]===n):null,tm=pi.tm||(lm&&lm[2])||(OPP[n]||{}).t;

@@ -1584,7 +1584,7 @@ async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM
     if(!LPROJ||LPROJ.w!==wk||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
     const res=await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk)]),mu=res[0],sta=res[1];
     const done=new Set(),live=new Set();for(const x of LSCH){if(x.week!==wk)continue;if(x.status==='complete'){done.add(x.home);done.add(x.away)}else if(x.status&&x.status!=='pre_game'){live.add(x.home);live.add(x.away)}}
-    LLIVE=live.size>0;const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
+    LLIVE=live.size>0;const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||done.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
     const by={};for(const x of mu)if(x.matchup_id!=null)(by[x.matchup_id]=by[x.matchup_id]||[]).push(x);
     const prs=Object.keys(by).sort((a,b)=>a-b).map(k=>by[k]).filter(a=>a.length===2);
     const mk=zero=>prs.map(a=>a.map(x=>liveSide(x,sta,LPROJ.d,done,live,zero)));

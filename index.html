@@ -618,7 +618,7 @@ html[data-look=vice] .vsb{font:400 34px Anton,sans-serif!important;color:#fff;te
 .vsub{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--mute)}.vsc .flip{margin-top:4px}
 .wheel.wdn{margin-top:-2px}.wheel.wdn .wside{top:6px;bottom:auto}.wheel .wsvg{overflow:hidden}
 nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
-.lu{margin:4px 0 10px}.lu .pl{grid-template-columns:1fr}
+.lu{margin:4px 0 10px}html[data-look=silver] .fh{color:#e0142a!important;text-shadow:none!important}html[data-look=silver] .fieldw svg{box-shadow:none!important;filter:none!important}.lu .pl{grid-template-columns:1fr}
 .fields{display:grid;gap:12px;margin-top:8px}.fieldw .fh{font:700 12px var(--fbody);color:#39ff7a;margin:0 0 4px;text-shadow:0 0 6px rgba(57,255,122,.6)}.field{display:block;width:100%;border-radius:2px;box-shadow:0 0 10px rgba(57,255,122,.35)}
 .aplist{margin-top:10px}.aplist summary{cursor:pointer;font-weight:700}
 .bpl li>b{flex:none;white-space:nowrap;margin-left:8px}.bpl li>span{min-width:0}
@@ -1073,7 +1073,7 @@ function fieldHTML(O,Dd,opt){opt=opt||{};const TH=state.look==='silver'?{bg:'#ee
   for(const m of mk){const c=m.side==='o'?TH.oc:TH.dc,num=JN[m.p[0]]||'';
     g+=`<g data-fp="${m.k}" style="cursor:pointer${m.p.pend?';opacity:.4':''}"><circle cx="${m.x}" cy="${m.y}" r="11" style="fill:${c};stroke:#fff;stroke-width:1;${state.look==='grid'?`filter:drop-shadow(0 0 4px ${c})`:''}"/><text x="${m.x}" y="${m.y+.5}" text-anchor="middle" dominant-baseline="central" style="fill:#fff;font:800 9px var(--fbody)">${esc(num||m.p[1])}</text>
       <text x="${m.x}" y="${m.y+(m.side==='o'?21:-17)}" text-anchor="middle" style="fill:${TH.tx};font:600 7.5px var(--fbody)">${esc(short(m.p[0]).replace(/^.\. /,'').slice(0,9))}</text><text x="${m.x}" y="${m.y+(m.side==='o'?29:-25)}" text-anchor="middle" style="fill:${TH.pt};font:700 7px var(--fnum)">${f1(m.p[3])}</text></g>`}
-  if(K.length){const k='f'+(FPN++);FPD[k]=K[0];g+=`<g data-fp="${k}" style="cursor:pointer"><rect x="${W-86}" y="${H-24}" width="80" height="18" rx="2" style="fill:${TH.kb};stroke:${TH.oc}"/><text x="${W-46}" y="${H-12}" text-anchor="middle" style="fill:${TH.tx};font:700 8px var(--fbody)">K ${esc(short(K[0][0]).replace(/^.\. /,'').slice(0,9))} ${f1(K[0][3])}</text></g>`}
+  if(K.length){const k='f'+(FPN++);FPD[k]=K[0];g+=`<g data-fp="${k}" style="cursor:pointer"><rect x="${W-106}" y="${H-24}" width="100" height="18" rx="2" style="fill:${TH.kb};stroke:${TH.oc}"/><text x="${W-56}" y="${H-12}" text-anchor="middle" textLength="${Math.min(92,tw('K '+kName({p:K})+' '+f1(K[0][3]),8)*.95)}" lengthAdjust="spacingAndGlyphs" style="fill:${TH.tx};font:700 8px var(--fbody)">K ${esc(kName({p:K}))} ${f1(K[0][3])}</text></g>`}
   g+=`<text x="8" y="14" style="fill:${TH.dt};font:700 9px var(--fbody)">${opt.dl!=null?opt.dl:`DEF ${esc(Dd.def||'–')}`}</text><text x="8" y="27" style="fill:${TH.dt};font:800 9.5px var(--fbody)">${esc(call)}</text><text x="8" y="${H-24}" style="fill:${TH.ot};font:800 9.5px var(--fbody)">${esc(oName)} · ${per}${olT?' · '+olT:''}</text><text x="8" y="${H-10}" style="fill:${TH.ot};font:700 9px var(--fbody)">${opt.on||esc(nm(O.t))} · Offense</text><text x="${W-8}" y="14" text-anchor="end" style="fill:${TH.dt};font:700 9px var(--fbody)">${opt.dn||esc(nm(Dd.t))} · Defense</text>`;
   return `<div class="fieldw">${opt.nohead?'':`<div class="fh">${esc(nm(O.t))} ${L('im Angriff','on offense')}</div>`}<svg viewBox="0 0 ${W} ${H}" class="field">${g}</svg></div>`}
 function kickList(me,r,kst){const ks=(me.pe||me.p).filter(p=>p[2]==='K');return (ks.length?ks.map(p=>`<p style="margin:4px 0 2px"><b>${esc(p[0])}</b> · ${f1(p[3])} ${L('Pkt.','pts')}</p>${statList(p)}`).join(''):`<p class="orig">${L('Kein Kicker aufgestellt.','No kicker started.')}</p>`)+`<p class="orig" style="margin-top:6px">Floor = max(0; (${f1(r.K)} − ${kst}) / 3) = <b>${f1(r.floor)}</b></p>`}
@@ -1147,7 +1147,7 @@ function warn(side){
   const q=side.p.filter(p=>p[5]==='Questionable');
   return (bad.length?`<div class="inj" title="${esc(bad.map(p=>p[0]+(p[5]?' ('+p[5]+')':L(' (keine Projektion)',' (no projection)'))).join(', '))}">${bad.length} ${L('Starter fällt aus/ohne Projektion','starter(s) out/without projection')}</div>`:'')+(q.length?`<div class="orig">${q.length} ${L('fraglich','questionable')}</div>`:'');
 }
-function lineup(X,Y,i){return `<details class="lu"><summary>${L('Aufstellung','Lineup')} ${esc(nm(X.t))}</summary>${state.look==='grid'?`<div class="fields">${i?fieldHTML(X,Y,{swap:1}):fieldHTML(X,Y)}</div>`:`<div class="pl">${plist(X)}</div>`}</details>`}
+function lineup(X,Y,i){return `<details class="lu"><summary>${L('Aufstellung','Lineup')} ${esc(nm(X.t))}</summary>${state.look!=='vice'?`<div class="fields">${i?fieldHTML(X,Y,{swap:1}):fieldHTML(X,Y)}</div>`:`<div class="pl">${plist(X)}</div>`}</details>`}
 function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
@@ -2176,7 +2176,7 @@ function afterRender(){
     if(r.flash){el.classList.add('mfocus');setTimeout(()=>el.classList.remove('mfocus'),1700)}
     if(r.open&&state.look==='silver')openLineup(el)}
 }
-function openLineup(card,det){const ds=det?[det]:[...card.querySelectorAll('details.lu')];if(!ds.length)return;openPop(`<div class="pl">${ds.map(d=>(d.querySelector('.pl')||{}).innerHTML||'').join('')}</div>`,det?det.querySelector('summary').textContent:L('Aufstellungen','Lineups'),'sheet',card.dataset.mk)}
+function openLineup(card,det){const ds=det?[det]:[...card.querySelectorAll('details.lu')];if(!ds.length)return;openPop(ds.map(d=>{const x=d.querySelector('.fields,.pl');return x?x.outerHTML:''}).join(''),det?det.querySelector('summary').textContent:L('Aufstellungen','Lineups'),'sheet',card.dataset.mk)}
 
 function fitAtk(){document.querySelectorAll('.atk').forEach(a=>{const t=a.querySelector('.atk-t'),v=a.querySelector('.atk-v');if(!t)return;t.style.fontSize='';t.style.whiteSpace='';t.style.overflowWrap='';if(v){v.style.fontSize='';v.style.whiteSpace='';v.style.overflowWrap=''}let fs=parseFloat(getComputedStyle(t).fontSize),vs=v?parseFloat(getComputedStyle(v).fontSize):0;let n=0;while((t.scrollWidth>t.clientWidth+1||(v&&v.scrollWidth>v.clientWidth+1))&&n<40){n++;let ch=false;if(t.scrollWidth>t.clientWidth+1&&fs>11){fs-=.5;t.style.fontSize=fs+'px';ch=true}if(v&&v.scrollWidth>v.clientWidth+1&&vs>10){vs-=.5;v.style.fontSize=vs+'px';ch=true}if(!ch)break}if(t.scrollWidth>t.clientWidth+1){t.style.whiteSpace='normal';t.style.overflowWrap='anywhere'}if(v&&v.scrollWidth>v.clientWidth+1){v.style.whiteSpace='normal';v.style.overflowWrap='anywhere'}})}
 function fitNames(){fitAtk();if(true){document.querySelectorAll('.card.mu .sb .tm').forEach(el=>{el.style.fontSize='';el.removeAttribute('title');let fs=parseFloat(getComputedStyle(el).fontSize);const lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs*1.15;const long=el.textContent.length>11;if(long){fs=Math.min(fs,13);el.style.fontSize=fs+'px'}while(el.scrollHeight>lh()*2+2&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}});return}

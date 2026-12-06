@@ -800,7 +800,7 @@ function compute(){
   [...winners,...rest].forEach((t,i)=>t.seed=i+1);
   T=st;ODDS=simOdds();
 }
-const nm=id=>T[id].mgr;
+const nm=id=>T[id]?T[id].mgr:'FA';
 const tname=t=>t.name?`<span class="tn">${esc(t.name)}</span>`:'';
 
 /* ---------- Ansichten ---------- */
@@ -1072,6 +1072,21 @@ const SLE={penalty_yd:'Penalty yards',penalty_k:'Kicker penalties (flat)',pass_y
 const slab=k=>{if(LANG==='en'){if(SLE[k])return SLE[k];const d=SL[k];if(d)return d.replace(/verschossen/,'missed').replace(/\(Bonus\)/,'(bonus)').replace(/-Yards/g,' yards').replace(/^Pass-TD/,'Pass TD').replace(/^Rush-TD/,'Rush TD').replace(/^Rec-TD/,'Rec TD');if(k.startsWith('Pass boost')||k.startsWith('Run boost'))return k;return k}
   if(k.startsWith('Pass boost '))return 'Pass-Boost '+k.slice(11);if(k.startsWith('Run boost '))return 'Run-Boost '+k.slice(10);return SL[k]||k};
 const sgn=v=>(v>0?'+':'')+f1(v);
+
+function statFlow(p){const sx=(p[7]||[]).filter(x=>x[2]);if(sx.length<1)return '';const pos=sx.filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]),neg=sx.filter(x=>x[2]<0).sort((a,b)=>a[2]-b[2]);
+  const P=pos.reduce((s,x)=>s+x[2],0),N=-neg.reduce((s,x)=>s+x[2],0),tot=P-N,mx=Math.max(P,1),k=90/mx,C=state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
+  const lab=x=>`${slab(x[0])}${x[1]!=null?' · '+cnt(x[1]):''}`;let lw=0,rw=0;pos.forEach(x=>lw=Math.max(lw,tw(lab(x))));neg.forEach(x=>rw=Math.max(rw,tw(lab(x))));
+  const lay=a=>{let y=0;return a.map(x=>{const h=Math.abs(x[2])*k,sl=Math.max(h,13)+2,o={x,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
+  const la=lay(pos),ra=lay(neg),lt=la.pop().tot,rt=ra.pop().tot,bh=P*k,top=8,colH=Math.max(lt,rt,bh,24),H=top+colH+30,bT=top+(colH-bh)/2;
+  const vx=Math.min(110-36-lw-4,150),vx2=neg.length?286+rw+4:200,vw=vx2-vx;let s='',acc=bT;
+  const rib=(x0,a0,b0,x1,a1,b1,c,o)=>{const m=(x0+x1)/2;return `<path d="M${x0},${a0} C${m},${a0} ${m},${a1} ${x1},${a1} L${x1},${b1} C${m},${b1} ${m},${b0} ${x0},${b0} Z" style="fill:${c};opacity:${o}"/>`};
+  const offL=top+(colH-lt)/2,offR=top+(colH-rt)/2;
+  la.forEach(o=>{const ny=offL+o.yc-o.h/2,yy=offL+o.yc+3.5;s+=`<text x="${110-36}" y="${yy}" text-anchor="end" style="fill:var(--ink);font:600 10.5px var(--fbody)">${esc(lab(o.x))}</text><text x="${110-4}" y="${yy}" text-anchor="end" style="fill:var(--ink);font:800 10.5px var(--fnum)">${sgn(o.x[2])}</text><rect x="110" y="${ny}" width="4" height="${o.h}" style="fill:${C}"/>`+rib(114,ny,ny+o.h,172,acc,acc+o.h,C,.28);acc+=o.h});
+  s+=`<rect x="172" y="${bT}" width="16" height="${Math.max(bh,1)}" rx="1.5" style="fill:${C}"/>`;
+  let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc+3.5;s+=rib(188,accN,accN+o.h,246,ny,ny+o.h,CN,.35)+`<rect x="246" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/><text x="${254}" y="${yy}" style="fill:#c0392b;font:800 10.5px var(--fnum)">${sgn(o.x[2])}</text><text x="${254+32}" y="${yy}" style="fill:var(--mute);font:600 10.5px var(--fbody)">${esc(lab(o.x))}</text>`;accN+=o.h});
+  if(N>0)s+=`<rect x="172.5" y="${bT+.5}" width="15" height="${Math.max(0,N*k-1)}" style="fill:#fff;opacity:.8;stroke:${C};stroke-dasharray:2 1.5;stroke-width:.8"/>`;
+  s+=`<text x="180" y="${top+colH+22}" text-anchor="middle" style="fill:${C};font:900 18px var(--fnum)">${f1(tot)}</text>`;
+  return `<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow">${s}</svg>`}
 function statList(p){
   const sx=p[7];
   if(!sx)return `<p class="orig">${L('Keine Einzelstats in diesen Daten.','No individual stats in this data.')}</p>`;
@@ -1079,7 +1094,7 @@ function statList(p){
   if(!sx.length)return `<p class="orig">${PROG&&p[8]!=='fin'?L('Keine Projektion vorhanden.','No projection available.'):L('Keine punkterelevanten Stats in diesem Spiel.','No scoring stats in this game.')}</p>`;
   const rows=sx.slice().sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).map(([k,v,pt])=>`<li><span>${esc(slab(k))}</span><span class="sv">${v==null?'':cnt(v)}</span><b class="${pt<0?'neg':''}">${sgn(pt)}</b></li>`).join('');
   const sum=sx.reduce((s,x)=>s+x[2],0);
-  return `<ul class="sxl">${rows}<li class="sum"><span>${L('Summe','Total')}</span><span></span><b>${f1(sum)}</b></li></ul>${PROG&&p[8]!=='fin'?`<p class="orig pendnote">${p.pend?L('Spiel noch nicht begonnen – ','Game not started yet – '):''}${L('Projizierte Werte von Sleeper.','Projected values from Sleeper.')}</p>`:''}`;
+  return `${state.look==='silver'?statFlow(p):''}<ul class="sxl">${rows}<li class="sum"><span>${L('Summe','Total')}</span><span></span><b>${f1(sum)}</b></li></ul>${PROG&&p[8]!=='fin'?`<p class="orig pendnote">${p.pend?L('Spiel noch nicht begonnen – ','Game not started yet – '):''}${L('Projizierte Werte von Sleeper.','Projected values from Sleeper.')}</p>`:''}`;
 }
 function plist(side){
   const by={};for(const p of (side.pe||side.p))(by[p[2]]=by[p[2]]||[]).push(p);
@@ -1328,6 +1343,8 @@ function playerIndex(){
   const add=(ws,w,proj)=>{for(const g of ws)for(const sd of g)for(const p of sd.p){if(p[8]==='ol')continue;let e=m.get(p[0]);if(!e){e={n:p[0],g:p[2],pos:p[1],c:0,last:0};m.set(p[0],e)}e.c++;e.last=Math.max(e.last,w);e.g=p[2];e.pos=p[1]}};
   D.weeks.forEach((ws,i)=>add(ws,i+1));if(D.next)add(D.next.games,D.next.week);
   for(const k in ROS)for(const p of ROS[k]){if(p[1]==='DEF'||m.has(p[0]))continue;const x=EX[p[0]];m.set(p[0],{n:p[0],g:x?x.g:GRPOF(p[1]),pos:p[1],c:0,last:0})}
+  const OG={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};for(const n in OPP){if(m.has(n))continue;const e=OPP[n];m.set(n,{n,g:OG[e.p]||e.p,pos:e.p,c:0,last:0,fa:1})}
+  if(typeof LM!=='undefined'&&LM&&LM.players)for(const pid in LM.players){const q=LM.players[pid];if(!q[2]||m.has(q[0])||q[1]==='DEF')continue;const g=GRPOF(q[1]);if(!g)continue;m.set(q[0],{n:q[0],g,pos:q[1],c:0,last:0,fa:1})}
   PIDX=[...m.values()].sort((a,b)=>a.n.localeCompare(b.n));return PIDX;
 }
 function findP(ws,name){for(const g of ws)for(const sd of g){const p=sd.p.find(p=>p[0]===name&&p[8]!=='ol');if(p)return [p,sd]}return [null,null]}
@@ -1400,7 +1417,8 @@ function vSpieler(){
   const name=state.player&&playerIndex().some(e=>e.n===state.player)?state.player:defaultPlayer();
   const search=`<div class="psearch"><input id="psq" type="search" autocomplete="off" placeholder="${L('Spieler suchen …','Search players …')}" aria-label="${L('Spieler suchen','Search players')}"><div class="psres" id="psres"></div></div>`;
   if(!name)return `${retBar()}<h2>${L('Spieler','Players')}</h2>${search}`;
-  const ex=EX[name];const rows=D.weeks.map((ws,i)=>{let [p,sd]=findP(ws,name);if(!p&&ex&&ex.w[i+1]){p=[name,ex.pos,ex.g,ex.w[i+1][0],'BN','',1,ex.w[i+1][1],'bn'];sd={t:ex.t}}return {w:i+1,p,sd}});
+  const ex=EX[name],op=OPP[name],OGX={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};const rows=D.weeks.map((ws,i)=>{let [p,sd]=findP(ws,name);if(!p&&ex&&ex.w[i+1]){p=[name,ex.pos,ex.g,ex.w[i+1][0],'BN','',1,ex.w[i+1][1],'bn'];sd={t:ex.t}}
+    if(!p&&!ex&&op){const r=op.w.find(x=>x[0]===i+1);if(r){p=[name,op.p,OGX[op.p]||op.p,r[1],'FA','',1,[],'bn'];sd={t:null}}}return {w:i+1,p,sd}});
   const nxr=D.next?findP(D.next.games,name):[null,null],nx=nxr[0];
   const played=rows.filter(r=>r.p);let last=(played[played.length-1]||{}).p||nx;if(!last){const ie=playerIndex().find(e=>e.n===name);if(ie)last=[name,ie.pos,ie.g,0,'BN','',0,[],'bn']}
   if(!last)return `<h2>${esc(name)}</h2>${search}<p class="lead">${L('Keine Daten.','No data.')}</p>`;
@@ -1429,7 +1447,8 @@ function vSpieler(){
   const mkOf=(ws,t)=>{for(const g of ws)if(g[0].t===t||g[1].t===t)return g[0].t+'-'+g[1].t;return ''};
   const trs=rows.concat(nx?[{w:D.next.week,p:nx,sd:nxr[1],proj:true}]:[]).map(r=>r.p?`<tr><td><a href="#woche" class="wlink" data-goto="${r.proj?'p':r.w}" data-mk="${mkOf(r.proj?D.next.games:D.weeks[r.w-1],r.sd.t)}" title="${L('Zum Matchup dieser Woche','Go to this week\'s matchup')}">${r.w}${r.proj?(nx[8]==='fin'?' ✓':' P'):r.p[8]==='bn'?' B':''} ↗</a>${byeOf(name,r.proj?D.next.week:r.w)?' '+BYET:''}</td><td class="hide-s">${esc(nm(r.sd.t))}</td><td class="r"><b>${f1(r.p[3])}</b></td>${cols.map(([k])=>`<td class="r">${cnt(Math.round(pv(r.p,k)*10)/10)}</td>`).join('')}</tr>`:`<tr><td>${r.w}</td><td class="r" colspan="${cols.length+2}" style="color:var(--mute)">${byeOf(name,r.w)?'BYE':L('nicht aufgestellt','not started')}</td></tr>`).join('');
   const num=JN[name]||(PINFO[name]&&PINFO[name].num!=null?String(PINFO[name].num):'');
-  const pi=PINFO[name]||{},yrs=Object.keys(pi.s||{}).sort();
+  let pi=PINFO[name]||{};if(!PINFO[name]&&typeof LM!=='undefined'&&LM&&LM.players){const q=Object.values(LM.players).find(x=>x[0]===name);if(q)pi={tm:q[2],age:q[5],exp:q[6]}}
+  if(!pi.tm&&OPP[name])pi=Object.assign({},pi,{tm:OPP[name].t});const yrs=Object.keys(pi.s||{}).sort();
   const holo=`<div class="holo" aria-hidden="true"><div class="beam"></div>${HOLO(num)}<div class="base"></div><div class="scan"></div></div>`;
   const bio=`<div class="pbio">${holo}<div><div class="bio">${pi.h?`<div><b>${LANG==='en'?(()=>{const i=pi.hi||Math.round(pi.h/2.54);return `${Math.floor(i/12)}′${i%12}″`})():pi.h+' cm'}</b><span>${L('Größe','Height')}</span></div>`:''}${pi.w?`<div><b>${LANG==='en'?(pi.wl||Math.round(pi.w/0.4536))+' lb':pi.w+' kg'}</b><span>${L('Gewicht','Weight')}</span></div>`:''}${pi.age?`<div><b>${pi.age}</b><span>${L('Alter','Age')}</span></div>`:''}${pi.exp!=null?`<div><b>${pi.exp}</b><span>${L('NFL-Jahre','NFL years')}</span></div>`:''}${pi.tm?`<div><b>${esc(pi.tm)}</b><span>NFL-Team</span></div>`:''}${pi.col?`<div><b style="font-size:15px">${esc(pi.col)}</b><span>College</span></div>`:''}</div>
    ${yrs.length?`<table class="seas pstats"><thead><tr><th>${L('Saison','Season')}</th><th class="r">${L('Punkte','Points')}</th><th class="r">${L('Spiele','Games')}</th><th class="r">${L('Ø/Spiel','Avg/game')}</th></tr></thead><tbody>${yrs.map(y=>`<tr><td>${y}</td><td class="r"><b>${f1(pi.s[y][0])}</b></td><td class="r">${pi.s[y][1]}</td><td class="r">${f1(pi.s[y][0]/Math.max(1,pi.s[y][1]))}</td></tr>`).join('')}</tbody></table><p class="orig hint">${L('Frühere Saisons: Punkte mit dem Original-Scoring dieser Liga (Sleeper-Saisonstats), nicht im Duell-Scoring.','Past seasons: points with this league\'s original scoring (Sleeper season stats), not duel scoring.')}</p>`:''}</div></div>`;
@@ -1593,7 +1612,7 @@ async function liveRosters(J,B,wk){const now=Date.now();if(LROS&&now-LROST<30000
     nr[r.roster_id]=(r.players||[]).map(pid=>{const p=P[pid];if(!p)return null;const n=p[0],o=old[n],op=OPP[n];
       const pts=o?o[6]:(op?Math.round(op.w.reduce((s,x)=>s+x[1],0)*10)/10:0),gp=o?o[7]:(op?op.w.length:0);
       return [n,p[1]==='DEF'?'DEF':p[1],p[2],p[5]||(o?o[3]:''),p[6]!=null?p[6]:(o?o[4]:''),ir.has(pid)?'IR':tx.has(pid)?'TX':st.has(pid)?'S':'BN',pts,gp,p[4]||'',(JN[n]!=null?JN[n]:(o?o[9]:''))]}).filter(Boolean)}
-  ROS=nr;OWNC=null;
+  ROS=nr;OWNC=null;PIDX=null;
   try{for(const w of [wk-1,wk]){if(w<1)continue;const tx=await J(B+'/league/'+LM.league+'/transactions/'+w);
     for(const t of tx){if(t.status!=='complete')continue;const ts=t.status_updated||t.created,bid=(t.settings||{}).waiver_bid||null;
       const push=(pid,kind,rid)=>{const p=P[pid];if(!p)return;const n=p[0],h=HIST[n]=HIST[n]||[];if(h.some(e=>e[1]===ts&&e[3]===kind&&e[4]===rid))return;h.push([w,ts,t.type,kind,rid,null,bid]);h.sort((a,b)=>a[1]-b[1])};

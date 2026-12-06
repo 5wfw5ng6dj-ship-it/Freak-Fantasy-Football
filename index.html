@@ -618,7 +618,7 @@ html[data-look=vice] .vsb{font:400 34px Anton,sans-serif!important;color:#fff;te
 .vsub{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--mute)}.vsc .flip{margin-top:4px}
 .wheel.wdn{margin-top:-2px}.wheel.wdn .wside{top:6px;bottom:auto}.wheel .wsvg{overflow:hidden}
 nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
-.lu{margin:4px 0 10px}.lu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lu>summary::-webkit-details-marker{display:none}.lu>summary:after{content:"▾";font-size:.9em;color:var(--acc,#e0142a)}.lu[open]>summary:after{content:"▴"}html[data-look=silver] .lu>summary:after{color:#e0142a}html[data-look=vice] .lu>summary:after{color:#ff4fa3}html[data-look=grid] .lu>summary:after{color:#39ff7a}
+.lu{margin:4px 0 10px}html[data-look=silver] .lu{margin:2px 0 0;padding-top:2px;border-top:0}html[data-look=silver] .lu>summary{min-height:26px;font-size:13px}html[data-look=silver] .flows{margin:0 0 4px}html[data-look=silver] .drive+.drive{margin-top:6px}.lu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lu>summary::-webkit-details-marker{display:none}.lu>summary:after{content:"▾";font-size:.9em;color:var(--acc,#e0142a)}.lu[open]>summary:after{content:"▴"}html[data-look=silver] .lu>summary:after{color:#e0142a}html[data-look=vice] .lu>summary:after{color:#ff4fa3}html[data-look=grid] .lu>summary:after{color:#39ff7a}
 .chts{display:flex;align-items:center;gap:6px;justify-content:center;margin:4px 0 6px;font:800 13px var(--fbody);color:#e0142a}.chts .dot{width:8px;height:8px;border-radius:50%;background:#e0142a;animation:lvp 1.2s infinite}.chts em{font-style:normal;font-weight:600;font-size:11px;color:var(--mute)}@keyframes lvp{50%{opacity:.25}}
 .rlg{flex:none;font:600 11px var(--fbody)!important;padding:2px 8px!important;border-radius:99px!important;border:1px solid rgba(10,10,12,.15)!important;background:transparent!important;color:var(--mute)!important;cursor:pointer;min-height:0!important;box-shadow:none!important;text-shadow:none!important}.rlg[aria-pressed=true]{border-color:#ff9a1f!important;color:var(--ink)!important;background:rgba(255,154,31,.15)!important}
 .rflow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}.rflow>summary::-webkit-details-marker{display:none}.rflow>summary:after{content:"▾";color:#e0142a;font-weight:900}.rflow[open]>summary:after{content:"▴"}
@@ -925,9 +925,9 @@ function flowHTML(r,flip){
   const prep=r.duels.map(x=>({x,Ls:split(flip?x.dp:x.op),Rs:split(flip?x.op:x.dp)}));
   const mx=Math.max(1,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1';
   return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
-    const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,27)+2,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
+    const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
     const la=lay(Ls),ra=lay(Rs),lt=la.pop().tot,rt=ra.pop().tot,bl=(Ls.pos+Ls.pend)*k,br=(Rs.pos+Rs.pend)*k;
-    const top=16,colH=Math.max(lt,rt,bl,br,20),H=top+colH+50,mid=top+colH/2,bTop=mid-Math.max(bl,br)/2,bb=bTop+Math.max(bl,br);
+    const top=16,colH=Math.max(lt,rt,bl,br,20),H=top+colH+46,mid=top+colH/2,bTop=mid-Math.max(bl,br)/2,bb=bTop+Math.max(bl,br);
     const offL=top+(colH-lt)/2,offR=top+(colH-rt)/2,atkL=!flip,winL=atkL?!x.fg:x.fg;let s='';
     const rib=(x0,y0a,y0b,x1,y1a,y1b,c,op)=>{const m=(x0+x1)/2;return `<path d="M${x0},${y0a} C${m},${y0a} ${m},${y1a} ${x1},${y1a} L${x1},${y1b} C${m},${y1b} ${m},${y0b} ${x0},${y0b} Z" style="fill:${c};opacity:${op||.28}"/>`};
     const txt=(o,x0,anchorEnd,yy)=>{const neg=!o.pe&&o.p[3]<0,cN=o.pe||neg?'var(--mute)':'var(--ink)',cV=o.pe?'var(--mute)':neg?'#c0392b':'var(--ink)',it=o.pe?';font-style:italic':'',an=anchorEnd?'text-anchor="end"':'';

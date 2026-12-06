@@ -863,11 +863,12 @@ function stopTxt(side){
   if(side.pu==null)return `${pre}${PROG?f1(side.st):side.st} (Punts + 4th Downs)`;
   return `${pre}${cnt(side.pu)} Punts · ${pre}${cnt(side.fd)} 4th Downs`;
 }
+function defPend(side){const n=D.next||{};if(!FLOWLIVE||!side||!side.def||!(n.games||[]).flat().includes(side))return false;const on=t=>(n.done||[]).includes(t)||(n.live||[]).includes(t);return !on(side.def)}
 function bpList(side){
   const bx=side.bx||{};
   const items=BPL.filter(([k])=>bx[k]).map(([k,l,v])=>`<li><span>${cnt(bx[k])} × ${esc(bl(l))}</span><b>+${f1(bx[k]*v)}</b></li>`);
   if(!side.bx)return `<p class="orig">${L('Für diese Daten liegt keine Aufschlüsselung vor.','No breakdown available for this data.')}</p>`;
-  if(items.length&&state.look==='silver')return statFlow1({_nc:1},BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:cnt(bx[k]),v:bx[k]*v})),12,130)+(PROG?`<p class="orig">${L('Projizierte Werte, daher Kommazahlen.','Projected values, hence decimals.')}</p>`:'');
+  const dp=defPend(side);if(items.length&&state.look==='silver')return statFlow1({_nc:1,_grey:dp},BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:cnt(bx[k]),v:bx[k]*v})),12,130)+(PROG?`<p class="orig${dp?' pendnote':''}">${dp?L('Spiel noch nicht begonnen – ','Game not started yet – '):''}${L('Projizierte Werte, daher Kommazahlen.','Projected values, hence decimals.')}</p>`:'');
   return items.length?`<ul class="bpl">${items.join('')}</ul>${PROG?`<p class="orig">${L('Projizierte Werte, daher Kommazahlen.','Projected values, hence decimals.')}</p>`:''}`:`<p class="orig">${L('Keine Big Plays in dieser Woche.','No big plays this week.')}</p>`;
 }
 const f2=v=>Number(v).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1093,7 +1094,7 @@ function statFlow(p,items){if(!items)return statFlow1(p,null,12,130);
   return best.svg}
 function statFlow1(p,items,FS,KK,ret){const sx=(items||(p[7]||[]).map(x=>({l:slab(x[0]),c:x[1]!=null?cnt(x[1]):'',v:x[2]}))).filter(x=>x.v);if(!sx.length)return ret?{svg:'',H:0,vw:1}:'';
   const chrono=!!items&&!(p&&p._nc),pos=sx.filter(x=>x.v>0),neg=sx.filter(x=>x.v<0);if(!chrono){pos.sort((a,b)=>b.v-a.v);neg.sort((a,b)=>a.v-b.v)}else{pos.reverse();neg.reverse()}
-  const P=pos.reduce((s,x)=>s+x.v,0),N=-neg.reduce((s,x)=>s+x.v,0),tot=P-N,k=KK/Math.max(P,1),C=state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
+  const P=pos.reduce((s,x)=>s+x.v,0),N=-neg.reduce((s,x)=>s+x.v,0),tot=P-N,k=KK/Math.max(P,1),GR=!!(p&&(p._grey||(FLOWLIVE&&p.pend))),C=GR?'#b4b8c1':state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
   const fsL=FS,fsR=12,lhL=fsL*1.08,lhR=13;let lw=0,rw=0;
   const wrapF=(t,fs,MW)=>{const w=String(t).split(' '),out=[];let cur='';for(const x of w){const c=cur?cur+' '+x:x;if(cur&&tw(c,fs)>MW){out.push(cur);cur=x}else cur=c}if(cur)out.push(cur);return out};
   const l2=x=>`${x.c?x.c+' · ':''}${sgn(x.v)}`;
@@ -1105,10 +1106,10 @@ function statFlow1(p,items,FS,KK,ret){const sx=(items||(p[7]||[]).map(x=>({l:sla
   const rib=(x0,a0,b0,x1,a1,b1,c,o)=>{const m=(x0+x1)/2;return `<path d="M${x0},${a0} C${m},${a0} ${m},${a1} ${x1},${a1} L${x1},${b1} C${m},${b1} ${m},${b0} ${x0},${b0} Z" style="fill:${c};opacity:${o}"/>`};
   const offL=top+(colH-lt)/2,offR=top+(colH-rt)/2;
   const tlines=(x,X,an,yy,c1,c2)=>{const L1=x._ln.a,L2=x._ln.b,fs=x._ln.fs,lh=x._ln.lh,n=L1.length+L2.length,y0=yy-(n-1)*lh/2+fs*.33;let t='';L1.forEach((q,i)=>t+=`<text x="${X}" y="${y0+i*lh}" text-anchor="${an}" style="fill:${c1};font:600 ${fs}px var(--fbody)">${esc(q)}</text>`);L2.forEach((q,i)=>t+=`<text x="${X}" y="${y0+(L1.length+i)*lh}" text-anchor="${an}" style="fill:${c2};font:800 ${fs}px var(--fnum)">${esc(q)}</text>`);return t};
-  la.forEach(o=>{const ny=offL+o.yc-o.h/2,yy=offL+o.yc;s+=tlines(o.x,106,'end',yy,'var(--ink)','var(--ink)')+`<rect x="110" y="${ny}" width="4" height="${o.h}" style="fill:${C}"/>`});
+  la.forEach(o=>{const ny=offL+o.yc-o.h/2,yy=offL+o.yc;s+=tlines(o.x,106,'end',yy,GR?'var(--mute)':'var(--ink)',GR?'var(--mute)':'var(--ink)')+`<rect x="110" y="${ny}" width="4" height="${o.h}" style="fill:${C}"/>`});
   if(chrono){let accB=bT+bh;la.slice().reverse().forEach(o=>{const ny=offL+o.yc-o.h/2;accB-=o.h;s+=rib(114,ny,ny+o.h,168,accB,accB+o.h,C,.28)})}else la.forEach(o=>{const ny=offL+o.yc-o.h/2;s+=rib(114,ny,ny+o.h,168,acc,acc+o.h,C,.28);acc+=o.h});
   s+=`<rect x="168" y="${bT}" width="24" height="${Math.max(bh,1)}" rx="1.5" style="fill:${C}"/>`;
-  let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc;s+=rib(192,accN,accN+o.h,222,ny,ny+o.h,CN,.35)+`<rect x="222" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/>`+tlines(o.x,230,'start',yy,'var(--mute)','#c0392b');accN+=o.h});
+  let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc;s+=rib(192,accN,accN+o.h,222,ny,ny+o.h,CN,.35)+`<rect x="222" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/>`+tlines(o.x,230,'start',yy,'var(--mute)',GR?'var(--mute)':'#c0392b');accN+=o.h});
   if(N>0)s+=`<rect x="168.5" y="${bT+.5}" width="23" height="${Math.max(0,N*k-1)}" style="fill:#fff;opacity:.8;stroke:${C};stroke-dasharray:2 1.5;stroke-width:.8"/>`;
   s+=`<text x="192" y="${top+colH+26}" text-anchor="end" style="fill:${C};font:900 22px var(--fnum)">${f1(tot)}</text>`;
   const svg=`<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow" style="max-width:${Math.round(vw*1.3)}px;margin:0 auto;display:block">${s}</svg>`;return ret?{svg,H,vw}:svg}
@@ -2272,7 +2273,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   try{
     const res=await fetch('data.json');D=await res.json();try{JN=await (await fetch('jn.json')).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json')).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json')).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json')).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json')).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json')).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json')).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json')).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json')).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
     compute();render();liveStart();
-  }catch(e){$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p>`}
+  }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}
   try{
     if(window.claude?.use){

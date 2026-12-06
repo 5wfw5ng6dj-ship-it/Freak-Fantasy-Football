@@ -928,7 +928,7 @@ function flowHTML(r,flip){
   return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
     const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
     const la=lay(Ls),ra=lay(Rs),lt=la.pop().tot,rt=ra.pop().tot,bl=(Ls.pos+Ls.pend)*k,br=(Rs.pos+Rs.pend)*k;
-    const top=16,colH=COL,H=top+colH+50,mid=top+colH/2,bTop=top+colH-Math.max(bl,br),bb=bTop+Math.max(bl,br);
+    const top=16,colH=Math.max(lt,rt,bl,br,20),H=top+colH+50,mid=top+colH/2,bTop=top+colH-Math.max(bl,br),bb=bTop+Math.max(bl,br);
     const offL=top+(colH-lt),offR=top+(colH-rt),atkL=!flip,winL=atkL?!x.fg:x.fg;let s='';
     const rib=(x0,y0a,y0b,x1,y1a,y1b,c,op)=>{const m=(x0+x1)/2;return `<path d="M${x0},${y0a} C${m},${y0a} ${m},${y1a} ${x1},${y1a} L${x1},${y1b} C${m},${y1b} ${m},${y0b} ${x0},${y0b} Z" style="fill:${c};opacity:${op||.28}"/>`};
     const txt=(o,x0,anchorEnd,yy)=>{const neg=!o.pe&&o.p[3]<0,cN=o.pe||neg?'var(--mute)':'var(--ink)',cV=o.pe?'var(--mute)':neg?'#c0392b':'var(--ink)',it=o.pe?';font-style:italic':'',an=anchorEnd?'text-anchor="end"':'';

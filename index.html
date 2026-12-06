@@ -1100,7 +1100,7 @@ function statFlow1(p,items,FS,KK,ret){const sx=(items||(p[7]||[]).map(x=>({l:sla
   let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc;s+=rib(192,accN,accN+o.h,222,ny,ny+o.h,CN,.35)+`<rect x="222" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/>`+tlines(o.x,230,'start',yy,'var(--mute)','#c0392b');accN+=o.h});
   if(N>0)s+=`<rect x="168.5" y="${bT+.5}" width="23" height="${Math.max(0,N*k-1)}" style="fill:#fff;opacity:.8;stroke:${C};stroke-dasharray:2 1.5;stroke-width:.8"/>`;
   s+=`<text x="180" y="${top+colH+26}" text-anchor="middle" style="fill:${C};font:900 22px var(--fnum)">${f1(tot)}</text>`;
-  const svg=`<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow">${s}</svg>`;return ret?{svg,H,vw}:svg}
+  const svg=`<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow" style="max-width:${Math.round(vw*1.4)}px;margin:0 auto;display:block">${s}</svg>`;return ret?{svg,H,vw}:svg}
 function statList(p,wk){
   const sx=p[7];
   if(!sx)return `<p class="orig">${L('Keine Einzelstats in diesen Daten.','No individual stats in this data.')}</p>`;

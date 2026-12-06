@@ -619,6 +619,7 @@ html[data-look=vice] .vsb{font:400 34px Anton,sans-serif!important;color:#fff;te
 .wheel.wdn{margin-top:-2px}.wheel.wdn .wside{top:6px;bottom:auto}.wheel .wsvg{overflow:hidden}
 nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
 .lu{margin:4px 0 10px}
+.chts{display:flex;align-items:center;gap:6px;justify-content:center;margin:4px 0 6px;font:800 13px var(--fbody);color:#e0142a}.chts .dot{width:8px;height:8px;border-radius:50%;background:#e0142a;animation:lvp 1.2s infinite}.chts em{font-style:normal;font-weight:600;font-size:11px;color:var(--mute)}@keyframes lvp{50%{opacity:.25}}
 .rlg{flex:none;font:600 11px var(--fbody)!important;padding:2px 8px!important;border-radius:99px!important;border:1px solid rgba(10,10,12,.15)!important;background:transparent!important;color:var(--mute)!important;cursor:pointer;min-height:0!important;box-shadow:none!important;text-shadow:none!important}.rlg[aria-pressed=true]{border-color:#ff9a1f!important;color:var(--ink)!important;background:rgba(255,154,31,.15)!important}
 .rflow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}.rflow>summary::-webkit-details-marker{display:none}.rflow>summary:after{content:"▾";color:#e0142a;font-weight:900}.rflow[open]>summary:after{content:"▴"}
 .rlists{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 12px;margin-top:10px}.rli h5{margin:0 0 2px;font:800 12px var(--fbody);color:var(--ink);display:flex;align-items:baseline;gap:6px}.rli h5 span{flex:1;min-width:0}.rli h5 b{color:#0b8f80;font:900 15px var(--fnum)}.rli h5 em{font-style:normal;font-size:10px;color:var(--mute);font-weight:700}
@@ -1755,7 +1756,8 @@ async function espnPlays(team,week){const J=u=>fetch(u).then(r=>{if(!r.ok)throw 
   const done=((ev.status||{}).type||{}).completed;let sm=done?ESPNC[ev.id]:null;
   if(!sm){sm=await J(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${ev.id}`);if(done)ESPNC[ev.id]=sm}
   const dr=sm.drives||{},pl=[];(dr.previous||[]).forEach(d=>pl.push(...(d.plays||[])));if(dr.current&&dr.current.plays)pl.push(...dr.current.plays);
-  const seen=new Set();return pl.filter(p=>p&&p.id&&!seen.has(p.id)&&seen.add(p.id))}
+  const seen=new Set(),out=pl.filter(p=>p&&p.id&&!seen.has(p.id)&&seen.add(p.id));
+  const st=((((sm.header||{}).competitions||[])[0]||{}).status)||ev.status||{};out.status={done:!!(st.type||{}).completed||done,live:((st.type||{}).state==='in'),q:st.period,clk:st.displayClock,det:(st.type||{}).shortDetail||''};return out}
 function espnCore(name){const sfx=/^(jr\.?|sr\.?|ii|iii|iv|v)$/i,parts=name.replace(/\s+/g,' ').trim().split(' ');while(parts.length>2&&sfx.test(parts[parts.length-1]))parts.pop();
   const ini=parts[0][0],last=parts.slice(1).join(' ').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\ /g,'\\s?');return `${ini}\\.\\s?${last}(?![a-z])`}
 function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^A-Za-z])'+NC,R=new RegExp(N,'i'),ev=[],cum={},esc2=s=>s;const tmE=ESPNAB[team]||team;
@@ -1813,7 +1815,8 @@ async function chronoShow(k,btn){const o=SFC[k];if(!o)return;const sm=btn.closes
   try{if(!tm)throw new Error('team');const plays=await espnPlays(tm,o.w);const ev=espnEvents(plays,n,g,p[1],tm,sc);
     if(!ev.length){box.innerHTML=`<p class="orig">${L('Keine punkterelevanten Plays bei ESPN gefunden.','No scoring plays found at ESPN.')}</p>`;return}
     const tot=ev.reduce((s,x)=>s+x.v,0);
-    box.innerHTML=statFlow(p,ev)+`<p class="orig hint">${L(`Aus dem ESPN-Play-by-Play rekonstruiert, unten das erste Play, oben das letzte. Summe ${f1(tot)} gegenüber ${f1(p[3])} laut Sleeper – Abweichungen entstehen durch unklare Spielzüge im Text (z. B. geteilte Tackles) und Stats, die ESPN anders zählt. Boni sind dem Play zugeordnet, mit dem die Schwelle erreicht wurde.`,`Rebuilt from ESPN play-by-play, first play at the bottom, last at the top. Total ${f1(tot)} vs ${f1(p[3])} per Sleeper – differences come from ambiguous play text (e.g. shared tackles) and stats ESPN counts differently. Bonuses are attached to the play that reached the threshold.`)}</p>`}
+    const gs=plays.status,ts=gs&&!gs.done&&gs.live?`<p class="chts"><span class="dot"></span>Live · ${/half/i.test(gs.det)?L('Halbzeit','Halftime'):(gs.q>4?'OT':'Q'+gs.q)+' · '+esc(gs.clk||'')} <em>${L('Stand','as of')} ${new Date().toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'})}</em></p>`:'';
+    box.innerHTML=ts+statFlow(p,ev)+`<p class="orig hint">${L(`Aus dem ESPN-Play-by-Play rekonstruiert, unten das erste Play, oben das letzte. Summe ${f1(tot)} gegenüber ${f1(p[3])} laut Sleeper – Abweichungen entstehen durch unklare Spielzüge im Text (z. B. geteilte Tackles) und Stats, die ESPN anders zählt. Boni sind dem Play zugeordnet, mit dem die Schwelle erreicht wurde.`,`Rebuilt from ESPN play-by-play, first play at the bottom, last at the top. Total ${f1(tot)} vs ${f1(p[3])} per Sleeper – differences come from ambiguous play text (e.g. shared tackles) and stats ESPN counts differently. Bonuses are attached to the play that reached the threshold.`)}</p>`}
   catch(e){box.innerHTML=`<p class="orig">${L('ESPN-Daten sind gerade nicht abrufbar (oder der Browser blockiert den Abruf).','ESPN data is not available right now (or the browser blocks the request).')}</p>`}}
 
 let ZCN=0;

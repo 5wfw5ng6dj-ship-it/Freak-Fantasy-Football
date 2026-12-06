@@ -924,11 +924,12 @@ function flowHTML(r,flip){
     return {a,q,pos:a.reduce((s,p)=>s+Math.max(0,p[3]),0),net:a.reduce((s,p)=>s+p[3],0),pend:q.reduce((s,p)=>s+Math.max(0,pv(p)),0)}};
   const prep=r.duels.map(x=>({x,Ls:split(flip?x.dp:x.op),Rs:split(flip?x.op:x.dp)}));
   const mx=Math.max(1,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1';
+  const tH=sd=>sd.a.concat(sd.q).reduce((y,p)=>y+Math.max(Math.max(0,pv(p))*k,25)+1,0),COL=Math.max(20,...prep.map(({Ls,Rs})=>Math.max(tH(Ls),tH(Rs),(Ls.pos+Ls.pend)*k,(Rs.pos+Rs.pend)*k)));
   return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
     const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
     const la=lay(Ls),ra=lay(Rs),lt=la.pop().tot,rt=ra.pop().tot,bl=(Ls.pos+Ls.pend)*k,br=(Rs.pos+Rs.pend)*k;
-    const top=16,colH=Math.max(lt,rt,bl,br,20),H=top+colH+46,mid=top+colH/2,bTop=mid-Math.max(bl,br)/2,bb=bTop+Math.max(bl,br);
-    const offL=top+(colH-lt)/2,offR=top+(colH-rt)/2,atkL=!flip,winL=atkL?!x.fg:x.fg;let s='';
+    const top=16,colH=COL,H=top+colH+50,mid=top+colH/2,bTop=top+colH-Math.max(bl,br),bb=bTop+Math.max(bl,br);
+    const offL=top+(colH-lt),offR=top+(colH-rt),atkL=!flip,winL=atkL?!x.fg:x.fg;let s='';
     const rib=(x0,y0a,y0b,x1,y1a,y1b,c,op)=>{const m=(x0+x1)/2;return `<path d="M${x0},${y0a} C${m},${y0a} ${m},${y1a} ${x1},${y1a} L${x1},${y1b} C${m},${y1b} ${m},${y0b} ${x0},${y0b} Z" style="fill:${c};opacity:${op||.28}"/>`};
     const txt=(o,x0,anchorEnd,yy)=>{const neg=!o.pe&&o.p[3]<0,cN=o.pe||neg?'var(--mute)':'var(--ink)',cV=o.pe?'var(--mute)':neg?'#c0392b':'var(--ink)',it=o.pe?';font-style:italic':'',an=anchorEnd?'text-anchor="end"':'';
       return `<text x="${x0}" y="${yy-4}" ${an} style="fill:${cN};font:600 12px var(--fbody)${it}">${esc(nmL(o.p))}</text><text x="${x0}" y="${yy+10}" ${an} style="fill:${cV};font:800 12px var(--fnum)${it}">${f1(pv(o.p))}</text>`};

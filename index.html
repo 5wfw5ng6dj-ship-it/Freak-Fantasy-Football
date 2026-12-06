@@ -2184,7 +2184,7 @@ function focusCard(mk,open){
   const slot=el.closest('.slot'),vs=el.closest('.vslot');
   if(slot){const c=$('#car');c.scrollLeft=slot.offsetLeft+slot.offsetWidth/2-c.clientWidth/2}
   if(vs){$('#vp').scrollTop=vs.offsetTop}
-  if(open&&state.look!=='silver')el.querySelectorAll('details.lu').forEach(d=>d.open=true)
+  if(open&&state.look==='grid')el.querySelectorAll('details.lu').forEach(d=>d.open=true)
   return el;
 }
 function afterRender(){
@@ -2193,7 +2193,7 @@ function afterRender(){
   if(el){const fix=()=>{if(r.y!=null&&!el.closest('.vslot'))scrollTo(0,r.y);else if(!el.closest('.vslot'))el.scrollIntoView({block:'start'});else scrollTo(0,0);
       if(r.vp!=null&&$('#vp')){const vp=$('#vp');vp.style.scrollSnapType='none';vp.scrollTop=r.vp;setTimeout(()=>{vp.style.scrollSnapType=''},400)}};fix();requestAnimationFrame(fix);
     if(r.flash){el.classList.add('mfocus');setTimeout(()=>el.classList.remove('mfocus'),1700)}
-    if(r.open&&state.look==='silver')openLineup(el)}
+    if(r.open&&state.look!=='grid')openLineup(el)}
 }
 function openLineup(card,det){const ds=det?[det]:[...card.querySelectorAll('details.lu')];if(!ds.length)return;openPop(ds.map(d=>{const x=d.querySelector('.fields,.pl');return x?x.outerHTML:''}).join(''),det?'Starting Lineup '+((det.closest('.drive')||{}).querySelector?.('.atk-t.on,.atk-v.on')||{textContent:''}).textContent:'Starting Lineup','sheet',card.dataset.mk)}
 
@@ -2238,6 +2238,7 @@ function render(){CW=null;
 document.addEventListener('click',e=>{
   const lk=e.target.closest('.looks [data-look]');if(lk){state.look=lk.dataset.look;render();try{document.fonts.ready.then(()=>fitNames())}catch(_){}setTimeout(fitNames,400);return}
   if(e.target.closest('.pop-x')){if(POPSTACK.length){const o=POPSTACK.pop(),pp=$('#pop');pp.className=o.c;POPSRC=o.src;pp.querySelector('.pop-t').innerHTML=o.t;pp.querySelector('.pop-body').innerHTML=o.b;pp.querySelector('.pop-scroll').scrollTop=0}else closePop();return}
+  if(state.look!=='grid'){const sm=e.target.closest('summary');if(sm&&sm.closest('.card.mu details.lu')){e.preventDefault();openLineup(sm.closest('.card.mu'),sm.closest('details'));return}}
   const rl=e.target.closest('[data-rlg]');if(rl){RADLG=!RADLG;RADOPEN=true;stepRW(0);return}
   const qf=e.target.closest('[data-qfa]');if(qf){so().qfa=!so().qfa;save();render();return}
   const qo=e.target.closest('[data-qown]');if(qo){so().qown=!so().qown;save();render();return}
@@ -2278,7 +2279,7 @@ document.addEventListener('click',e=>{
     const bt0=e.target.closest('.bpt');if(bt0){const x=bt0.nextElementSibling;const t=bt0.cloneNode(true);t.querySelector('.more')?.remove();t.querySelectorAll('.br').forEach(q=>{if(!q.textContent.trim())q.remove()});openPop(`<div class="bpx">${x.innerHTML}</div>`,t.innerHTML,ann,bt0.closest('.card.mu')?.dataset.mk);return}
     const pb0=e.target.closest('.pb');if(pb0){const li=pb0.closest('li'),x=li.querySelector('.sxw'),gb=li.querySelector('.go');openPop(`<div class="sxw">${x.innerHTML}</div>${gb?`<p style="margin:10px 0 0"><button class="pri" data-player="${gb.dataset.player}">↗ ${L('Spielerprofil öffnen','Open player profile')}</button></p>`:''}`,pb0.querySelector('b').innerHTML,ann,pb0.closest('.card.mu')?.dataset.mk);return}
     if(state.look==='silver'){
-      const sm=e.target.closest('summary');if(sm&&sm.closest('.card.mu')){e.preventDefault();openLineup(sm.closest('.card.mu'),sm.closest('details'));return}
+
       const kb0=e.target.closest('.kb');if(kb0){const p=document.getElementById('p-'+kb0.dataset.panel);if(p){const h=p.querySelector('.ph');openPop(`<div class="pnl">${p.querySelector('.wbody').outerHTML}</div>`,h?h.innerHTML:'','sheet');return}}
     }
   }

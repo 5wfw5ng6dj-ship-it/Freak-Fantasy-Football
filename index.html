@@ -1747,8 +1747,8 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
       else if(new RegExp(N+'\\s+sacked','i').test(main))add('pass_sack',1);
       else if(/\bpass\b/i.test(main)&&new RegExp('\\bto\\s+'+NC,'i').test(main)){add('rec_tgt',1);if(!/incomplete|INTERCEPTED/i.test(main)){add('rec',1);add('rec_yd',yd);if(td)add('rec_td',1);else if(yd>=dist)add('rec_fd',1)}}
       else if(new RegExp('^'+NC+'\\s+(left|right|up|scrambles|middle|kneels|rushed|to|for|FUMBLES)','i').test(main)&&!/\bpass\b|punts|kicks|field goal|extra point/i.test(main)){add('rush_att',1);add('rush_yd',yd);if(td)add('rush_td',1);else if(yd>=dist)add('rush_fd',1)}
-      const fg=main.match(new RegExp(NC+'\\s+(\\d+)\\s+yard field goal is (GOOD|No Good)','i'));
-      if(fg){const d=+fg[1],good=/GOOD/.test(fg[2])&&!/No Good/i.test(fg[2]),b=d<20?'0_19':d<30?'20_29':d<40?'30_39':d<50?'40_49':'50p';add((good?'fgm_':'fgmiss_')+b,1);if(good)add('fgm',1);else add('fgmiss',1)}
+      const fg=main.match(new RegExp(NC+'\\s+(\\d+)\\s+(?:yard|Yd) field goal is (GOOD|No Good|BLOCKED)','i'))||main.match(new RegExp(NC+'\\s+(\\d+)\\s+(?:yard|Yd) (Field Goal)(?! is)','i'));
+      if(fg){const d=+fg[1],good=(/GOOD/.test(fg[2])||/^Field Goal$/i.test(fg[2]))&&!/No Good|BLOCKED/i.test(fg[2]),b=d<20?'0_19':d<30?'20_29':d<40?'30_39':d<50?'40_49':(sc.fgm_50_59||sc.fgmiss_50_59)?(d<60?'50_59':'60p'):'50p';add((good?'fgm_':'fgmiss_')+b,1);if(good)add('fgm',1);else add('fgmiss',1)}
       if(new RegExp(NC+'\\s+extra point is GOOD','i').test(main))add('xpm',1);
       if(new RegExp(NC+'\\s+extra point is No Good','i').test(main))add('xpmiss',1);
       if(new RegExp(N+'\\s+FUMBLES','i').test(main)){add('fum',1);const rc=main.match(/RECOVERED by ([A-Z]{2,3})-/);if(rc&&rc[1]!==tmE)add('fum_lost',1)}
@@ -1777,7 +1777,7 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
     bon.forEach(b=>{if(!b.base)return;const a=cv(b.base);if(before[b.k]<b.n&&a>=b.n)ev.push({l:lab,c:L(`Bonus ${b.n} ${slab(b.base)}`,`bonus ${b.n} ${slab(b.base)}`),v:sc[b.k]})})}
   return ev}
 function chronoToggle(p,w){const k='s'+(SFCN++);SFC[k]={p,w};return `<div class="sfmode" data-sfk="${k}"><button data-sfm="stat" class="on">${L('Nach Stat','By stat')}</button><button data-sfm="chrono">${L('Chronologisch','Chronological')}</button></div><div class="sfbox" id="sfb-${k}">`}
-async function chronoShow(k,btn){const o=SFC[k];if(!o)return;const box=document.getElementById('sfb-'+k);if(!box)return;const p=o.p,n=p[0];
+async function chronoShow(k,btn){const o=SFC[k];if(!o)return;const sm=btn.closest('.sfmode'),nb=sm&&sm.nextElementSibling,box=nb&&nb.classList.contains('sfbox')?nb:document.getElementById('sfb-'+k);if(!box)return;const p=o.p,n=p[0];
   btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
   const lst=box.parentElement&&box.parentElement.querySelector('.sxl');if(lst)lst.hidden=btn.dataset.sfm==='chrono';
   if(btn.dataset.sfm==='stat'){box.innerHTML=statFlow(p);return}

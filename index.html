@@ -354,7 +354,7 @@ html[data-look=vice] .go{border-color:#5b3a70;color:#ffd36b}
 .pop-t{font-weight:800;font-size:15px;padding-right:36px;margin-bottom:8px}
 .pop-x{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:20px;line-height:1}
 .pop-hint{font-size:11px;color:var(--mute);text-align:center;margin-top:10px}
-.pop-body .bk,.pop-body .bpx,.pop-body .sxw,.pop-body .pnl{display:grid;margin:0}
+.pop-body .bk:not([hidden]),.pop-body .bpx:not([hidden]),.pop-body .sxw:not([hidden]),.pop-body .pnl:not([hidden]){display:grid;margin:0}
 .pop-body .pnl{border:0;box-shadow:none;padding:0;background:transparent}
 .hintbtn{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:24px;height:24px;margin-left:8px;vertical-align:middle;cursor:pointer;border-radius:50%;font:800 14px/1 var(--fbody);font-style:normal}
 .hintbtn svg{width:22px;height:22px}
@@ -1494,18 +1494,20 @@ function scat(pts,xl,yl,ql,fit){const W=360,H=300,m={l:40,r:12,t:14,b:36};if(!pt
 const LIVEW=()=>state.week==='p'&&!!(D&&D.next&&D.next.isLive);let LM=null,LIVEAT=null,LPROJ=null,LPROJT=0,LSCH=null,LSCHT=0,RNP=null,LZERO=false;
 async function liveStart(){if(window.claude&&window.claude.use)return;try{LM=await (await fetch('live_meta.json',{cache:'no-store'})).json()}catch(e){return}
   const pill=document.createElement('div');pill.id='livepill';pill.innerHTML='<i></i><span>Live …</span>';document.body.appendChild(pill);
-  await liveTick();setInterval(liveTick,60000)}
+  liveLoop()}
+let LTO=null,LLIVE=false;async function liveLoop(){clearTimeout(LTO);await liveTick();LTO=setTimeout(liveLoop,LLIVE?60000:600000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM&&!(window.claude&&window.claude.use))liveLoop()});
 function berlinNow(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',weekday:'short',hour:'2-digit',hour12:false}).formatToParts(new Date());const o={};f.forEach(x=>o[x.type]=x.value);return {d:o.weekday,h:+o.hour}}
 async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM.season;
   const J=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
   try{const st=await J(B+'/state/nfl');const wk=+(st.display_week||st.week);
-    if(st.season_type!=='regular'||wk<=D.weeks.length||wk>(D.regEnd||14)){livePill(L('keine laufende Woche','no live week'),false);return}
+    LLIVE=false;if(st.season_type!=='regular'||wk<=D.weeks.length||wk>(D.regEnd||14)){livePill(L('keine laufende Woche','no live week'),false);return}
     const now=Date.now();
     if(!LSCH||now-LSCHT>120000){LSCH=await J('https://api.sleeper.app/schedule/nfl/regular/'+Y);LSCHT=now}
     if(!LPROJ||LPROJ.w!==wk||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
     const res=await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk)]),mu=res[0],sta=res[1];
     const done=new Set(),live=new Set();for(const x of LSCH){if(x.week!==wk)continue;if(x.status==='complete'){done.add(x.home);done.add(x.away)}else if(x.status&&x.status!=='pre_game'){live.add(x.home);live.add(x.away)}}
-    const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
+    LLIVE=live.size>0;const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
     const by={};for(const x of mu)if(x.matchup_id!=null)(by[x.matchup_id]=by[x.matchup_id]||[]).push(x);
     const prs=Object.keys(by).sort((a,b)=>a-b).map(k=>by[k]).filter(a=>a.length===2);
     const mk=zero=>prs.map(a=>a.map(x=>liveSide(x,sta,LPROJ.d,done,live,zero)));

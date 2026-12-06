@@ -199,8 +199,8 @@ html[data-look=grid] .duel .res{font-size:16px}@media(max-width:520px){.kpis .kp
 @media(max-width:480px){.wvl li{grid-template-columns:1fr}.wv-d{text-align:left;max-width:none}}
 .pendnote{font-style:italic;color:var(--mute)}
 .bkg li.pend{color:var(--mute);font-style:italic}.bkg li.pend>b,.bkg li.pend .bkt{color:var(--mute)!important;font-weight:600}.bkg li.pend .sh{background:#b4b8c1!important;opacity:.7}
-.tug .sg.pq{position:relative}.tug .sg.pq:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 2.5px,rgba(255,255,255,.12) 2.5px 6px);pointer-events:none}html[data-look=vice] .tug .sg.pq:after{background:repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 2.5px,rgba(255,255,255,.1) 2.5px 6px)}html[data-look=vice] .tug.live .bd,html[data-look=grid] .tug.live .bd{display:none}html[data-look=vice] .tug.live .bd.q,html[data-look=grid] .tug.live .bd.q{display:block;width:2px;background:#fff;opacity:.9}
-.duel .res small.pres{display:block;font-size:10px;line-height:1.15;font-weight:800;text-shadow:none!important;font-family:var(--fbody);letter-spacing:0}.duel:has(.pres){grid-template-columns:52px minmax(0,1fr) minmax(66px,auto)}html[data-look=grid] .duel .res small.pres.ta{color:#ff8a9c!important}html[data-look=grid] .duel .res small.pres.tb{color:#8cc4ff!important}html[data-look=vice] .duel .res small.pres.ta{color:#ff4fa3!important}html[data-look=vice] .duel .res small.pres.tb{color:#ffd36b!important}
+.tug .sg.pq{position:relative}.tug .sg.pq:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.38) 0 1.5px,transparent 1.5px 7px);pointer-events:none}html[data-look=vice] .tug.live .bd,html[data-look=grid] .tug.live .bd{display:none}html[data-look=vice] .tug.live .bd.q,html[data-look=grid] .tug.live .bd.q{display:block;width:2px;background:#fff;opacity:.9}
+.duel .res small.pres{display:block;font-size:10px;line-height:1.15;font-weight:800;text-shadow:none!important;font-family:var(--fbody);letter-spacing:0}.tug .lx span{white-space:nowrap}.duel:has(.pres) .tug .lx{font-size:11px;padding:0 4px}html[data-look=grid] .duel:has(.pres) .tug .lx{font-size:10px;letter-spacing:-.02em}.duel:has(.pres){grid-template-columns:52px minmax(0,1fr) minmax(66px,auto)}html[data-look=grid] .duel .res small.pres.ta{color:#ff8a9c!important}html[data-look=grid] .duel .res small.pres.tb{color:#8cc4ff!important}html[data-look=vice] .duel .res small.pres.ta{color:#ff4fa3!important}html[data-look=vice] .duel .res small.pres.tb{color:#ffd36b!important}
 .sg.pend{background:#b4b8c1!important;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)!important;opacity:.75;box-shadow:none!important}
 li.pli.pend .pb b,li.pli.pend .pb>span{color:var(--mute)!important;font-style:italic}li.pli.pend .pb{opacity:.85}
 .olpend{color:var(--mute);font-style:italic}html[data-look=grid] .olpend,html[data-look=grid] .olpend b{color:inherit!important;font-style:normal}.olpend b{color:var(--mute)!important}
@@ -618,6 +618,7 @@ html[data-look=vice] .vsb{font:400 34px Anton,sans-serif!important;color:#fff;te
 .vsub{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--mute)}.vsc .flip{margin-top:4px}
 .wheel.wdn{margin-top:-2px}.wheel.wdn .wside{top:6px;bottom:auto}.wheel .wsvg{overflow:hidden}
 nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
+.lu{margin:4px 0 10px}.lu .pl{grid-template-columns:1fr}
 .fields{display:grid;gap:12px;margin-top:8px}.fieldw .fh{font:700 12px var(--fbody);color:#39ff7a;margin:0 0 4px;text-shadow:0 0 6px rgba(57,255,122,.6)}.field{display:block;width:100%;border-radius:2px;box-shadow:0 0 10px rgba(57,255,122,.35)}
 .aplist{margin-top:10px}.aplist summary{cursor:pointer;font-weight:700}
 .bpl li>b{flex:none;white-space:nowrap;margin-left:8px}.bpl li>span{min-width:0}
@@ -1145,6 +1146,7 @@ function warn(side){
   const q=side.p.filter(p=>p[5]==='Questionable');
   return (bad.length?`<div class="inj" title="${esc(bad.map(p=>p[0]+(p[5]?' ('+p[5]+')':L(' (keine Projektion)',' (no projection)'))).join(', '))}">${bad.length} ${L('Starter fällt aus/ohne Projektion','starter(s) out/without projection')}</div>`:'')+(q.length?`<div class="orig">${q.length} ${L('fraglich','questionable')}</div>`:'');
 }
+function lineup(X,Y,i){return `<details class="lu"><summary>${L('Aufstellung','Lineup')} ${esc(nm(X.t))}</summary>${state.look==='grid'?`<div class="fields">${i?fieldHTML(X,Y,{swap:1}):fieldHTML(X,Y)}</div>`:`<div class="pl">${plist(X)}</div>`}</details>`}
 function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
@@ -1152,8 +1154,7 @@ function card(g){
    <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}</div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
    <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}</div></div>
-   ${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}<button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button>
-   <details><summary>${L('Aufstellungen','Lineups')}</summary>${state.look==='grid'?`<div class="fields">${fieldHTML(A,B)}${fieldHTML(B,A,{swap:1})}</div>`:''}<div class="pl"${state.look==='grid'?' hidden':''}>${plist(A)}${plist(B)}</div></details></div>`;
+   ${drive(ra,A,B,sc,false)}${lineup(A,B,0)}${drive(rb,B,A,sc,true)}${lineup(B,A,1)}<button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }
 function simOdds(N=20000){
   const ids=Object.keys(T).map(Number),n=D.playoffTeams||8,regEnd=D.regEnd||14;
@@ -2163,7 +2164,7 @@ function focusCard(mk,open){
   const slot=el.closest('.slot'),vs=el.closest('.vslot');
   if(slot){const c=$('#car');c.scrollLeft=slot.offsetLeft+slot.offsetWidth/2-c.clientWidth/2}
   if(vs){$('#vp').scrollTop=vs.offsetTop}
-  if(open&&state.look!=='silver'){const d=el.querySelector('details');if(d)d.open=true}
+  if(open&&state.look!=='silver')el.querySelectorAll('details.lu').forEach(d=>d.open=true)
   return el;
 }
 function afterRender(){
@@ -2174,7 +2175,7 @@ function afterRender(){
     if(r.flash){el.classList.add('mfocus');setTimeout(()=>el.classList.remove('mfocus'),1700)}
     if(r.open&&state.look==='silver')openLineup(el)}
 }
-function openLineup(card){const d=card.querySelector('details');if(!d)return;openPop(`<div class="pl">${d.querySelector('.pl').innerHTML}</div>`,L('Aufstellungen','Lineups'),'sheet',card.dataset.mk)}
+function openLineup(card,det){const ds=det?[det]:[...card.querySelectorAll('details.lu')];if(!ds.length)return;openPop(`<div class="pl">${ds.map(d=>(d.querySelector('.pl')||{}).innerHTML||'').join('')}</div>`,det?det.querySelector('summary').textContent:L('Aufstellungen','Lineups'),'sheet',card.dataset.mk)}
 
 function fitAtk(){document.querySelectorAll('.atk').forEach(a=>{const t=a.querySelector('.atk-t'),v=a.querySelector('.atk-v');if(!t)return;t.style.fontSize='';t.style.whiteSpace='';t.style.overflowWrap='';if(v){v.style.fontSize='';v.style.whiteSpace='';v.style.overflowWrap=''}let fs=parseFloat(getComputedStyle(t).fontSize),vs=v?parseFloat(getComputedStyle(v).fontSize):0;let n=0;while((t.scrollWidth>t.clientWidth+1||(v&&v.scrollWidth>v.clientWidth+1))&&n<40){n++;let ch=false;if(t.scrollWidth>t.clientWidth+1&&fs>11){fs-=.5;t.style.fontSize=fs+'px';ch=true}if(v&&v.scrollWidth>v.clientWidth+1&&vs>10){vs-=.5;v.style.fontSize=vs+'px';ch=true}if(!ch)break}if(t.scrollWidth>t.clientWidth+1){t.style.whiteSpace='normal';t.style.overflowWrap='anywhere'}if(v&&v.scrollWidth>v.clientWidth+1){v.style.whiteSpace='normal';v.style.overflowWrap='anywhere'}})}
 function fitNames(){fitAtk();if(true){document.querySelectorAll('.card.mu .sb .tm').forEach(el=>{el.style.fontSize='';el.removeAttribute('title');let fs=parseFloat(getComputedStyle(el).fontSize);const lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs*1.15;const long=el.textContent.length>11;if(long){fs=Math.min(fs,13);el.style.fontSize=fs+'px'}while(el.scrollHeight>lh()*2+2&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}});return}
@@ -2256,7 +2257,7 @@ document.addEventListener('click',e=>{
     const bt0=e.target.closest('.bpt');if(bt0){const x=bt0.nextElementSibling;const t=bt0.cloneNode(true);t.querySelector('.more')?.remove();t.querySelectorAll('.br').forEach(q=>{if(!q.textContent.trim())q.remove()});openPop(`<div class="bpx">${x.innerHTML}</div>`,t.innerHTML,ann,bt0.closest('.card.mu')?.dataset.mk);return}
     const pb0=e.target.closest('.pb');if(pb0){const li=pb0.closest('li'),x=li.querySelector('.sxw'),gb=li.querySelector('.go');openPop(`<div class="sxw">${x.innerHTML}</div>${gb?`<p style="margin:10px 0 0"><button class="pri" data-player="${gb.dataset.player}">↗ ${L('Spielerprofil öffnen','Open player profile')}</button></p>`:''}`,pb0.querySelector('b').innerHTML,ann,pb0.closest('.card.mu')?.dataset.mk);return}
     if(state.look==='silver'){
-      const sm=e.target.closest('summary');if(sm&&sm.closest('.card.mu')){e.preventDefault();openLineup(sm.closest('.card.mu'));return}
+      const sm=e.target.closest('summary');if(sm&&sm.closest('.card.mu')){e.preventDefault();openLineup(sm.closest('.card.mu'),sm.closest('details'));return}
       const kb0=e.target.closest('.kb');if(kb0){const p=document.getElementById('p-'+kb0.dataset.panel);if(p){const h=p.querySelector('.ph');openPop(`<div class="pnl">${p.querySelector('.wbody').outerHTML}</div>`,h?h.innerHTML:'','sheet');return}}
     }
   }

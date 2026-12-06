@@ -619,6 +619,7 @@ html[data-look=vice] .vsb{font:400 34px Anton,sans-serif!important;color:#fff;te
 .wheel.wdn{margin-top:-2px}.wheel.wdn .wside{top:6px;bottom:auto}.wheel .wsvg{overflow:hidden}
 nav{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:28px}
 .lu{margin:4px 0 10px}html[data-look=silver] .lu{margin:2px 0 0;padding-top:2px;border-top:0}html[data-look=silver] .lu>summary{min-height:26px;font-size:13px}html[data-look=silver] .flows{margin:0 0 4px}html[data-look=silver] .drive+.drive{margin-top:6px}.lu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lu>summary::-webkit-details-marker{display:none}.lu>summary:after{content:"▾";font-size:.9em;color:var(--acc,#e0142a)}.lu[open]>summary:after{content:"▴"}html[data-look=silver] .lu>summary:after{color:#e0142a}html[data-look=vice] .lu>summary:after{color:#ff4fa3}html[data-look=grid] .lu>summary:after{color:#39ff7a}
+.lvdot{animation:lvp 1.4s infinite}
 .chts{display:flex;align-items:center;gap:6px;justify-content:center;margin:4px 0 6px;font:800 13px var(--fbody);color:#e0142a}.chts .dot{width:8px;height:8px;border-radius:50%;background:#e0142a;animation:lvp 1.2s infinite}.chts em{font-style:normal;font-weight:600;font-size:11px;color:var(--mute)}@keyframes lvp{50%{opacity:.25}}
 .rlg{flex:none;font:600 11px var(--fbody)!important;padding:2px 8px!important;border-radius:99px!important;border:1px solid rgba(10,10,12,.15)!important;background:transparent!important;color:var(--mute)!important;cursor:pointer;min-height:0!important;box-shadow:none!important;text-shadow:none!important}.rlg[aria-pressed=true]{border-color:#ff9a1f!important;color:var(--ink)!important;background:rgba(255,154,31,.15)!important}
 .rflow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}.rflow>summary::-webkit-details-marker{display:none}.rflow>summary:after{content:"▾";color:#e0142a;font-weight:900}.rflow[open]>summary:after{content:"▴"}
@@ -918,7 +919,7 @@ let BKD={},BKDN=0;
 let TWC=null;const tw=(t,sz)=>{if(!TWC){TWC=document.createElement('canvas').getContext('2d')}TWC.font='600 '+(sz||10.5)+'px '+(getComputedStyle(document.documentElement).getPropertyValue('--fbody')||'sans-serif');return TWC.measureText(t).width};
 function flowHTML(r,flip){
   const isPend=p=>FLOWLIVE&&!!p.pend,pv=p=>isPend(p)?(p.pj!=null?p.pj:p[3]):p[3],nmL=o=>o[8]==='ol'?o[0]:short(o[0]);
-  let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12));for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12))}
+  let lw=0,rw=0;const DW=FLOWLIVE?16:0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}
   const half=Math.max(180-(115-lw-3),(245+rw+3)-180,110),vx=180-half,vw=2*half;
   const split=ps=>{const a=ps.filter(p=>!isPend(p)).sort((x,y)=>y[3]-x[3]),q=ps.filter(isPend).sort((x,y)=>pv(y)-pv(x));
     return {a,q,pos:a.reduce((s,p)=>s+Math.max(0,p[3]),0),net:a.reduce((s,p)=>s+p[3],0),pend:q.reduce((s,p)=>s+Math.max(0,pv(p)),0)}};
@@ -932,7 +933,8 @@ function flowHTML(r,flip){
     const offL=top+(colH-lt),offR=top+(colH-rt),atkL=!flip,winL=atkL?!x.fg:x.fg;let s='';
     const rib=(x0,y0a,y0b,x1,y1a,y1b,c,op)=>{const m=(x0+x1)/2;return `<path d="M${x0},${y0a} C${m},${y0a} ${m},${y1a} ${x1},${y1a} L${x1},${y1b} C${m},${y1b} ${m},${y0b} ${x0},${y0b} Z" style="fill:${c};opacity:${op||.28}"/>`};
     const txt=(o,x0,anchorEnd,yy)=>{const neg=!o.pe&&o.p[3]<0,cN=o.pe||neg?'var(--mute)':'var(--ink)',cV=o.pe?'var(--mute)':neg?'#c0392b':'var(--ink)',it=o.pe?';font-style:italic':'',an=anchorEnd?'text-anchor="end"':'';
-      return `<text x="${x0}" y="${yy-4}" ${an} style="fill:${cN};font:600 12px var(--fbody)${it}">${esc(nmL(o.p))}</text><text x="${x0}" y="${yy+10}" ${an} style="fill:${cV};font:800 12px var(--fnum)${it}">${f1(pv(o.p))}</text>`};
+      const st=FLOWLIVE&&!o.pe&&o.p[8]==='fin'?(o.p[9]==='live'?'#18b64a':'#e0142a'):null,nw=st?tw(nmL(o.p),12):0,dx=anchorEnd?x0-nw-6:x0+nw+6,dot=st?`<circle cx="${dx}" cy="${yy-8}" r="3" style="fill:${st}"${st==='#18b64a'?' class="lvdot"':''}/>`:'';
+      return dot+`<text x="${x0}" y="${yy-4}" ${an} style="fill:${cN};font:600 12px var(--fbody)${it}">${esc(nmL(o.p))}</text><text x="${x0}" y="${yy+10}" ${an} style="fill:${cV};font:800 12px var(--fnum)${it}">${f1(pv(o.p))}</text>`};
     let accP=bb-bl,accA=bb-Ls.pos*k;
     la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);
       if(o.h>0){const c=o.pe?CG:CL;s+=`<rect x="118" y="${ny}" width="4" height="${o.h}" style="fill:${c}"/>`;if(o.pe){s+=rib(122,ny,ny+o.h,162,accP,accP+o.h,CG,.4);accP+=o.h}else{s+=rib(122,ny,ny+o.h,162,accA,accA+o.h,CL);accA+=o.h}}});

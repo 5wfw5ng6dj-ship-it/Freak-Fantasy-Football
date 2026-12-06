@@ -184,7 +184,7 @@ body{font-family:var(--fbody)}
 .pstats td,.pstats th{font-size:13px;padding:5px 4px}
 .viz{display:none;margin:0 0 16px}
 .car-wrap{display:none}
-.sfmode{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}.sfmode button{font:inherit;font-size:12px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;min-height:0}.sfmode button.on{background:#0a0a0c;color:#fff;border-color:#0a0a0c}
+.sfmode{display:flex;gap:6px;justify-content:center;margin:4px 0 6px}.sfmode button{font:inherit;font-size:12px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer;min-height:0}.sfmode button.on{background:rgba(224,20,42,.12)!important;color:#e0142a!important;border:1.5px solid #e0142a!important;font-weight:800}.sxl[hidden]{display:none!important}
 .wvl{list-style:none;margin:0;padding:0}.wvl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.wvl li:last-child{border:0}
 .wv-a .lnk,.wv-d .lnk{font:inherit;font-weight:800;background:none!important;border:0!important;padding:0!important;color:inherit;cursor:pointer;min-height:0!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:2px}
 .wv-pos{font-size:11px;opacity:.75}.wv-k{font-size:12px;margin-top:2px}.wv-why{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.wv-why span{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line)}
@@ -1076,21 +1076,24 @@ const sgn=v=>(v>0?'+':'')+f1(v);
 
 function statFlow(p,items,opts){opts=opts||{};const sx=(items||(p[7]||[]).map(x=>({l:slab(x[0]),c:x[1]!=null?cnt(x[1]):'',v:x[2]}))).filter(x=>x.v);if(!sx.length)return '';
   const chrono=!!items,pos=sx.filter(x=>x.v>0),neg=sx.filter(x=>x.v<0);if(!chrono){pos.sort((a,b)=>b.v-a.v);neg.sort((a,b)=>a.v-b.v)}else{pos.reverse();neg.reverse()}
-  const P=pos.reduce((s,x)=>s+x.v,0),N=-neg.reduce((s,x)=>s+x.v,0),tot=P-N,k=(chrono?150:110)/Math.max(P,1),C=state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
-  let lw=0,rw=0;const l2=x=>`${x.c?x.c+' · ':''}${sgn(x.v)}`;pos.forEach(x=>lw=Math.max(lw,tw(x.l,12),tw(l2(x),12)));neg.forEach(x=>rw=Math.max(rw,tw(x.l,12),tw(l2(x),12)));
-  const lay=a=>{let y=0;return a.map(x=>{const h=Math.abs(x.v)*k,sl=Math.max(h,27)+2,o={x,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
+  const P=pos.reduce((s,x)=>s+x.v,0),N=-neg.reduce((s,x)=>s+x.v,0),tot=P-N,k=(chrono?170:130)/Math.max(P,1),C=state.look==='silver'?'#e0142a':'var(--c1)',CN='#8a8f99';
+  let lw=0,rw=0;const MW=chrono?92:96,wrap=t=>{const w=String(t).split(' '),out=[];let cur='';for(const x of w){const c=cur?cur+' '+x:x;if(cur&&tw(c,12)>MW){out.push(cur);cur=x}else cur=c}if(cur)out.push(cur);return out};
+  const l2=x=>`${x.c?x.c+' · ':''}${sgn(x.v)}`,lines=x=>{const a=wrap(x.l),b=wrap(l2(x));return {a,b}};pos.concat(neg).forEach(x=>{x._ln=lines(x)});
+  pos.forEach(x=>{for(const t of x._ln.a.concat(x._ln.b))lw=Math.max(lw,tw(t,12))});neg.forEach(x=>{for(const t of x._ln.a.concat(x._ln.b))rw=Math.max(rw,tw(t,12))});
+  const lay=a=>{let y=0;return a.map(x=>{const nl=x._ln.a.length+x._ln.b.length,h=Math.abs(x.v)*k,sl=Math.max(h,nl*13+1)+2,o={x,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
   const la=lay(pos),ra=lay(neg),lt=la.pop().tot,rt=ra.pop().tot,bh=P*k,top=8,colH=Math.max(lt,rt,bh,30),H=top+colH+30,bT=top+(colH-bh)/2;
   const vx=Math.min(106-lw-4,150),vx2=neg.length?230+rw+4:196,vw=vx2-vx;let s='',acc=bT;
   const rib=(x0,a0,b0,x1,a1,b1,c,o)=>{const m=(x0+x1)/2;return `<path d="M${x0},${a0} C${m},${a0} ${m},${a1} ${x1},${a1} L${x1},${b1} C${m},${b1} ${m},${b0} ${x0},${b0} Z" style="fill:${c};opacity:${o}"/>`};
   const offL=top+(colH-lt)/2,offR=top+(colH-rt)/2;
+  const tlines=(x,X,an,yy,c1,c2)=>{const L1=x._ln.a,L2=x._ln.b,n=L1.length+L2.length,y0=yy-(n-1)*6.5+4;let t='';L1.forEach((q,i)=>t+=`<text x="${X}" y="${y0+i*13}" text-anchor="${an}" style="fill:${c1};font:600 12px var(--fbody)">${esc(q)}</text>`);L2.forEach((q,i)=>t+=`<text x="${X}" y="${y0+(L1.length+i)*13}" text-anchor="${an}" style="fill:${c2};font:800 12px var(--fnum)">${esc(q)}</text>`);return t};
   // chronologisch: neueste oben, Bänder laufen von unten nach oben in den Balken
   const lst=chrono?la.slice().reverse():la;let accB=bT+bh;
-  la.forEach(o=>{const ny=offL+o.yc-o.h/2,yy=offL+o.yc;s+=`<text x="106" y="${yy-4}" text-anchor="end" style="fill:var(--ink);font:600 12px var(--fbody)">${esc(o.x.l)}</text><text x="106" y="${yy+10}" text-anchor="end" style="fill:var(--ink);font:800 12px var(--fnum)">${esc(l2(o.x))}</text><rect x="110" y="${ny}" width="4" height="${o.h}" style="fill:${C}"/>`});
-  if(chrono){la.slice().reverse().forEach(o=>{const ny=offL+o.yc-o.h/2;accB-=o.h;s+=rib(114,ny,ny+o.h,172,accB,accB+o.h,C,.28)})}else la.forEach(o=>{const ny=offL+o.yc-o.h/2;s+=rib(114,ny,ny+o.h,172,acc,acc+o.h,C,.28);acc+=o.h});
-  s+=`<rect x="172" y="${bT}" width="16" height="${Math.max(bh,1)}" rx="1.5" style="fill:${C}"/>`;
-  let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc;s+=rib(188,accN,accN+o.h,222,ny,ny+o.h,CN,.35)+`<rect x="222" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/><text x="230" y="${yy-4}" style="fill:var(--mute);font:600 12px var(--fbody)">${esc(o.x.l)}</text><text x="230" y="${yy+10}" style="fill:#c0392b;font:800 12px var(--fnum)">${esc(l2(o.x))}</text>`;accN+=o.h});
-  if(N>0)s+=`<rect x="172.5" y="${bT+.5}" width="15" height="${Math.max(0,N*k-1)}" style="fill:#fff;opacity:.8;stroke:${C};stroke-dasharray:2 1.5;stroke-width:.8"/>`;
-  s+=`<text x="180" y="${top+colH+24}" text-anchor="middle" style="fill:${C};font:900 18px var(--fnum)">${f1(tot)}</text>`;
+  la.forEach(o=>{const ny=offL+o.yc-o.h/2,yy=offL+o.yc;s+=tlines(o.x,106,'end',yy,'var(--ink)','var(--ink)')+`<rect x="110" y="${ny}" width="4" height="${o.h}" style="fill:${C}"/>`});
+  if(chrono){la.slice().reverse().forEach(o=>{const ny=offL+o.yc-o.h/2;accB-=o.h;s+=rib(114,ny,ny+o.h,168,accB,accB+o.h,C,.28)})}else la.forEach(o=>{const ny=offL+o.yc-o.h/2;s+=rib(114,ny,ny+o.h,168,acc,acc+o.h,C,.28);acc+=o.h});
+  s+=`<rect x="168" y="${bT}" width="24" height="${Math.max(bh,1)}" rx="1.5" style="fill:${C}"/>`;
+  let accN=bT;ra.forEach(o=>{const ny=offR+o.yc-o.h/2,yy=offR+o.yc;s+=rib(192,accN,accN+o.h,222,ny,ny+o.h,CN,.35)+`<rect x="222" y="${ny}" width="4" height="${o.h}" style="fill:${CN}"/>`+tlines(o.x,230,'start',yy,'var(--mute)','#c0392b');accN+=o.h});
+  if(N>0)s+=`<rect x="168.5" y="${bT+.5}" width="23" height="${Math.max(0,N*k-1)}" style="fill:#fff;opacity:.8;stroke:${C};stroke-dasharray:2 1.5;stroke-width:.8"/>`;
+  s+=`<text x="180" y="${top+colH+24}" text-anchor="middle" style="fill:${C};font:900 22px var(--fnum)">${f1(tot)}</text>`;
   return `<svg viewBox="${vx} 0 ${vw} ${H}" class="chart sflow">${s}</svg>`}
 function statList(p,wk){
   const sx=p[7];
@@ -1752,6 +1755,7 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
 function chronoToggle(p,w){const k='s'+(SFCN++);SFC[k]={p,w};return `<div class="sfmode" data-sfk="${k}"><button data-sfm="stat" class="on">${L('Nach Stat','By stat')}</button><button data-sfm="chrono">${L('Chronologisch','Chronological')}</button></div><div class="sfbox" id="sfb-${k}">`}
 async function chronoShow(k,btn){const o=SFC[k];if(!o)return;const box=document.getElementById('sfb-'+k);if(!box)return;const p=o.p,n=p[0];
   btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+  const lst=box.parentElement&&box.parentElement.querySelector('.sxl');if(lst)lst.hidden=btn.dataset.sfm==='chrono';
   if(btn.dataset.sfm==='stat'){box.innerHTML=statFlow(p);return}
   box.innerHTML=`<p class="orig">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`;
   const pi=PINFO[n]||{},lm=(typeof LM!=='undefined'&&LM&&LM.players)?Object.values(LM.players).find(x=>x[0]===n):null,tm=pi.tm||(lm&&lm[2])||(OPP[n]||{}).t;

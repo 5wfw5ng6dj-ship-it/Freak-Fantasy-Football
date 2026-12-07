@@ -112,7 +112,7 @@ for t in teams:
     b = [w for w in range(1, 19) if w not in ws]
     if b: bye[t] = b[0]
 sch = {}
-for g in SCH: sch.setdefault(str(g['week']), []).append([g['away'], g['home']])
+for g in SCH: sch.setdefault(str(g['week']), []).append([g['away'], g['home'], g.get('date') or ''])
 dump('bye.json', bye); dump('sched.json', sch)
 
 # --- raw.json (alle Sleeper-Stats, Summen Wochen 1..NW) ---

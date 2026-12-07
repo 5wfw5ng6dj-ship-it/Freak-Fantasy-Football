@@ -1777,9 +1777,9 @@ function bpEvents(plays,T){const tE=ESPNAB[T]||T,ev=[],V=Object.fromEntries(BPL.
 function espnCore(name){const sfx=/^(jr\.?|sr\.?|ii|iii|iv|v)$/i,parts=name.replace(/\s+/g,' ').trim().split(' ');while(parts.length>2&&sfx.test(parts[parts.length-1]))parts.pop();
   const ini=parts[0][0],last=parts.slice(1).join(' ').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\ /g,'\\s?');return `${ini}\\.\\s?${last}(?![a-z])`}
 function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^A-Za-z])'+NC,R=new RegExp(N,'i'),ev=[],cum={},esc2=s=>s;const tmE=ESPNAB[team]||team;
-  const bon=Object.keys(sc).filter(k=>/^bonus_/.test(k)&&sc[k]).map(k=>{const m=k.match(/^bonus_(.+?)_(\d+)p?$/);if(m)return {k,base:m[1],n:+m[2]};const m2=k.match(/^bonus_rec_(te|rb|wr)$/);if(m2)return {k,per:'rec',pos:m2[1].toUpperCase()};return null}).filter(Boolean);
+  const bon=Object.keys(sc).filter(k=>(/^bonus_/.test(k)||/^idp_[a-z_]+_\d+p$/.test(k))&&sc[k]).map(k=>{const mi=k.match(/^(idp_[a-z_]+)_(\d+)p$/);if(mi)return {k,base:mi[1],n:+mi[2]};const m=k.match(/^bonus_(.+?)_(\d+)p?$/);if(m)return {k,base:m[1],n:+m[2]};const m2=k.match(/^bonus_rec_(te|rb|wr)$/);if(m2)return {k,per:'rec',pos:m2[1].toUpperCase()};return null}).filter(Boolean);
   const cv=b=>b==='tkl'?(cum.idp_tkl_solo||0)+(cum.idp_tkl_ast||0):b==='rush_rec_yd'?(cum.rush_yd||0)+(cum.rec_yd||0):(cum[b]!=null?cum[b]:(cum['idp_'+b]||0));
-  const BLB={sack:'Sacks',tkl:'Tackles',rush_rec_yd:L('Rush+Rec-Yards','rush+rec yards'),pass_cmp:L('Completions','completions'),rush_att:L('Rush-Versuche','rush attempts')},blab=b=>BLB[b]||slab(b);
+  const BLB={sack:'Sacks',tkl:'Tackles',idp_pass_def:L('abgewehrte Pässe','passes defended'),idp_sack:'Sacks',idp_tkl:'Tackles',rush_rec_yd:L('Rush+Rec-Yards','rush+rec yards'),pass_cmp:L('Completions','completions'),rush_att:L('Rush-Versuche','rush attempts')},blab=b=>BLB[b]||slab(b);
   for(const p of plays){let t=(p.text||'').trim();while(/^\([^)]*\)\s*/.test(t))t=t.replace(/^\([^)]*\)\s*/,'');if(!R.test(t))continue;
     const ty=((p.type||{}).text||''),q=(p.period||{}).number||0,clk=(p.clock||{}).displayValue||'',inc={};
     const ydm=t.match(/for (-?\d+) yards?/),yd=ydm?+ydm[1]:(/for no gain/i.test(t)?0:(p.statYardage||0)),dist=((p.start||{}).distance)||99,td=/TOUCHDOWN/i.test(t),noPlay=/No Play/i.test(t);
@@ -1787,10 +1787,10 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
     const pen=t.match(new RegExp(`PENALTY on [A-Z]{2,3}-${NC}[^,]*,[^,]+,\\s*(\\d+) yards`,'i'));if(pen)add('penalty_yd',+pen[pen.length-1]);
     if(!noPlay){
       const main=t.split(/\.\s+PENALTY|\s+PENALTY on/)[0];
-      if(new RegExp(N+'\\s+pass\\b','i').test(main)){add('pass_att',1);if(/pass incomplete/i.test(main))add('pass_inc',1);else if(/INTERCEPTED/i.test(main))add('pass_int',1);else{add('pass_cmp',1);add('pass_yd',yd);if(td)add('pass_td',1)}}
+      if(new RegExp(N+'\\s+pass\\b','i').test(main)){add('pass_att',1);if(/pass incomplete/i.test(main))add('pass_inc',1);else if(/INTERCEPTED/i.test(main))add('pass_int',1);else{add('pass_cmp',1);add('pass_yd',yd);if(td){add('pass_td',1);if(yd>=40)add('pass_td_40p',1);if(yd>=50)add('pass_td_50p',1)}}}
       else if(new RegExp(N+'\\s+sacked','i').test(main))add('pass_sack',1);
-      else if(/\bpass\b/i.test(main)&&new RegExp('\\bto\\s+'+NC,'i').test(main)){add('rec_tgt',1);if(!/incomplete|INTERCEPTED/i.test(main)){add('rec',1);add('rec_yd',yd);if(td)add('rec_td',1);else if(yd>=dist)add('rec_fd',1)}}
-      else if(new RegExp('^'+NC+'\\s+(left|right|up|scrambles|middle|kneels|rushed|to|for|FUMBLES)','i').test(main)&&!/\bpass\b|punts|kicks|field goal|extra point/i.test(main)){add('rush_att',1);add('rush_yd',yd);if(td)add('rush_td',1);else if(yd>=dist)add('rush_fd',1)}
+      else if(/\bpass\b/i.test(main)&&new RegExp('\\bto\\s+'+NC,'i').test(main)){add('rec_tgt',1);if(!/incomplete|INTERCEPTED/i.test(main)){add('rec',1);add('rec_yd',yd);if(td){add('rec_td',1);if(yd>=40)add('rec_td_40p',1);if(yd>=50)add('rec_td_50p',1)}else if(yd>=dist)add('rec_fd',1)}}
+      else if(new RegExp('^'+NC+'\\s+(left|right|up|scrambles|middle|kneels|rushed|to|for|FUMBLES)','i').test(main)&&!/\bpass\b|punts|kicks|field goal|extra point/i.test(main)){add('rush_att',1);add('rush_yd',yd);if(td){add('rush_td',1);if(yd>=40)add('rush_td_40p',1);if(yd>=50)add('rush_td_50p',1)}else if(yd>=dist)add('rush_fd',1)}
       const fg=main.match(new RegExp(NC+'\\s+(\\d+)\\s+(?:yard|Yd) field goal is (GOOD|No Good|BLOCKED)','i'))||main.match(new RegExp(NC+'\\s+(\\d+)\\s+(?:yard|Yd) (Field Goal)(?! is)','i'));
       if(fg){const d=+fg[1],good=(/GOOD/.test(fg[2])||/^Field Goal$/i.test(fg[2]))&&!/No Good|BLOCKED/i.test(fg[2]),b=d<20?'0_19':d<30?'20_29':d<40?'30_39':d<50?'40_49':(sc.fgm_50_59||sc.fgmiss_50_59)?(d<60?'50_59':'60p'):'50p';add((good?'fgm_':'fgmiss_')+b,1);if(good)add('fgm',1);else add('fgmiss',1)}
       if(new RegExp(NC+'\\s+extra point is GOOD','i').test(main))add('xpm',1);
@@ -1798,13 +1798,16 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
       if(new RegExp(N+'\\s+FUMBLES','i').test(main)){add('fum',1);const rc=main.match(/RECOVERED by ([A-Z]{2,3})-/);if(rc&&rc[1]!==tmE)add('fum_lost',1)}
       // Defense
       const groups=[...main.matchAll(/\(([^()]*)\)/g)].map(m=>m[1]).filter(g=>/[A-Z]\.[A-Za-z]/.test(g)&&!/Shotgun|Huddle|Punt formation|kick formation/i.test(g));
-      for(const g of groups){const names=g.split(/[;,]/).map(x=>x.trim()).filter(Boolean),hit=names.some(x=>R.test(x));if(!hit)continue;
+      const ffm=main.match(/FUMBLES\s*\(([^)]*)\)/),ffg=ffm?ffm[1]:null;if(ffg&&R.test(ffg)&&!/Aborted/i.test(ffg))add('idp_ff',1);
+      if(new RegExp('BLOCKED by\\s+(?:[A-Z]{2,3}-)?'+NC,'i').test(main))add('idp_blk_kick',1);
+      for(const g of groups){if(g===ffg)continue;const names=g.split(/[;,]/).map(x=>x.trim()).filter(Boolean),hit=names.some(x=>R.test(x));if(!hit)continue;
         if(/sacked/i.test(main)){add('idp_sack',1/names.length);}
         else if(/pass incomplete/i.test(main))add('idp_pass_def',1);
         else{add(names.length>1?'idp_tkl_ast':'idp_tkl_solo',1);if(yd<0&&/Rush|Reception/i.test(ty))add('idp_tkl_loss',1)}}
       const br=main.match(/\[([^\]]*)\]/);if(br&&R.test(br[1]))add('idp_qb_hit',1);
-      if(new RegExp('INTERCEPTED by\\s+'+NC,'i').test(main))add('idp_int',1);
-      if(new RegExp('RECOVERED by [A-Z]{2,3}-'+NC,'i').test(main)&&!new RegExp(N+'\\s+FUMBLES','i').test(main))add('idp_fum_rec',1);
+      if(new RegExp('INTERCEPTED by\\s+'+NC,'i').test(main)){add('idp_int',1);if(td)add('idp_def_td',1)}
+      if(/SAFETY/i.test(main)&&groups.some(g=>g!==ffg&&R.test(g)))add('idp_safe',1);
+      if(new RegExp('RECOVERED by [A-Z]{2,3}-'+NC,'i').test(main)&&!new RegExp(N+'\\s+FUMBLES','i').test(main)){add('idp_fum_rec',1);if(td&&new RegExp(NC+'.{0,60}TOUCHDOWN','i').test(main.split(/RECOVERED by/i).pop()))add('idp_def_td',1)}
     }
     if(!Object.keys(inc).length)continue;
     let v=0;for(const k in inc)v+=(sc[k]||0)*inc[k];if(inc.penalty_yd)v-=0.1*inc.penalty_yd-((sc.penalty_yd||0)*inc.penalty_yd);
@@ -1815,7 +1818,7 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
     if(inc.rec)d.push(L(`Catch ${inc.rec_yd} Yds`,`catch ${inc.rec_yd} yds`));if(inc.rec_tgt&&!inc.rec)d.push('Target');if(inc.rec_td)d.push('TD');
     if(inc.rush_att)d.push(L(`Lauf ${inc.rush_yd} Yds`,`run ${inc.rush_yd} yds`));if(inc.rush_td)d.push('TD');if(inc.rush_fd||inc.rec_fd)d.push('1st Down');
     if(inc.idp_tkl_solo)d.push('Tackle');if(inc.idp_tkl_ast)d.push(L('Tackle (geteilt)','assisted tackle'));if(inc.idp_tkl_loss)d.push('TFL');if(inc.idp_sack)d.push(inc.idp_sack<1?'½ Sack':'Sack');if(inc.idp_qb_hit)d.push('QB-Hit');
-    if(inc.idp_pass_def)d.push(L('Pass abgewehrt','pass defended'));if(inc.idp_int)d.push('INT');if(inc.idp_fum_rec)d.push(L('Fumble erobert','fumble rec.'));if(inc.fum_lost)d.push(L('Fumble verloren','fumble lost'));
+    ['pass','rec','rush'].forEach(x=>{if(inc[x+'_td_50p'])d.push('Big Play 50+');else if(inc[x+'_td_40p'])d.push('Big Play 40+')});if(inc.idp_ff)d.push('Forced Fumble');if(inc.idp_blk_kick)d.push(L('Kick geblockt','blocked kick'));if(inc.idp_safe)d.push('Safety');if(inc.idp_def_td)d.push('Defense-TD');if(inc.idp_pass_def)d.push(L('Pass abgewehrt','pass defended'));if(inc.idp_int)d.push('INT');if(inc.idp_fum_rec)d.push(L('Fumble erobert','fumble rec.'));if(inc.fum_lost)d.push(L('Fumble verloren','fumble lost'));
     if(inc.fgm)d.push(L('Field Goal','field goal'));if(inc.fgmiss)d.push(L('FG verschossen','FG missed'));if(inc.xpm)d.push('PAT');if(inc.xpmiss)d.push(L('PAT verschossen','PAT missed'));if(inc.penalty_yd)d.push(L(`Strafe ${inc.penalty_yd} Yds`,`penalty ${inc.penalty_yd} yds`));
     if(Math.abs(v)>=0.05)ev.push({l:lab,c:d.join(', '),v:Math.round(v*100)/100});
     bon.forEach(b=>{if(!b.base)return;const a=cv(b.base);if(before[b.k]<b.n&&a>=b.n)ev.push({l:lab,c:L(`Bonus ${b.n}${/p$/.test(b.k)?'+':''} ${blab(b.base)} erreicht`,`bonus ${b.n}${/p$/.test(b.k)?'+':''} ${blab(b.base)} reached`),v:sc[b.k]})})}

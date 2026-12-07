@@ -1120,6 +1120,7 @@ function tstRow(op,flip){const t=tstBar(op,flip),lab='Turnover & ST',pt=`${lab} 
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
+let KPN=0;
 function kfgRow(me,op,r,flip,kst){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=ks.some(p=>FLOWLIVE&&p.pend);
   const col=pend?'#9aa0aa':(TCOL[state.look]||TCOL.silver)[flip?1:0],gold='#f2c200',ink=state.look==='silver'?'#0a0a0c':'#fff',mute=state.look==='silver'?'#6b7080':'rgba(255,255,255,.65)',txt=state.look==='vice'?'#160a22':'#fff';
   const W=360,G=118,CB=26,k=5.2,X=x=>fromL?x:W-x;
@@ -1131,14 +1132,16 @@ function kfgRow(me,op,r,flip,kst){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K
   const ht=t=>4*Hh*t*(1-t),PX=t=>x0+R*t,PY=t=>G-ht(t),wd=t=>12+10*Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
   const band=(ta,tb)=>{const n=Math.max(3,Math.round((tb-ta)*48)),up=[],dn=[];for(let i=0;i<=n;i++){const t=ta+(tb-ta)*i/n,x=X(PX(t)),y=PY(t),w=wd(t)/2;up.push([x,y-w]);dn.push([x,y+w])}return up.concat(dn.reverse()).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')};
   let o=`<line x1="0" y1="${G}" x2="${W}" y2="${G}" style="stroke:${mute};stroke-width:1;opacity:.5"/>`;
-  // Tor
-  o+=`<line x1="${X(xg)}" y1="${G}" x2="${X(xg)}" y2="${G-CB}" style="stroke:${gold};stroke-width:3"/><line x1="${X(xg)-6}" y1="${G-CB}" x2="${X(xg)+6}" y2="${G-CB}" style="stroke:${gold};stroke-width:3"/><line x1="${X(xg)}" y1="${G-CB}" x2="${X(xg)}" y2="${G-106}" style="stroke:${gold};stroke-width:2.2"/>`;
   // Flugbahn
   const tEnd=.97;o+=`<polygon points="${band(0,tEnd)}" style="fill:${col}"/>`;
   if(P>0){let acc=0;segs.forEach((x,i)=>{const ta=acc/P*tEnd,tb=(acc+x.pt)/P*tEnd;acc+=x.pt;if(i)o+=`<line x1="${X(PX(ta))}" y1="${PY(ta)-wd(ta)/2}" x2="${X(PX(ta))}" y2="${PY(ta)+wd(ta)/2}" style="stroke:${txt};stroke-width:1.2;opacity:.55"/>`;
-    const tm=(ta+tb)/2,wpx=Math.abs(PX(tb)-PX(ta)),lb=x.l;if(wpx>=tw(lb,8.5)+2)o+=`<text x="${X(PX(tm))}" y="${PY(tm)+3}" text-anchor="middle" style="fill:${txt};font:800 8.5px var(--fbody)">${esc(lb)}</text>`})}
+    const lb=x.l,n=16,pts=[];for(let j=0;j<=n;j++){const tt=ta+(tb-ta)*j/n;pts.push([X(PX(tt)),PY(tt)])}if(pts[0][0]>pts[n][0])pts.reverse();
+      let len=0;for(let j=1;j<pts.length;j++)len+=Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]);
+      if(len>=tw(lb,8.5)+4){const pid='kp'+(KPN++);o+=`<path id="${pid}" d="M${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')}" style="fill:none;stroke:none"/><text style="fill:${txt};font:800 8.5px var(--fbody)" dy="3"><textPath href="#${pid}" startOffset="50%" text-anchor="middle">${esc(lb)}</textPath></text>`}})}
   // Pfeilspitze
   {const t=tEnd,x=PX(t),y=PY(t),dx=R,dy=-4*Hh*(1-2*t),l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,L2=14,wh=wd(t)/2+4,bx=x,by=y,tx=x+ux*L2,ty=y+uy*L2;o+=`<polygon points="${X(tx)},${ty} ${X(bx-uy*wh)},${by+ux*wh} ${X(bx+uy*wh)},${by-ux*wh}" style="fill:${col}"/>`}
+  // Tor
+  o+=`<line x1="${X(xg)}" y1="${G}" x2="${X(xg)}" y2="${G-CB}" style="stroke:${gold};stroke-width:3"/><line x1="${X(xg)-6}" y1="${G-CB}" x2="${X(xg)+6}" y2="${G-CB}" style="stroke:${gold};stroke-width:3"/><line x1="${X(xg)}" y1="${G-CB}" x2="${X(xg)}" y2="${G-106}" style="stroke:${gold};stroke-width:2.2"/>`;
   // Durchgang
   if(rest>0){const t=(xg-x0)/R;if(t>0&&t<1)o+=`<circle cx="${X(xg)}" cy="${PY(t)}" r="3.2" style="fill:${gold};stroke:${ink};stroke-width:1"/>`}
   o+=`<text x="${X(PX(rest>0&&Math.abs((xg-x0)/R-.5)<.2?(((xg-x0)/R)<.5?.78:.25):.5))}" y="${G-6}" text-anchor="middle" style="fill:${col};font:900 14px var(--fnum)">K ${f1(K)}</text>`;

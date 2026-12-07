@@ -1121,13 +1121,21 @@ function tstRow(op,flip){const t=tstBar(op,flip),lab='Turnover & ST',pt=`${lab} 
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
 let KPN=0;
-function kfgRow(me,op,r,flip,kst){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=ks.some(p=>FLOWLIVE&&p.pend);
+const KFG={},KFGO={};
+async function kfgChrono(){if(window.claude&&window.claude.use)return;const els=[...document.querySelectorAll('.kfgw[data-kfg]:not([data-ko])')];
+  for(const el of els){el.dataset.ko=1;const o=KFG[el.dataset.kfg];if(!o||!o.w)continue;const kp=(o.me.pe||o.me.p||[]).find(p=>p[2]==='K');if(!kp)continue;const tm=awTeam(kp[0]);if(!tm)continue;
+    const key=kp[0]+'|'+o.w;try{if(!KFGO[key]){const SC=(typeof LM!=='undefined'&&LM&&LM.SC)||{};const plays=await espnPlays(tm,o.w);const ev=espnEvents(plays,kp[0],'K','K',tm,SC);
+        KFGO[key]=ev.filter(e=>e.v>0&&/Field Goal|field goal|PAT/.test(e.c)).map(e=>({l:/PAT/.test(e.c)?'PAT':'FG '+f1(e.v).replace(/,00$/,'').replace(/\.00$/,''),pt:e.v}))}
+      const ord=KFGO[key];if(!ord.length)continue;const sv=el.querySelector('svg');if(sv&&el.isConnected){const tmp=document.createElement('div');tmp.innerHTML=kfgRow(o.me,o.op,o.r,o.flip,o.kst,ord);const ns=tmp.firstElementChild;if(ns){delete sv.dataset.gz;sv.replaceWith(ns)}}}catch(e){}}}
+new MutationObserver(()=>{clearTimeout(kfgChrono._t);kfgChrono._t=setTimeout(kfgChrono,250)}).observe(document.documentElement,{childList:true,subtree:true});
+
+function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=ks.some(p=>FLOWLIVE&&p.pend);
   const col=pend?'#9aa0aa':(TCOL[state.look]||TCOL.silver)[flip?1:0],gold='#f2c200',ink=state.look==='silver'?'#0a0a0c':'#fff',mute=state.look==='silver'?'#6b7080':'rgba(255,255,255,.65)',txt=state.look==='vice'?'#160a22':'#fff';
   const W=360,G=118,CB=26,k=5.2,X=x=>fromL?x:W-x;
   // Segmente: jedes FG einzeln, PATs zusammen
   const segs=[];let pat=0,mfg=0,mpat=0;
   for(const p of ks)for(const [kk,v,pt] of p[7]||[]){if(/^fgm_/.test(kk)&&pt>0){const n=Math.max(1,Math.round(v));for(let i=0;i<n;i++)segs.push({l:'FG '+f1(pt/n).replace(/,00$/,''),pt:pt/n})}else if(kk==='xpm'&&pt>0)pat+=pt;else if(/^fgmiss/.test(kk))mfg+=pt;else if(kk==='xpmiss')mpat+=pt;else if(pt>0)segs.push({l:slab(kk),pt})}
-  if(pat>0)segs.unshift({l:'PAT',pt:pat});const P=segs.reduce((a,x)=>a+x.pt,0),miss=mfg+mpat;
+  if(pat>0)segs.unshift({l:'PAT',pt:pat});if(ord&&ord.length){segs.length=0;ord.forEach(x=>segs.push(x))}const P=segs.reduce((a,x)=>a+x.pt,0),miss=mfg+mpat;
   const xs=44,x0=Math.max(8,xs+miss*k),xg=rest>0?Math.min(W-24,W/2+Math.min(st,K)*k):W-30,xe=rest>0?Math.min(W-6,xg+Math.max(rest*k,10)):Math.max(x0+110,xg-18-Math.min(st-K,20)*k*.6),R=Math.max(10,xe-x0),Hh=rest>0?88:56;
   const ht=t=>4*Hh*t*(1-t),PX=t=>x0+R*t,PY=t=>G-ht(t),wd=t=>12+10*Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
   const band=(ta,tb)=>{const n=Math.max(3,Math.round((tb-ta)*48)),up=[],dn=[];for(let i=0;i<=n;i++){const t=ta+(tb-ta)*i/n,x=X(PX(t)),y=PY(t),w=wd(t)/2;up.push([x,y-w]);dn.push([x,y+w])}return up.concat(dn.reverse()).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')};
@@ -1148,8 +1156,9 @@ function kfgRow(me,op,r,flip,kst){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K
   // Fehlschüsse: Pfeil unter der Grundlinie nach hinten
   if(miss<0){const xa=xs,xb=x0,y=G+9;o+=`<line x1="${X(xa)}" y1="${y}" x2="${X(xb+6)}" y2="${y}" style="stroke:#c0392b;stroke-width:3"/><polygon points="${X(xb)},${y} ${X(xb+8)},${y-5} ${X(xb+8)},${y+5}" style="fill:#c0392b"/><text x="${X(xa+4)}" y="${y+4}" text-anchor="${fromL?'start':'end'}" style="fill:#c0392b;font:800 8.5px var(--fbody)">${[mfg<0?'Missed FG '+f1(mfg):'',mpat<0?'Missed PAT '+f1(mpat):''].filter(Boolean).join(' · ')}</text>`}
   o+=`<text x="${X(Math.max(70,Math.min(W-70,xg)))}" y="${G+(miss<0&&Math.abs(xg-xs)<120?22:12)}" text-anchor="middle" style="fill:${mute};font:800 9px var(--fbody)">Stops ${kst}${op.pu!=null?` · P ${cnt(op.pu)} · 4th ${cnt(op.fd)}`:''}</text>`;
-  const id='f'+(BKDN++);BKD[id]={h:kickList(me,r,kst),t:`Kicker · ${kName(me)}`};
-  return `<button class="kfgw" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">Floor ${f1(r.floor)}</span><svg viewBox="0 ${G-122} ${W} ${miss<0?150:140}" class="chart">${o}</svg></button>`}
+  if(ord)return `<svg viewBox="0 ${G-122} ${W} ${miss<0?150:140}" class="chart">${o}</svg>`;
+  const id='f'+(BKDN++);BKD[id]={h:kickList(me,r,kst),t:`Kicker · ${kName(me)}`};const kid='k'+(KPN++);KFG[kid]={me,op,r,flip,kst,w:typeof CW==='number'?CW:null};
+  return `<button class="kfgw" data-kfg="${kid}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">Floor ${f1(r.floor)}</span><svg viewBox="0 ${G-122} ${W} ${miss<0?150:140}" class="chart">${o}</svg></button>`}
 function drive(r,me,op,scale,flip){
   const kst=PROG?f1(op.st):cnt(op.st),La=flip?op:me,Rb=flip?me:op,win=x=>(x.fg?!flip:flip)?'tb':'ta';
   return `<div class="drive"><div class="atk${flip?' atk-b':''}"><span class="atk-l"><span class="atk-t${flip?'':' on'}">${esc(nm(La.t))}</span></span><span class="atk-s">${flip?'':'◀ '}${L('im Angriff','on offense')}${flip?' ▶':''}</span><span class="atk-v${flip?' on':''}">${esc(nm(Rb.t))}</span></div>${lineup(me,op,flip?1:0)}

@@ -68,7 +68,7 @@ def side_of(x,st,proj,stopavg=None,slots=None):
                     ex=[k[5:] for k,v in st.items() if k.startswith('TEAM_') and v.get('pass_att')==qs.get('pass_att') and v.get('pass_yd')==qs.get('pass_yd')]
                     if len(ex)==1: qbt=ex[0]
             break
-    return {'t':x['roster_id'],'qbt':qbt,'o':orig,'p':pl,'def':dfn or '','st':round(pu+fd,2),'pu':pu,'fd':fd,'bx':bx,'bp':round(sum(v*ds.get(k,0) for k,v in BP.items()),2)}
+    return {'t':x['roster_id'],'qbt':qbt,'o':orig,'p':pl,'def':dfn or '','st':round(0.5*pu+1.5*fd,2),'pu':pu,'fd':fd,'bx':bx,'bp':round(sum(v*ds.get(k,0) for k,v in BP.items()),2)}
 def pairs(m):
     g=collections.defaultdict(list)
     for x in m:

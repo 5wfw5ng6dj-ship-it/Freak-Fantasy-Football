@@ -1121,6 +1121,9 @@ function tstRow(op,flip){const t=tstBar(op,flip),lab='Turnover & ST',pt=`${lab} 
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
+const STW={pu:.5,fd:1.5};
+function stopW(D){const fx=sd=>{if(sd&&sd.pu!=null)sd.st=Math.round((STW.pu*(sd.pu||0)+STW.fd*(sd.fd||0))*100)/100};for(const ws of D.weeks||[])for(const g of ws)g.forEach(fx);if(D.next)for(const g of D.next.games||[])g.forEach(fx);for(const f of D.fut||[])for(const g of f.games||[])g.forEach(fx)}
+const stf=v=>Math.abs(v-Math.round(v))<1e-9?cnt(v):f1(v);
 let KPN=0;
 const KFG={},KFGO={};
 async function kfgChrono(){if(window.claude&&window.claude.use)return;const els=[...document.querySelectorAll('.kfgw[data-kfg]:not([data-ko])')];
@@ -1163,7 +1166,7 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   const id='f'+(BKDN++);BKD[id]={h:kickList(me,r,kst),t:`Kicker · ${kName(me)}`};const kid='k'+(KPN++);KFG[kid]={me,op,r,flip,kst,w:typeof CW==='number'?CW:null};
   return `<button class="kfgw" data-kfg="${kid}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">Floor ${f1(r.floor)}</span><svg viewBox="0 ${G-122} ${W} ${miss<0?162:152}" class="chart">${o}</svg></button>`}
 function drive(r,me,op,scale,flip){
-  const kst=PROG?f1(op.st):cnt(op.st),La=flip?op:me,Rb=flip?me:op,win=x=>(x.fg?!flip:flip)?'tb':'ta';
+  const kst=stf(op.st),La=flip?op:me,Rb=flip?me:op,win=x=>(x.fg?!flip:flip)?'tb':'ta';
   return `<div class="drive"><div class="atk${flip?' atk-b':''}"><span class="atk-l"><span class="atk-t${flip?'':' on'}">${esc(nm(La.t))}</span></span><span class="atk-s">${flip?'':'◀ '}${L('im Angriff','on offense')}${flip?' ▶':''}</span><span class="atk-v${flip?' on':''}">${esc(nm(Rb.t))}</span></div>${lineup(me,op,flip?1:0)}
   ${state.look==='silver'?flowHTML(r,flip):r.duels.map((x,i)=>`<div class="duel"><span class="lab">${esc(flip?x.ld:x.lo)}</span><button class="tb" aria-expanded="false" title="${L('Antippen für Spieleranteile','Tap for player shares')}">${tug(x,flip)}</button><span class="res ${x.fg?'fg':'ow'} ${win(x)}" title="${x.fg?L('Field Goal (K-Boden)','Field goal (K floor)'):L('Überschuss','Surplus')}">${x.fg?'FG ':''}${f1(x.val)}${(()=>{const pd=projDuel(me,op,i);return pd?`<small class="pres ${win(pd)}">${L('Prog.','Proj.')} ${pd.fg?'FG ':'+'}${f1(pd.val)}</small>`:''})()}</span></div><div class="bk" hidden>${breakdown(x,flip)}</div>`).join('')}${kfgRow(me,op,r,flip,kst)}${tstRow(me,!flip)}
   ${`<div class="mp">
@@ -1368,6 +1371,7 @@ function vScoring(){
   ${grp('Kicker',kk)}
   ${grp('IDP · DL, LB, DB',idp)}
   ${grp(L('Team-Defense · Turnover &amp; ST','Team defense · Turnover &amp; ST'),tst,L('Zugelassene Punkte, Yards und Team-Sacks zählen nicht – das Stoppen läuft über die IDP-Duelle.','Points and yards allowed and team sacks do not count – stopping drives is handled by the IDP duels.'))}
+  ${grp(L('Stopps gegen den Kicker-Boden','Stops against the kicker floor'),[row('pu',-STW.pu,L('Erzwungener Punt (Team-Defense)','Forced punt (team defense)')),row('fd',-STW.fd,L('Gestoppter 4th Down (Team-Defense)','4th-down stop (team defense)'))],L('Abzug vom Kicker des Gegners über alle drei Duelle zusammen, Floor = max(0; (K − Stopps) / 3).','Deducted from the opposing kicker across all three duels combined, floor = max(0; (K − stops) / 3).'))}
   ${grp(L('Strafen (alle Positionen)','Penalties (all positions)'),pen)}
   </div></div>`}
 function vRegeln(){
@@ -1380,7 +1384,7 @@ function vRegeln(){
    <p>In jedem Duell werden die Punkte deiner Offense-Spieler mit den Punkten der gegnerischen IDP-Spieler verglichen. Hat deine Offense mehr, zählt nur der Vorsprung. Hat die Defense mindestens genauso viele Punkte, ist der Drive gestoppt. Ihr Vorsprung verfällt; eigene Punkte bekommt sie dafür nicht.</p></div>
   <div class="card"><h3>Gestoppte Drives und der Kicker</h3>
    <p>Wird ein Drive gestoppt, darf dein Kicker ein Field Goal versuchen: Pro Duell bekommst du ein Drittel seiner Punkte. Das ist zugleich der Mindestwert jedes Duells. Ein knapp gewonnenes Duell bringt also nie weniger als ein verlorenes.</p>
-   <p>Eine starke gegnerische Defense kann dieses Field Goal verhindern und einen Punt erzwingen. Jeder erzwungene Punt und jeder gestoppte vierte Versuch ihrer Team-Defense nimmt deinem Kicker über alle drei Duelle zusammen einen Punkt weg. Unter null fällt der Wert nie.</p></div>
+   <p>Eine starke gegnerische Defense kann dieses Field Goal verhindern und einen Punt erzwingen. Jeder erzwungene Punt ihrer Team-Defense nimmt deinem Kicker über alle drei Duelle zusammen einen halben Punkt weg, jeder gestoppte vierte Versuch eineinhalb Punkte. Unter null fällt der Wert nie.</p></div>
   <div class="card"><h3>Turnover &amp; ST der Team-Defense</h3>
    <p>Deine eigene Team-Defense punktet direkt, wenn sie Spielzüge macht, die im echten Spiel Punkte oder Ballbesitz bringen: Interceptions, eroberte und erzwungene Fumbles, Safeties, geblockte Kicks sowie Touchdowns von Defense und Special Teams. Diese Punkte kommen ohne Duell auf deinen Score.</p>
    <p>Zugelassene Punkte, Yards und Sacks der Team-Defense zählen hier nicht, weil das Stoppen von Drives schon über die IDP-Duelle abgebildet ist.</p></div>
@@ -1410,7 +1414,7 @@ function vRulesEN(){
    <p>In each duel, the points of your offense players are compared with the points of the opposing IDP players. If your offense has more, only the margin counts. If the defense has at least as many points, the drive is stopped. Its margin is dropped; it earns no points of its own for it.</p></div>
   <div class="card"><h3>Stopped drives and the kicker</h3>
    <p>When a drive is stopped, your kicker may attempt a field goal: per duel you get a third of his points. This is also the minimum value of every duel, so a narrowly won duel never earns less than a lost one.</p>
-   <p>A strong opposing defense can prevent that field goal and force a punt. Every forced punt and every stop on fourth down by its team defense takes one point from your kicker across all three duels combined. The value never drops below zero.</p></div>
+   <p>A strong opposing defense can prevent that field goal and force a punt. Every punt forced by its team defense takes half a point from your kicker across all three duels combined, every stop on fourth down one and a half points. The value never drops below zero.</p></div>
   <div class="card"><h3>Team defense big plays</h3>
    <p>Your own team defense scores directly when it makes plays that bring points or possession in a real game: interceptions, recovered and forced fumbles, safeties, blocked kicks, and defensive and special teams touchdowns. These points go on your score without a duel.</p>
    <p>Points allowed, yards and sacks of the team defense do not count here, because stopping drives is already covered by the IDP duels.</p></div>
@@ -1751,7 +1755,7 @@ function liveSide(x,STA,PRJ,DONE,LIVE,zero){const SC=LM.SC,P=LM.players,SKILL=Ob
   let pu,fd;if(don){pu=ds.def_forced_punts||0;fd=ds.def_4_and_stop||0}else if(zero){pu=0;fd=0}else{const a=(LM.stopAvg||{})[dfn]||[0,0];pu=a[0];fd=a[1]}
   const orig=r2((x.starters||[]).filter(p=>p!=='0').reduce((t,pid)=>{const on=pid===dfn?don:started(pi(pid)[2]);return t+(on?(pp[pid]||0):(zero?0:pts(PRJ[pid]||{},SC)))},0));
   const bx={};for(const k in BPS)if(ds[k])bx[k]=r2(ds[k]);
-  return {t:x.roster_id,qbt:qbt,o:orig,p:pl,def:dfn||'',st:r2(pu+fd),pu:pu,fd:fd,bx:bx,bp:r2(Object.keys(BPS).reduce((t,k)=>t+BPS[k]*(ds[k]||0),0))}}
+  return {t:x.roster_id,qbt:qbt,o:orig,p:pl,def:dfn||'',st:r2(STW.pu*pu+STW.fd*fd),pu:pu,fd:fd,bx:bx,bp:r2(Object.keys(BPS).reduce((t,k)=>t+BPS[k]*(ds[k]||0),0))}}
 
 /* ---------- Live: OL-Noten direkt nach Spielende ---------- */
 const OLREF={pm:0.145,ps:0.067,tm:0.089,ts:0.060,ym:2.41,ys:0.94,cs:0.80},olCurve=z=>50+50*Math.tanh((z+0.5)/1.1);
@@ -2547,7 +2551,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   if(s==='available'){el.style.display='inline';$('#instb').onclick=()=>desk.install.request().catch(()=>{})}}catch(e){}}
 (async()=>{
   try{
-    const res=await fetch('data.json');D=await res.json();try{JN=await (await fetch('jn.json')).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json')).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json')).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json')).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json')).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json')).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json')).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json')).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json')).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    const res=await fetch('data.json');D=await res.json();stopW(D);try{JN=await (await fetch('jn.json')).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json')).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json')).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json')).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json')).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json')).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json')).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json')).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json')).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
     compute();render();liveStart();
   }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}

@@ -776,7 +776,7 @@ let ME='Corv29';const MEID=()=>((D&&D.teams||[]).find(t=>t.mgr===ME)||{}).id;
 let D,T={},R=[],RN=null,RF=[],ODDS=null,NEXT0=null,state={week:null,team:null};
 function futCtx(f,fn){const n0=D.next,o0=D.olp;D.next=f;D.olp=f.olp||{};try{return fn()}finally{D.next=n0;D.olp=o0}}
 const isQ=w=>typeof w==='string'&&w[0]==='q',futOf=w=>isQ(w)?(D.fut||[]).findIndex(f=>'q'+f.week===w):-1;
-function curList(){const w=state.week;if(w==='p')return RN;const i=futOf(w);if(i>=0)return RF[i];return R[(+w||D.weeks.length)-1]}
+function curList(){let w=state.week;if(isQ(w)&&futOf(w)<0){w=state.week=RN?'p':null}if(w!=null&&w!=='p'&&!isQ(w)&&!(+w>=1&&+w<=D.weeks.length))w=state.week=RN?'p':null;if(w==='p'&&!RN)w=state.week=null;if(w==='p')return RN;const i=futOf(w);if(i>=0)return RF[i];return R[(+w||D.weeks.length)-1]||R[R.length-1]}
 try{const s=JSON.parse(localStorage.getItem('duell-ui')||'{}');state={...state,...s}}catch(e){}
 if(state.lang==='en')LANG='en';if(state.me)ME=state.me;
 const LOOKS=['silver','grid','vice'];if(!LOOKS.includes(state.look))state.look='silver';document.documentElement.dataset.look=state.look;
@@ -2551,9 +2551,9 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   if(s==='available'){el.style.display='inline';$('#instb').onclick=()=>desk.install.request().catch(()=>{})}}catch(e){}}
 (async()=>{
   try{
-    const res=await fetch('data.json');D=await res.json();stopW(D);try{JN=await (await fetch('jn.json')).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json')).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json')).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json')).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json')).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json')).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json')).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json')).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json')).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
-    compute();render();liveStart();
-  }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p>`}
+    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stopW(D);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    compute();try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
+  }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p><p class="orig" style="font-family:monospace;font-size:12px;white-space:pre-wrap">${esc(String(e&&e.message||e))}\n${esc(String(e&&e.stack||'').split('\n').slice(0,3).join('\n'))}</p><p><button onclick="try{localStorage.clear()}catch(_){}location.reload()">${L('Ansicht zurücksetzen und neu laden','Reset view and reload')}</button></p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}
   try{
     if(window.claude?.use){

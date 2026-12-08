@@ -766,6 +766,10 @@ html[data-look=silver] .card.mu .sb .score{cursor:pointer;text-decoration:underl
 <path d="M60 74c2 14 14 20 24 18" stroke="#160a22" stroke-width="2.6" fill="none"/><circle cx="85" cy="91.5" r="3.4" fill="#29e6d0" stroke="#160a22" stroke-width="1.4"/>
 </g></g><rect x="0" y="160" width="160" height="30" rx="5" fill="#160a22"/><rect x="0" y="160" width="160" height="5" fill="url(#dkB)"/><text x="80" y="183" text-anchor="middle" fill="#ffd36b" font-family="Anton,Impact,sans-serif" font-size="15" letter-spacing="1">ROB · PLAY-BY-PLAY</text></svg></div></div>
 <script>
+var STW={pu:.5,fd:1.5};
+function stopW(D){const fx=sd=>{if(sd&&sd.pu!=null)sd.st=Math.round((STW.pu*(sd.pu||0)+STW.fd*(sd.fd||0))*100)/100};for(const ws of D.weeks||[])for(const g of ws)g.forEach(fx);if(D.next)for(const g of D.next.games||[])g.forEach(fx);for(const f of D.fut||[])for(const g of f.games||[])g.forEach(fx)}
+var stf=v=>Math.abs(v-Math.round(v))<1e-9?cnt(v):f1(v);
+
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -1121,9 +1125,6 @@ function tstRow(op,flip){const t=tstBar(op,flip),lab='Turnover & ST',pt=`${lab} 
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
-const STW={pu:.5,fd:1.5};
-function stopW(D){const fx=sd=>{if(sd&&sd.pu!=null)sd.st=Math.round((STW.pu*(sd.pu||0)+STW.fd*(sd.fd||0))*100)/100};for(const ws of D.weeks||[])for(const g of ws)g.forEach(fx);if(D.next)for(const g of D.next.games||[])g.forEach(fx);for(const f of D.fut||[])for(const g of f.games||[])g.forEach(fx)}
-const stf=v=>Math.abs(v-Math.round(v))<1e-9?cnt(v):f1(v);
 let KPN=0;
 const KFG={},KFGO={};
 async function kfgChrono(){if(window.claude&&window.claude.use)return;const els=[...document.querySelectorAll('.kfgw[data-kfg]:not([data-ko])')];

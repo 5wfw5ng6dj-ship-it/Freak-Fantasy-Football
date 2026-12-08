@@ -2,7 +2,7 @@ import json,collections,sys,datetime,os
 d=sys.argv[1];out=sys.argv[2]
 P=json.load(open(f'{d}/players.json'));L=json.load(open(f'{d}/league.json'));rp=[p for p in L['roster_positions'] if p!='BN'];SC0=L['scoring_settings']
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'scoring.py')).read())
-SC=custom_scoring(SC0);DSC={k:SC[k]-SC0.get(k,0) for k in SC if k in('st_td','pr_yd','idp_def_td','def_st_td') and SC[k]!=SC0.get(k,0)}
+SC=custom_scoring(SC0);print('nflverse-Kicker:',nfv_load(d,L['season']));CURW=0;DSC={k:SC[k]-SC0.get(k,0) for k in SC if k in('st_td','pr_yd','idp_def_td','def_st_td') and SC[k]!=SC0.get(k,0)}
 U={u['user_id']:u for u in json.load(open(f'{d}/users.json'))};R=json.load(open(f'{d}/rosters.json'));state=json.load(open(f'{d}/state.json'))
 M={'QB':'QB','RB':'RBTE','FB':'RBTE','TE':'RBTE','WR':'WR','K':'K','DL':'DL','DE':'DL','DT':'DL','NT':'DL','LB':'LB','ILB':'LB','OLB':'LB','DB':'DB','CB':'DB','S':'DB','SS':'DB','FS':'DB'}
 OFF={'QB','RBTE','WR'};BP=BP_CUSTOM
@@ -36,12 +36,16 @@ def side_of(x,st,proj,stopavg=None,slots=None):
             continue
         s=st.get(pid,{})
         if proj: s=norm_proj(s)
-        if slot=='K': v=pts(s,SC);gg='K'
+        if slot=='K':
+            v=pts(s,SC);gg='K'
+            mx=None if proj else miss_exact(s,CURW,pinfo.get('team'),n,SC)
+            if mx: v+=mx[0]
         else:
             gg=group(slot,pid)
             v=pts(s,QBS if gg=='QB' else SKILL) if gg in OFF else (pts(s,SC) if proj else x['players_points'].get(pid,0)+pts(s,DSC))
         sc=SC if gg in('K','DL','LB','DB') else (QBS if gg=='QB' else SKILL)
         sx=[[k,round(s[k],2),round(s[k]*w,2)] for k,w in sc.items() if w and s.get(k) and not k.startswith(('pts_allow','yds_allow'))]
+        if slot=='K' and mx: sx=[e for e in sx if not e[0].startswith('fgmiss')]+mx[1]
         if not proj:
             py=s.get('penalty_yd',0) or 0;pc=s.get('penalty',0) or 0
             if py: sx.append(['penalty_yd',py,round(-0.1*py,2)]);v+=-0.1*py
@@ -83,6 +87,7 @@ for w in range(1,min(18,done)+1):
     if not st or not m or not any(x.get('points') for x in m): break
     for tm,s in st.items():
         if tm.isalpha() and len(tm)<=3 and s.get('gp'): stops[tm].append((s.get('def_forced_punts',0),s.get('def_4_and_stop',0)))
+    CURW=w
     weeks.append([[side_of(x,st,False) for x in pr] for pr in pairs(m)])
 nxt=None;nw=len(weeks)+1
 pj=load(f'{d}/proj/proj_w{nw}.json');mn=load(f'{d}/matchups/w{nw}.json')
@@ -90,6 +95,7 @@ SCH0=load(f'{d}/schedule.json') or []
 DONE|={t for g in SCH0 if g.get('week')==nw and g.get('status')=='complete' for t in (g['home'],g['away'])}
 ACT.update(load(f'{d}/stats/w{nw}.json') or {})
 if not ACT: DONE.clear()
+CURW=nw
 if pj and mn and nw<=17:
     avg={k:(sum(a for a,b in v)/len(v),sum(b for a,b in v)/len(v)) for k,v in stops.items() if v}
     games=[[side_of(x,pj,True,avg) for x in pr] for pr in pairs(mn)]

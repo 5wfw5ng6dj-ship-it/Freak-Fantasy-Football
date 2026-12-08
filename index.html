@@ -186,7 +186,7 @@ body{font-family:var(--fbody)}
 .phead .bignum{display:none}
 .pkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
 .pkp .card{padding:10px 12px}.pkp .v{font:700 26px var(--fnum);line-height:1.1}.pkp .k{font-size:12px;color:var(--mute)}
-.chart{width:100%;height:auto;display:block}
+.chart{width:100%;height:auto;display:block}.spage svg.field{max-width:min(100%,640px);max-height:max(360px,calc(100vh - 220px));margin-left:auto;margin-right:auto;display:block}.spage svg.chart{max-width:min(100%,760px);max-height:max(320px,calc(100vh - 260px));margin-left:auto;margin-right:auto}
 .pstats td,.pstats th{font-size:13px;padding:5px 4px}
 .viz{display:none;margin:0 0 16px}
 .car-wrap{display:none}
@@ -655,6 +655,65 @@ html[data-look=silver] .atk .atk-t.on{color:#e0142a}html[data-look=silver] .atk 
 
 html[data-look=silver] .card.mu .sb .score{cursor:pointer;text-decoration:underline dotted 2px;text-underline-offset:4px}
 .sumt{width:100%;border-collapse:collapse;font-size:14px}.sumt td,.sumt th{padding:6px 4px;border-bottom:1px solid var(--line)}.sumt .r{text-align:right;white-space:nowrap}.sumt tr.tot td{font-weight:800;font-size:16px;border-bottom:0}.sumt td.w{color:#e0142a}
+
+@media(min-width:1100px){
+main:has(.car .drives2){max-width:1480px}
+html[data-look=silver] .car .slot{flex-basis:min(97%,1240px)}
+html[data-look=silver] .car .slot:first-child{margin-left:calc(50% - min(48.5%,620px))}
+html[data-look=silver] .car .slot:last-child{margin-right:calc(50% - min(48.5%,620px))}
+.drives2{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:8px;align-items:start}
+.drives2>.drive{display:grid;grid-row:span 8;grid-template-rows:subgrid;align-items:start;margin:0!important;gap:8px}
+.drives2>.drive>.flows{display:contents}
+.drives2>.drive+.drive{border-left:1px dashed var(--line);padding-left:28px;margin-left:-14px!important}
+.drives2>.drive:first-child{padding-right:0}
+}
+
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;grid-auto-flow:row dense}
+.dash>*{grid-column:span 12;min-width:0}
+.dash .card{margin:0;padding:14px 16px}
+.dash .dh{display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:inherit;font:800 italic 17px var(--fbody);margin:-2px 0 8px}
+.dash .dh .ar{color:var(--acc)}
+.dash-hero{cursor:pointer;padding:16px 18px!important}
+.dash-hero .dtag{font:800 11px var(--fbody);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.dash-hero .hsc{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;margin-top:6px}
+.dash-hero .tm{font:700 italic 15px var(--fbody)}
+.dash-hero .big{font:900 italic clamp(34px,6vw,54px)/1 var(--fnum);letter-spacing:-.02em}
+.dash-hero .r{text-align:right}
+.dash-hero .hvs{text-align:center;font:900 italic 22px var(--fnum);padding-bottom:6px}.dash-hero .hvs small{display:block;font:600 11px var(--fbody);color:var(--mute)}
+.dash-hero .hlead{height:3px;border-radius:2px;margin:10px 0 8px;opacity:.85}
+.drows{display:grid;gap:5px}
+.drow{display:grid;grid-template-columns:52px 1fr 70px 10px 70px 1fr 52px;align-items:center;gap:6px;font-size:13px}
+.drow.dhd .db{white-space:nowrap;overflow:visible}.drow.dhd{font:700 10px var(--fbody);text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.drow .dl{font:800 12px var(--fbody)}.drow .r{text-align:right}
+.drow .db{height:8px;border-radius:4px;background:color-mix(in srgb,var(--line) 60%,transparent);overflow:hidden;display:flex}.drow.dhd .db{height:auto;background:none}
+.drow .db.r{justify-content:flex-end}.drow .db i{display:block;height:100%;border-radius:4px}
+.drow .dv{font:900 italic 14px var(--fnum);text-align:center}
+.drow .dsep{height:100%;border-left:1px dashed var(--line);justify-self:center}
+.dash .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dash .chip{font:700 12px var(--fbody);padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+.dash .chip.cgo{margin-left:auto;border-color:#e0142a;color:#e0142a}
+table.mini{width:100%;border-collapse:collapse;font-size:13px}
+table.mini td{padding:4px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+table.mini td.s{width:26px;white-space:nowrap;color:var(--mute);font-weight:700}table.mini td.r{text-align:right;white-space:nowrap}table.mini td.m{color:var(--mute);font-size:12px}
+table.mini td.nmc{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+table.mini tr.me td{font-weight:800;color:#e0142a}table.mini tr.cut td{border-bottom:2px solid #e0142a}
+.dfoot{margin:8px 0 0;font-size:11.5px;color:var(--mute)}
+.glist{display:grid;grid-template-columns:1fr;gap:4px}
+.gm{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-decoration:none;color:inherit;padding:6px 8px;border-radius:8px;font-size:13px}
+.gm:hover{background:color-mix(in srgb,var(--line) 35%,transparent)}
+.gm.me{background:rgba(224,20,42,.08);font-weight:700}
+.gm .ga,.gm .gb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gm .gb{text-align:right}.gm .w{font-weight:800}
+.gm .gs{font:800 italic 14px var(--fnum);white-space:nowrap}
+.dash-form .fk{display:flex;justify-content:space-between;gap:8px}.dash-form .fk b{display:block;font:900 italic 20px var(--fnum)}.dash-form .fk small{font-size:11px;color:var(--mute)}
+.fsp{width:100%;height:auto;display:block;margin-top:8px}
+.rv{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.rv:first-of-type{border-top:0}.rv .ri{font-size:18px;width:26px;text-align:center}.rv small{display:block;font:700 10px var(--fbody);text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.rv b{font-size:13px}
+.dash-sm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
+.dsm{display:flex!important;flex-direction:column;align-items:center;gap:6px;padding:10px 6px!important;text-decoration:none;color:inherit;text-align:center}
+.dsm .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:400 15px var(--fnum);color:#160a22}.dsm b{font-size:12.5px}
+@media(min-width:700px){.dash-tab,.dash-form,.dash-rev,.dash-sm{grid-column:span 6}.glist{grid-template-columns:1fr 1fr;column-gap:14px}}
+@media(min-width:1000px){.dash-hero,.dash-games{grid-column:span 8}.dash-tab{grid-column:span 4;grid-row:span 2}.dash-form,.dash-rev,.dash-sm{grid-column:span 4}}
+@media(max-width:699px){table.mini tr.ex{display:none}}@media(max-width:520px){.drow .kfx{display:none}.drow.dhd{font-size:9px}.drow{grid-template-columns:40px 1fr 58px 8px 58px 1fr 40px;gap:4px}.drow .dv{font-size:12.5px}}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -1135,12 +1194,13 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   const segs=[];let pat=0,mfg=0,mpat=0;
   for(const p of ks)for(const [kk,v,pt] of p[7]||[]){if(/^fgm_/.test(kk)&&pt>0){const n=Math.max(1,Math.round(v));for(let i=0;i<n;i++)segs.push({l:'FG '+f1(pt/n).replace(/,00$/,''),pt:pt/n})}else if(kk==='xpm'&&pt>0)pat+=pt;else if(/^fgmiss/.test(kk))mfg+=pt;else if(kk==='xpmiss')mpat+=pt;else if(pt>0)segs.push({l:slab(kk),pt})}
   if(pat>0)segs.unshift({l:'PAT',pt:pat});if(ord&&ord.length){segs.length=0;ord.forEach(x=>segs.push(x))}const P=segs.reduce((a,x)=>a+x.pt,0),miss=mfg+mpat;
-  const xs=44,x0=Math.max(8,xs+miss*k),xg=rest>0?Math.min(W-24,W/2+Math.min(st,K)*k):W-30,xe=rest>0?Math.min(W-6,xg+Math.max(rest*k,10)):Math.max(x0+110,xg-18-Math.min(st-K,20)*k*.6),R=Math.max(10,xe-x0),Hh=rest>0?88:56;
-  const ht=t=>4*Hh*t*(1-t),PX=t=>x0+R*t,PY=t=>G-ht(t),wd=t=>12+10*Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
+  // Feste Weite: Abschuss, Tor und Landepunkt stehen immer an derselben Stelle. Der Rest-Floor bestimmt nur die Höhe am Tor (0 = Querlatte).
+  const xs=56,x0=xs,xg=236,xe=334,R=xe-xs,tg=(xg-xs)/R,kh=3.4,hg=Math.max(5,Math.min(100,CB+rest*kh)),Hh=hg/(4*tg*(1-tg));
+  const ht=t=>4*Hh*t*(1-t),PX=t=>x0+R*t,PY=t=>G-ht(t),wd=t=>9+8*Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
   const band=(ta,tb)=>{const n=Math.max(3,Math.round((tb-ta)*48)),up=[],dn=[];for(let i=0;i<=n;i++){const t=ta+(tb-ta)*i/n,x=X(PX(t)),y=PY(t),w=wd(t)/2;up.push([x,y-w]);dn.push([x,y+w])}return up.concat(dn.reverse()).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')};
   let o=`<line x1="0" y1="${G}" x2="${W}" y2="${G}" style="stroke:${mute};stroke-width:1;opacity:.5"/>`;
   // Flugbahn
-  const tEnd=.97;o+=`<polygon points="${band(0,tEnd)}" style="fill:${col}"/>`;
+  const tEnd=rest>=0?.97:tg-7/R;o+=`<polygon points="${band(0,tEnd)}" style="fill:${col}"/>`;
   if(P>0){let acc=0;segs.forEach((x,i)=>{const ta=acc/P*tEnd,tb=(acc+x.pt)/P*tEnd;acc+=x.pt;if(i)o+=`<line x1="${X(PX(ta))}" y1="${PY(ta)-wd(ta)/2}" x2="${X(PX(ta))}" y2="${PY(ta)+wd(ta)/2}" style="stroke:${txt};stroke-width:1.2;opacity:.55"/>`;
     const lb=x.l,n=16,pts=[];for(let j=0;j<=n;j++){const tt=ta+(tb-ta)*j/n;pts.push([X(PX(tt)),PY(tt)])}if(pts[0][0]>pts[n][0])pts.reverse();
       let len=0;for(let j=1;j<pts.length;j++)len+=Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]);
@@ -1150,12 +1210,14 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   // Tor
   o+=`<line x1="${X(xg)}" y1="${G}" x2="${X(xg)}" y2="${G-CB}" style="stroke:${gold};stroke-width:3"/><line x1="${X(xg)-6}" y1="${G-CB}" x2="${X(xg)+6}" y2="${G-CB}" style="stroke:${gold};stroke-width:3"/><line x1="${X(xg)}" y1="${G-CB}" x2="${X(xg)}" y2="${G-106}" style="stroke:${gold};stroke-width:2.2"/>`;
   // Durchgang
-  if(rest>0){const t=(xg-x0)/R;if(t>0&&t<1)o+=`<circle cx="${X(xg)}" cy="${PY(t)}" r="3.2" style="fill:${gold};stroke:${ink};stroke-width:1"/>`}
-  o+=`<text x="${X(PX(rest>0&&Math.abs((xg-x0)/R-.5)<.2?(((xg-x0)/R)<.5?.78:.25):.5))}" y="${G-6}" text-anchor="middle" style="fill:${col};font:900 14px var(--fnum)">K ${f1(K)}</text>`;
-  // Fehlschüsse: Pfeil unter der Grundlinie nach hinten
-  if(miss<0){const xa=xs,xb=x0,y=G+9;o+=`<line x1="${X(xa)}" y1="${y}" x2="${X(xb+6)}" y2="${y}" style="stroke:#c0392b;stroke-width:3"/><polygon points="${X(xb)},${y} ${X(xb+8)},${y-5} ${X(xb+8)},${y+5}" style="fill:#c0392b"/><text x="${X(xa+4)}" y="${y+4}" text-anchor="${fromL?'start':'end'}" style="fill:#c0392b;font:800 8.5px var(--fbody)">${[mfg<0?'Missed FG '+f1(mfg):'',mpat<0?'Missed PAT '+f1(mpat):''].filter(Boolean).join(' · ')}</text>`}
-  o+=`<text x="${X(Math.max(70,Math.min(W-70,xg)))}" y="${G+(miss<0&&Math.abs(xg-xs)<120?22:12)}" text-anchor="middle" style="fill:${mute};font:800 9px var(--fbody)">Stops ${kst}${op.pu!=null?` · P ${cnt(op.pu)} · 4th ${cnt(op.fd)}`:''}</text>`;
-  {const sy=G+(miss<0&&Math.abs(xg-xs)<120?22:12)+11;o+=`<text x="${X(Math.max(70,Math.min(W-70,xg)))}" y="${sy}" text-anchor="middle" style="fill:${mute};font:600 8.5px var(--fbody)">DEF ${esc(op.def||'–')} · ${esc(nm(op.t))}</text>`}
+  if(rest>0)o+=`<circle cx="${X(xg)}" cy="${G-hg}" r="3.2" style="fill:${gold};stroke:${ink};stroke-width:1"/>`;
+  else if(rest===0){const cx=X(xg),cy=G-CB;o+=`<g style="stroke:#c0392b;stroke-width:1.8;stroke-linecap:round">${[0,45,90,135,180,225,270,315].map(a=>{const r1=6,r2=11,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return `<line x1="${(cx+c*r1).toFixed(1)}" y1="${(cy+s*r1).toFixed(1)}" x2="${(cx+c*r2).toFixed(1)}" y2="${(cy+s*r2).toFixed(1)}"/>`}).join('')}</g><circle cx="${cx}" cy="${cy}" r="3.4" style="fill:${gold};stroke:${ink};stroke-width:1"/>`}
+  else{const cy=G-hg;o+=`<g style="stroke:#c0392b;stroke-width:2.4;stroke-linecap:round"><line x1="${X(xg)-5}" y1="${cy-5}" x2="${X(xg)+5}" y2="${cy+5}"/><line x1="${X(xg)-5}" y1="${cy+5}" x2="${X(xg)+5}" y2="${cy-5}"/></g>`}
+  {const lowArc=Hh<34,ly=lowArc?G-Hh-14:G-6;o+=`<text x="${X(lowArc?PX(.42):PX(.5))}" y="${ly}" text-anchor="middle" style="fill:${col};font:900 14px var(--fnum)">K ${f1(K)}</text>`}
+  // Fehlschüsse: ein Pfeil unter der Grundlinie nach hinten, nur die Summe
+  if(miss<0){const la=Math.min(46,10+(-miss)*4),xa=xs,xb=Math.max(6,xs-la),y=G+9;o+=`<line x1="${X(xa)}" y1="${y}" x2="${X(xb+6)}" y2="${y}" style="stroke:#c0392b;stroke-width:3"/><polygon points="${X(xb)},${y} ${X(xb+8)},${y-5} ${X(xb+8)},${y+5}" style="fill:#c0392b"/><text x="${X(4)}" y="${y+14}" text-anchor="${fromL?'start':'end'}" style="fill:#c0392b;font:800 9px var(--fbody)">Missed ${f1(miss)}</text>`}
+  o+=`<text x="${X(xg)}" y="${G+12}" text-anchor="middle" style="fill:${mute};font:800 9px var(--fbody)">Stops ${kst}${op.pu!=null?` · P ${cnt(op.pu)} · 4th ${cnt(op.fd)}`:''}</text>`;
+  {const sy=G+23;o+=`<text x="${X(xg)}" y="${sy}" text-anchor="middle" style="fill:${mute};font:600 8.5px var(--fbody)">DEF ${esc(op.def||'–')} · ${esc(nm(op.t))}</text>`}
   {const fx=X(x0),fy=G-4;o+=`<g transform="translate(${fx},${fy}) rotate(${fromL?-30:30})"><ellipse rx="7" ry="4.3" style="fill:#8b4a1e;stroke:#4a2408;stroke-width:.8"/><line x1="-3" y1="0" x2="3" y2="0" style="stroke:#fff;stroke-width:.9"/>${[-2,-1,0,1,2].map(i=>`<line x1="${i*1.2}" y1="-1.1" x2="${i*1.2}" y2="1.1" style="stroke:#fff;stroke-width:.6"/>`).join('')}<line x1="-6.2" y1="-1.6" x2="-6.2" y2="1.6" style="stroke:#fff;stroke-width:.7"/><line x1="6.2" y1="-1.6" x2="6.2" y2="1.6" style="stroke:#fff;stroke-width:.7"/></g>`}
   if(ord)return `<svg viewBox="0 ${G-122} ${W} ${miss<0?162:152}" class="chart">${o}</svg>`;
   const id='f'+(BKDN++);BKD[id]={h:kickList(me,r,kst),t:`Kicker · ${kName(me)}`};const kid='k'+(KPN++);KFG[kid]={me,op,r,flip,kst,w:typeof CW==='number'?CW:null};
@@ -1234,7 +1296,7 @@ function card(g){
    <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}</div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
    <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}</div></div>
-   ${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}<button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
+   <div class="drives2">${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }
 function simOdds(N=20000){
   const ids=Object.keys(T).map(Number),n=D.playoffTeams||8,regEnd=D.regEnd||14;
@@ -2257,20 +2319,55 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
   return `<div class="card" style="margin-top:16px"><h3 class="sec" style="margin:0 0 6px">${L('Positions-Rang pro Woche','Position rank per week')}</h3><svg viewBox="0 0 ${W} ${H}" class="chart">${s}</svg><p class="orig hint">${L(`Rang der Woche unter allen ${me.rp} mit Daten in dieser Woche (Liga-Kader und Aufstellungen). Oben = besser, getönter Bereich = Top 12.`,`Weekly rank among all ${me.rp} with data that week (league rosters and lineups). Top = better, shaded area = top 12.`)}</p></div>`}
 
 function vHub(){
-  const me=Object.values(T).find(t=>t.mgr===ME);
-  let game='';if(me&&RN){const g=RN.find(g=>g.A.t===me.id||g.B.t===me.id);if(g){const i=g.A.t===me.id?0:1;const q=D.next&&D.next.isLive?rnpOf(g.A.t,g.B.t):null,mt=i?g.B.t:g.A.t,ot=i?g.A.t:g.B.t;game=`${L('gegen','vs')} ${esc(nm(ot))} · ${q?`${L('Stand','Score')} ${f1(i?g.rb.total:g.ra.total)} : ${f1(i?g.ra.total:g.rb.total)} · ${L('Prognose','forecast')} ${f1(rnpTot(q,mt))} : ${f1(rnpTot(q,ot))}`:`${L('Prognose','forecast')} ${f1(i?g.rb.total:g.ra.total)} : ${f1(i?g.ra.total:g.rb.total)}`}`}}
-  const tile=(href,ic,col,t,d,hot,attr='')=>`<a class="card ${hot?'hot':''}" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><span><b>${t}</b><span class="d">${d}</span></span><span class="ar">›</span></a>`;
+  const me=Object.values(T).find(t=>t.mgr===ME),n=D.playoffTeams||8,[CM,CO]=TCOL.silver;
   const msel=`<label class="mesel"><span>${L('Mein Team','My team')}</span><select id="mesel">${Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)).map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`;
-  return `${msel}<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="hub">
-  ${RN?tile('#woche',D.next.week,'#29e6d0',L('Dein Spiel','Your game'),game,1,'data-week="p"'):''}
-  ${tile('#tabelle','#','#ff4fa3',L('Tabelle','Standings'),me?`${me.W}–${me.L} · Seed ${me.seed} · ${f1(me.PF)} ${L('Pkt.','pts')}`:'')}
-  ${tile('#woche','◆','#ffb347',L('Spieltag','Matchups'),L('Alle Duelle, jede Woche','All duels, every week'))}
-  ${tile('#team','T','#c084fc',L('Team','Team'),L('Duell-Bilanz, Stopps, Big Plays','Duel record, stops, big plays'),0,me?`data-team="${me.id}"`:'')}
-  ${tile('#roster','R','#ffd36b','Roster',L('Alle Spieler jedes Teams','Every player on every team'),0,me?`data-rteam="${me.id}"`:'')}
-  ${tile('#statistiken','∿','#29e6d0',L('Statistiken','Stats'),L('14 Diagramme zum Durchwischen','14 swipeable charts'))}
-  ${tile('#spieler','★','#29e6d0',L('Spieler','Players'),L('Suche und Saison-Übersicht','Search and season overview'))}
-  ${tile('#regeln','§','#fff',L('Regeln','Rules'),L('Duelle, K-Boden, Flaggen, OL','Duels, K floor, flags, OL'))}
-  </div>`;
+  const head=(href,t,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
+  // ---------- Dein Spiel ----------
+  let hero='';
+  const gNow=me&&RN?RN.find(g=>g.A.t===me.id||g.B.t===me.id):null;
+  const lastW=R.length,gLast=me&&lastW?R[lastW-1].find(g=>g.A.t===me.id||g.B.t===me.id):null;
+  const heroOf=(g,wk,goto,tag)=>{const i=g.A.t===me.id?0:1,my=i?g.rb:g.ra,op=i?g.ra:g.rb,ot=i?g.A.t:g.B.t;
+    const q=goto==='p'&&D.next&&D.next.isLive?rnpOf(g.A.t,g.B.t):null;
+    const cell=(x,mine)=>{if(!x)return '<span></span>';const good=mine?!x.fg:x.fg;return `<span class="dv" style="color:${good?CM:CO}">${x.fg?'FG ':'+'}${f1(x.val)}</span>`};
+    const bar=(x)=>{if(!x)return '';const w=Math.min(100,Math.abs(x.val)*2.2);return w};
+    const rows=(my.duels||[]).map((x,k)=>{const y=(op.duels||[])[k];const lm=bar(x),lo=bar(y);return `<div class="drow"><span class="dl">${esc(x.lo)}</span><span class="db"><i style="width:${x.fg?0:lm}%;background:${CM}"></i></span>${cell(x,true)}<span class="dsep"></span>${cell(y,false)}<span class="db r"><i style="width:${y&&!y.fg?lo:0}%;background:${CO}"></i></span><span class="dl r">${esc(y?y.lo:'')}</span></div>`}).join('');
+    const ms=my.total,os=op.total,lead=ms>os?CM:ms<os?CO:'var(--mute)';
+    const odds=ODDS&&ODDS[me.id]?`<span class="chip">Playoffs ${pctS(ODDS[me.id].po)}</span><span class="chip">${L('Titel','Title')} ${pctS(ODDS[me.id].ch)}</span>`:'';
+    return `<div class="card dash-hero" data-goto="${goto}" data-mk="${g.A.t}-${g.B.t}" role="link" tabindex="0">
+      <div class="dtag">${tag}</div>
+      <div class="hsc"><div><div class="tm">${esc(nm(me.id))}</div><div class="big" style="color:${CM}">${f1(ms)}</div></div>
+      <div class="hvs">${q?'Live':'VS'}${q?`<small>${L('Prognose','Forecast')} ${f1(rnpTot(q,me.id))} : ${f1(rnpTot(q,ot))}</small>`:''}</div>
+      <div class="r"><div class="tm">${esc(nm(ot))}</div><div class="big" style="color:${CO}">${f1(os)}</div></div></div>
+      <div class="hlead" style="background:${lead}"></div>
+      <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
+      <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div></div>
+      <div class="chips">${odds}<span class="chip cgo">${L('Zum Duell','Open matchup')} ›</span></div></div>`};
+  if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
+  else if(me&&gLast)hero=heroOf(gLast,lastW,lastW,`${L('Woche','Week')} ${lastW} · ${L('Endstand','Final')}`);
+  // ---------- Tabelle ----------
+  const arr=Object.values(T).sort((a,b)=>a.seed-b.seed);const myI=me?arr.findIndex(t=>t.id===me.id):-1;
+  const show=arr;
+  const tab=`<div class="card dash-tab">${head('#tabelle',L('Tabelle','Standings'))}<table class="mini"><tbody>${show.map((t,k)=>`<tr class="${me&&t.id===me.id?'me':k>n?'ex':''}${k===n-1?' cut':''}"><td class="s">${t.seed}</td><td class="nmc">${esc(nm(t.id))}</td><td class="r">${t.W}–${t.L}${t.T?'–'+t.T:''}</td><td class="r m">${ODDS&&ODDS[t.id]?pctS(ODDS[t.id].po):''}</td></tr>`).join('')}</tbody></table><p class="dfoot">${L(`Top ${n} in die Playoffs · Spalte rechts = Playoff-Chance`,`Top ${n} make the playoffs · right column = playoff odds`)}</p></div>`;
+  // ---------- Spieltag ----------
+  const gl=RN||(lastW?R[lastW-1]:[]),gw=RN?'p':lastW,wkN=RN?D.next.week:lastW;
+  const games=`<div class="card dash-games">${head('#woche',`${L('Spieltag','Matchups')} · ${L('Woche','Week')} ${wkN}${RN?` · ${D.next.isLive?'Live':L('Prognose','Forecast')}`:''}`,`data-week="${gw}"`)}<div class="glist">${gl.map(g=>{const a=g.ra.total,b=g.rb.total,mine=me&&(g.A.t===me.id||g.B.t===me.id);return `<a href="#woche" class="gm${mine?' me':''}" data-goto="${gw}" data-mk="${g.A.t}-${g.B.t}"><span class="ga${a>b?' w':''}">${esc(nm(g.A.t))}</span><span class="gs">${f1(a)} : ${f1(b)}</span><span class="gb${b>a?' w':''}">${esc(nm(g.B.t))}</span></a>`}).join('')}</div></div>`;
+  // ---------- Form ----------
+  let form='';if(me){const lg=me.log.slice(-8),mx=Math.max(1,...lg.map(l=>l.f));const W=240,H=64,bw=W/Math.max(lg.length,1);
+    const bars=lg.map((l,k)=>{const h=Math.max(2,l.f/mx*(H-16));const c=l.res==='S'?CM:l.res==='U'?'#9aa0aa':CO;return `<rect x="${(k*bw+3).toFixed(1)}" y="${(H-12-h).toFixed(1)}" width="${(bw-6).toFixed(1)}" height="${h.toFixed(1)}" rx="2" style="fill:${c}"/><text x="${(k*bw+bw/2).toFixed(1)}" y="${H-1}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${l.w}</text>`}).join('');
+    const streak=(()=>{let k=me.log.length-1,c=0;const r0=me.log[k]&&me.log[k].res;while(k>=0&&me.log[k].res===r0){c++;k--}return r0?`${c} ${r0==='S'?L('Siege','wins'):r0==='N'?L('Niederlagen','losses'):L('Remis','ties')} ${L('in Folge','in a row')}`:''})();
+    form=`<div class="card dash-form">${head('#team',L('Form','Form'),`data-team="${me.id}"`)}<div class="fk"><span><b>${me.W}–${me.L}</b><small>${L('Bilanz','Record')}</small></span><span><b>${f1(me.PF)}</b><small>${L('Punkte','Points')}</small></span><span><b>${me.oW!=null?me.oW+'–'+me.oL:'–'}</b><small>${L('Original-Bilanz','Original record')}</small></span></div><svg viewBox="0 0 ${W} ${H}" class="fsp">${bars}</svg><p class="dfoot">${streak} · ${L('Balken = Punkte pro Woche, rot = Sieg','bars = points per week, red = win')}</p></div>`}
+  // ---------- Rückblick ----------
+  let rev='';if(lastW){const gs=R[lastW-1],all=[];gs.forEach(g=>{all.push([g.A.t,g.ra.total,g.B.t,g.rb.total,g]);all.push([g.B.t,g.rb.total,g.A.t,g.ra.total,g])});
+    const top=all.slice().sort((a,b)=>b[1]-a[1])[0],cl=gs.slice().sort((a,b)=>Math.abs(a.ra.total-a.rb.total)-Math.abs(b.ra.total-b.rb.total))[0],bl=gs.slice().sort((a,b)=>Math.abs(b.ra.total-b.rb.total)-Math.abs(a.ra.total-a.rb.total))[0];
+    const it=(ic,lab,txt,g)=>`<a href="#woche" class="rv" data-goto="${lastW}" data-mk="${g.A.t}-${g.B.t}"><span class="ri">${ic}</span><span><small>${lab}</small><b>${txt}</b></span></a>`;
+    rev=`<div class="card dash-rev">${head('#statistiken',`${L('Rückblick','Recap')} · ${L('Woche','Week')} ${lastW}`)}
+    ${it('🔥',L('Meiste Punkte','Most points'),`${esc(nm(top[0]))} · ${f1(top[1])}`,top[4])}
+    ${it('🎯',L('Knappstes Spiel','Closest game'),`${esc(nm(cl.A.t))} ${f1(cl.ra.total)} : ${f1(cl.rb.total)} ${esc(nm(cl.B.t))}`,cl)}
+    ${it('💥',L('Höchster Sieg','Biggest win'),`${esc(nm(bl.A.t))} ${f1(bl.ra.total)} : ${f1(bl.rb.total)} ${esc(nm(bl.B.t))}`,bl)}</div>`}
+  // ---------- Kleine Kacheln ----------
+  const sm=(href,ic,col,t,attr='')=>`<a class="card dsm" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><b>${t}</b></a>`;
+  const smalls=`<div class="dash-sm">${sm('#roster','R','#ffd36b','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#29e6d0',L('Spieler','Players'))}${sm('#statistiken','∿','#29e6d0',L('Statistik','Stats'))}${sm('#team','T','#c084fc','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#e9ecf1',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
+  return `${msel}<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="dash">${hero}${tab}${games}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){

@@ -770,7 +770,6 @@ var STW={pu:.5,fd:1.5};
 function stopW(D){const fx=sd=>{if(sd&&sd.pu!=null)sd.st=Math.round((STW.pu*(sd.pu||0)+STW.fd*(sd.fd||0))*100)/100};for(const ws of D.weeks||[])for(const g of ws)g.forEach(fx);if(D.next)for(const g of D.next.games||[])g.forEach(fx);for(const f of D.fut||[])for(const g of f.games||[])g.forEach(fx)}
 var stf=v=>Math.abs(v-Math.round(v))<1e-9?cnt(v):f1(v);
 
-{
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let LANG='de';const L=(de,en)=>LANG==='en'?en:de;const LOC=()=>LANG==='en'?'en-US':'de-DE';
@@ -2564,7 +2563,6 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
     }
   }catch(e){}
 })();
-}
 </script>
 </body>
 </html>

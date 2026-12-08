@@ -820,7 +820,9 @@ table.mini tr.me td{font-weight:800;color:#e0142a}table.mini tr.cut td{border-bo
 <path d="M60 74c2 14 14 20 24 18" stroke="#160a22" stroke-width="2.6" fill="none"/><circle cx="85" cy="91.5" r="3.4" fill="#29e6d0" stroke="#160a22" stroke-width="1.4"/>
 </g></g><rect x="0" y="160" width="160" height="30" rx="5" fill="#160a22"/><rect x="0" y="160" width="160" height="5" fill="url(#dkB)"/><text x="80" y="183" text-anchor="middle" fill="#ffd36b" font-family="Anton,Impact,sans-serif" font-size="15" letter-spacing="1">ROB · PLAY-BY-PLAY</text></svg></div></div>
 <script>
-var STW={pu:.5,fd:1.5};
+var STW={pu:.5,fd:1};
+function normK(s){if(!s||!s.fgm)return s;const o=Object.assign({},s);if(o.fgm_yds_over_30==null)o.fgm_yds_over_30=4.5*(o.fgm_30_39||0)+14.5*(o.fgm_40_49||0)+24*(o.fgm_50p||0);if(o.fgmiss_50p&&!o.fgmiss_50_59&&!o.fgmiss_60p)o.fgmiss_50_59=o.fgmiss_50p;return o}
+function normPrj(P){if(!P||P.__n)return P;const o={};for(const k in P)o[k]=normK(P[k]);Object.defineProperty(o,'__n',{value:1});return o}
 function stopW(D){const fx=sd=>{if(sd&&sd.pu!=null)sd.st=Math.round((STW.pu*(sd.pu||0)+STW.fd*(sd.fd||0))*100)/100};for(const ws of D.weeks||[])for(const g of ws)g.forEach(fx);if(D.next)for(const g of D.next.games||[])g.forEach(fx);for(const f of D.fut||[])for(const g of f.games||[])g.forEach(fx)}
 var stf=v=>Math.abs(v-Math.round(v))<1e-9?cnt(v):f1(v);
 
@@ -942,7 +944,7 @@ function breakdown(x,flip){
   const go=grp(x.lo,x.op,flip?'d':'o',x.O),gd=grp(x.ld,x.dp,flip?'o':'d',x.D);
   return `<div class="bkx">${flip?gd+go:go+gd}</div>`;
 }
-const BPL=[['int','Interception',2],['fum_rec','Fumble Recovery',2],['ff','Forced Fumble',1],['safe','Safety',4],['blk_kick','Geblockter Kick|Blocked kick',2],['def_td','Defense-Touchdown|Defensive touchdown',7],['st_td','Special-Teams-Touchdown|Special teams touchdown',10]];
+const BPL=[['int','Interception',2],['fum_rec','Fumble Recovery',2],['ff','Forced Fumble',1],['safe','Safety',4],['blk_kick','Geblockter Kick|Blocked kick',2],['def_td','Defense-Touchdown|Defensive touchdown',6],['st_td','Special-Teams-Touchdown|Special teams touchdown',6]];
 const bl=l=>{const [d,e]=l.split('|');return LANG==='en'&&e?e:d};
 const cnt=v=>Number.isInteger(v)?String(v):f1(v);
 function stopTxt(side){
@@ -1192,7 +1194,8 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   const W=360,G=118,CB=26,k=5.2,X=x=>fromL?x:W-x;
   // Segmente: jedes FG einzeln, PATs zusammen
   const segs=[];let pat=0,mfg=0,mpat=0;
-  for(const p of ks)for(const [kk,v,pt] of p[7]||[]){if(/^fgm_/.test(kk)&&pt>0){const n=Math.max(1,Math.round(v));for(let i=0;i<n;i++)segs.push({l:'FG '+f1(pt/n).replace(/,00$/,''),pt:pt/n})}else if(kk==='xpm'&&pt>0)pat+=pt;else if(/^fgmiss/.test(kk))mfg+=pt;else if(kk==='xpmiss')mpat+=pt;else if(pt>0)segs.push({l:slab(kk),pt})}
+  for(const p of ks){const it=p[7]||[],nF=it.filter(x=>x[0]==='fgm').reduce((a,x)=>a+x[1],0),bon=it.filter(x=>x[0]==='fgm_yds_over_30').reduce((a,x)=>a+x[2],0);if(nF>0){const n=Math.max(1,Math.round(nF)),each=(3*nF+bon)/n;for(let i=0;i<n;i++)segs.push({l:'FG '+f1(each).replace(/,00$/,''),pt:each})}
+  for(const [kk,v,pt] of it){if(kk==='fgm'||kk==='fgm_yds_over_30')continue;if(/^fgm_/.test(kk)&&pt>0){const n=Math.max(1,Math.round(v));for(let i=0;i<n;i++)segs.push({l:'FG '+f1(pt/n).replace(/,00$/,''),pt:pt/n})}else if(kk==='xpm'&&pt>0)pat+=pt;else if(/^fgmiss/.test(kk))mfg+=pt;else if(kk==='xpmiss')mpat+=pt;else if(pt>0)segs.push({l:slab(kk),pt})}}
   if(pat>0)segs.unshift({l:'PAT',pt:pat});if(ord&&ord.length){segs.length=0;ord.forEach(x=>segs.push(x))}const P=segs.reduce((a,x)=>a+x.pt,0),miss=mfg+mpat;
   // Feste Weite: Abschuss, Tor und Landepunkt stehen immer an derselben Stelle. Der Rest-Floor bestimmt nur die Höhe am Tor (0 = Querlatte).
   const xs=56,x0=xs,xg=236,xe=334,R=xe-xs,tg=(xg-xs)/R,kh=3.4,hg=Math.max(5,Math.min(100,CB+rest*kh)),Hh=hg/(4*tg*(1-tg));
@@ -1234,7 +1237,7 @@ rush_yd:'Rushing-Yards',rush_td:'Rushing-Touchdowns',rush_fd:'Rushing-First-Down
 rec:'Receptions',rec_yd:'Receiving-Yards',rec_td:'Receiving-Touchdowns',rec_fd:'Receiving-First-Downs',rec_2pt:'2-Point (Catch)',rec_td_40p:'Rec-TD 40+ Yards (Bonus)',rec_td_50p:'Rec-TD 50+ Yards (Bonus)',bonus_rec_yd_100:'100+ Rec-Yards (Bonus)',bonus_rec_yd_200:'200+ Rec-Yards (Bonus)',
 fum:'Fumbles',fum_lost:'Fumbles verloren',fum_rec_td:'Fumble-Return-TD',kr_yd:'Kick-Return-Yards',pr_yd:'Punt-Return-Yards',st_td:'Special-Teams-TD',st_fum_rec:'ST Fumble Recovery',st_ff:'ST Forced Fumble',st_tkl_solo:'ST Solo-Tackles',
 idp_tkl_solo:'Solo-Tackles',idp_tkl_ast:'Assisted Tackles',idp_tkl_loss:'Tackles for Loss',bonus_tkl_10p:'10+ Tackles (Bonus)',idp_sack:'Sacks',bonus_sack_2p:'2+ Sacks (Bonus)',idp_qb_hit:'QB Hits',idp_int:'Interceptions',idp_int_ret_yd:'INT-Return-Yards',idp_pass_def:'Pässe abgewehrt',idp_pass_def_3p:'3+ Pässe abgewehrt (Bonus)',idp_ff:'Forced Fumbles',idp_fum_rec:'Fumble Recoveries',idp_fum_ret_yd:'Fumble-Return-Yards',idp_def_td:'Defense-Touchdowns',idp_safe:'Safeties',idp_blk_kick:'Geblockte Kicks',
-xpm:'Extrapunkte',xpmiss:'Extrapunkte verschossen',fgm_0_19:'FG 0–19 Yards',fgm_20_29:'FG 20–29 Yards',fgm_30_39:'FG 30–39 Yards',fgm_40_49:'FG 40–49 Yards',fgm_50_59:'FG 50–59 Yards',fgm_60p:'FG 60+ Yards',fgmiss_0_19:'FG verschossen 0–19',fgmiss_20_29:'FG verschossen 20–29',fgmiss_30_39:'FG verschossen 30–39',fgmiss_40_49:'FG verschossen 40–49',fgmiss_50_59:'FG verschossen 50–59',fgmiss_60p:'FG verschossen 60+'};
+xpm:'Extrapunkte',fgm:'Field Goals (je 3)',fgm_yds_over_30:'FG-Yards über 30 (je 0,2)',fgmiss_x:'FG verschossen',xpmiss:'Extrapunkte verschossen',fgm_0_19:'FG 0–19 Yards',fgm_20_29:'FG 20–29 Yards',fgm_30_39:'FG 30–39 Yards',fgm_40_49:'FG 40–49 Yards',fgm_50_59:'FG 50–59 Yards',fgm_60p:'FG 60+ Yards',fgmiss_0_19:'FG verschossen 0–19',fgmiss_20_29:'FG verschossen 20–29',fgmiss_30_39:'FG verschossen 30–39',fgmiss_40_49:'FG verschossen 40–49',fgmiss_50_59:'FG verschossen 50–59',fgmiss_60p:'FG verschossen 60+'};
 const SLE={penalty_yd:'Penalty yards',penalty_k:'Kicker penalties (flat)',pass_yd:'Passing yards',pass_td:'Passing touchdowns',pass_int:'Interceptions thrown',pass_sack:'Sacks taken',pass_2pt:'2-point (pass)',rush_yd:'Rushing yards',rush_td:'Rushing touchdowns',rush_fd:'Rushing first downs',rush_2pt:'2-point (run)',rec_yd:'Receiving yards',rec_td:'Receiving touchdowns',rec_fd:'Receiving first downs',fum_lost:'Fumbles lost',idp_tkl_solo:'Solo tackles',idp_pass_def:'Passes defended',idp_pass_def_3p:'3+ passes defended (bonus)',idp_def_td:'Defensive touchdowns',idp_blk_kick:'Blocked kicks',xpm:'Extra points',xpmiss:'Extra points missed',st_tkl_solo:'ST solo tackles',st_td:'Special teams TD',kr_yd:'Kick return yards',pr_yd:'Punt return yards',idp_int_ret_yd:'INT return yards',idp_fum_ret_yd:'Fumble return yards',fum_rec_td:'Fumble return TD'};
 const slab=k=>{if(LANG==='en'){if(SLE[k])return SLE[k];const d=SL[k];if(d)return d.replace(/verschossen/,'missed').replace(/\(Bonus\)/,'(bonus)').replace(/-Yards/g,' yards').replace(/^Pass-TD/,'Pass TD').replace(/^Rush-TD/,'Rush TD').replace(/^Rec-TD/,'Rec TD');if(k.startsWith('Pass boost')||k.startsWith('Run boost'))return k;return k}
   if(k.startsWith('Pass boost '))return 'Pass-Boost '+k.slice(11);if(k.startsWith('Run boost '))return 'Run-Boost '+k.slice(10);return SL[k]||k};
@@ -1418,7 +1421,7 @@ function vScoring(){
   const off=/^(pass_|rush_|rec|fum|bonus_(pass|rush|rec)|kr_yd|pr_yd)/;
   const qb=pick(QB,off,/^rec|bonus_rec|kr_yd|pr_yd/).map(k=>row(k,QB[k]));
   const sk=pick(SK,off,/^pass_|bonus_pass/).map(k=>row(k,SK[k]));
-  const kk=pick(SC,/^(fgm|fgmiss|xpm|xpmiss)/).map(k=>row(k,SC[k]));
+  const kk=[row('fgm',3,L('Field Goal bis 30 Yards','Field goal up to 30 yards')),row('fgm_yds_over_30',.2,L('je Yard über 30 (Bonus)','per yard beyond 30 (bonus)')),row('fgmiss',-3,L('FG verschossen aus 50 Yards','Missed FG from 50 yards')),row('fgmiss_x',.1,L('Fehlschuss je Yard weiter: weniger Abzug','Miss, per yard farther: smaller deduction')),row('fgmiss_y',-.1,L('Fehlschuss je Yard näher: mehr Abzug','Miss, per yard closer: larger deduction'))].concat(pick(SC,/^(xpm|xpmiss)$/).map(k=>row(k,SC[k])));
   const idp=pick(SC,/^(idp_|bonus_tkl|bonus_sack)/).map(k=>row(k,SC[k]));
   const tst=BPL.map(([k,l,v])=>row(k,v,bl(l)));
   const pen=[row('penalty_yd',.1,L('Penalty Yards (je Yard, Abzug)','Penalty yards (per yard, deduction)')),row('penalty_k',.5,L('Kicker-Strafe ohne Yards (pauschal, Abzug)','Kicker penalty without yards (flat, deduction)'))];
@@ -1441,7 +1444,7 @@ function vRegeln(){
    <p>In jedem Duell werden die Punkte deiner Offense-Spieler mit den Punkten der gegnerischen IDP-Spieler verglichen. Hat deine Offense mehr, zählt nur der Vorsprung. Hat die Defense mindestens genauso viele Punkte, ist der Drive gestoppt. Ihr Vorsprung verfällt; eigene Punkte bekommt sie dafür nicht.</p></div>
   <div class="card"><h3>Gestoppte Drives und der Kicker</h3>
    <p>Wird ein Drive gestoppt, darf dein Kicker ein Field Goal versuchen: Pro Duell bekommst du ein Drittel seiner Punkte. Das ist zugleich der Mindestwert jedes Duells. Ein knapp gewonnenes Duell bringt also nie weniger als ein verlorenes.</p>
-   <p>Eine starke gegnerische Defense kann dieses Field Goal verhindern und einen Punt erzwingen. Jeder erzwungene Punt ihrer Team-Defense nimmt deinem Kicker über alle drei Duelle zusammen einen halben Punkt weg, jeder gestoppte vierte Versuch eineinhalb Punkte. Unter null fällt der Wert nie.</p></div>
+   <p>Eine starke gegnerische Defense kann dieses Field Goal verhindern und einen Punt erzwingen. Jeder erzwungene Punt ihrer Team-Defense nimmt deinem Kicker über alle drei Duelle zusammen einen halben Punkt weg, jeder gestoppte vierte Versuch einen ganzen Punkt. Unter null fällt der Wert nie.</p></div>
   <div class="card"><h3>Turnover &amp; ST der Team-Defense</h3>
    <p>Deine eigene Team-Defense punktet direkt, wenn sie Spielzüge macht, die im echten Spiel Punkte oder Ballbesitz bringen: Interceptions, eroberte und erzwungene Fumbles, Safeties, geblockte Kicks sowie Touchdowns von Defense und Special Teams. Diese Punkte kommen ohne Duell auf deinen Score.</p>
    <p>Zugelassene Punkte, Yards und Sacks der Team-Defense zählen hier nicht, weil das Stoppen von Drives schon über die IDP-Duelle abgebildet ist.</p></div>
@@ -1450,7 +1453,11 @@ function vRegeln(){
    <p>Flex-Spieler in der Offense zählen nach ihrer Offense-Position. Im IDP-Flex entscheidet die Hauptposition, die Sleeper für den Spieler angibt.</p></div>
   <div class="card"><h3>Angepasstes Scoring der Offense</h3>
    <p>Damit dasselbe Ereignis nicht doppelt zählt, wird der Quarterback für Sacks und unvollständige Pässe nicht bestraft – diese Spielzüge werden bereits der Defense gutgeschrieben. Eine geworfene Interception kostet ihn nur zwei Punkte.</p>
-   <p>Ein Fumble kostet nur dann Punkte, wenn der Ball verloren geht. Dafür bringt jedes erlaufene oder erfangene First Down einen halben Punkt, weil Raumgewinn im echten Spiel genau das ist, was eine Offense gegen eine Defense erreichen will. IDP, Kicker und alles andere zählen wie in der Liga.</p></div>
+   <p>Ein Fumble kostet nur dann Punkte, wenn der Ball verloren geht. Dafür bringt jedes erlaufene oder erfangene First Down einen halben Punkt, weil Raumgewinn im echten Spiel genau das ist, was eine Offense gegen eine Defense erreichen will. IDP und alles andere zählen wie in der Liga, mit den Ausnahmen unten.</p></div>
+  <div class="card"><h3>Eigene Scoring-Regeln</h3>
+    <p>Jedes getroffene Field Goal bringt 3 Punkte bis 30 Yards. Für jedes Yard darüber kommen 0,2 Punkte hinzu: ein 45-Yarder bringt 6, ein 55-Yarder 8 Punkte.</p>
+    <p>Ein verschossenes Field Goal aus 50 Yards kostet 3 Punkte. Je Yard weiter wird 0,1 weniger abgezogen, je Yard näher 0,1 mehr: aus 40 Yards kostet ein Fehlschuss 4, aus 30 Yards 5 Punkte. Sleeper meldet die Distanz verschossener Field Goals nur als Bereich, darum rechnen wir mit der Bereichsmitte (zum Beispiel 45 Yards für 40–49). Wo das Play-by-Play von ESPN vorliegt, zeigt die chronologische Ansicht die exakte Distanz.</p>
+    <p>Defense-Touchdowns und Special-Teams-Touchdowns zählen je 6 Punkte, Punt-Return-Yards 0,1 Punkte pro Yard.</p></div>
   <div class="card"><h3>Offensive Line</h3>
    <p>Jeder Manager wählt pro Woche die Line eines NFL-Teams. Aus deren Spiel entstehen zwei Noten von 0 bis 100. 50 ist ein fester Referenzwert: das durchschnittliche Team-Spiel der Saison bis Woche 12. Die Note hängt also nur von der eigenen Leistung ab, nicht davon, wie die anderen Lines in derselben Woche gespielt haben. Die Pass-Protection-Note misst, wie viel Druck der Quarterback bekam (Sacks und QB-Hits pro Dropback). Die Run-Block-Note misst zu gleichen Teilen, wie oft Läufe hinter der Line Raum verloren haben und wie viele Yards vor dem ersten Kontakt möglich waren.</p>
    <p>Aus jeder Note wird ein Faktor zwischen 0,80 und 1,20, ein Durchschnittswert liegt bei etwa 1,05. Penalty Yards der Linemen ziehen 0,001 pro Yard ab. Der Pass-Faktor vergrößert nur die positiven Passing-Punkte deines Quarterbacks, der Run-Faktor nur die positiven Rushing-Punkte von Quarterback, Running Backs und Tight Ends. Receiver und alle Minuspunkte bleiben unberührt. Ohne Wahl gilt automatisch die Line des Teams, für das dein aufgestellter Quarterback spielt.</p></div>
@@ -1471,7 +1478,7 @@ function vRulesEN(){
    <p>In each duel, the points of your offense players are compared with the points of the opposing IDP players. If your offense has more, only the margin counts. If the defense has at least as many points, the drive is stopped. Its margin is dropped; it earns no points of its own for it.</p></div>
   <div class="card"><h3>Stopped drives and the kicker</h3>
    <p>When a drive is stopped, your kicker may attempt a field goal: per duel you get a third of his points. This is also the minimum value of every duel, so a narrowly won duel never earns less than a lost one.</p>
-   <p>A strong opposing defense can prevent that field goal and force a punt. Every punt forced by its team defense takes half a point from your kicker across all three duels combined, every stop on fourth down one and a half points. The value never drops below zero.</p></div>
+   <p>A strong opposing defense can prevent that field goal and force a punt. Every punt forced by its team defense takes half a point from your kicker across all three duels combined, every stop on fourth down one full point. The value never drops below zero.</p></div>
   <div class="card"><h3>Team defense big plays</h3>
    <p>Your own team defense scores directly when it makes plays that bring points or possession in a real game: interceptions, recovered and forced fumbles, safeties, blocked kicks, and defensive and special teams touchdowns. These points go on your score without a duel.</p>
    <p>Points allowed, yards and sacks of the team defense do not count here, because stopping drives is already covered by the IDP duels.</p></div>
@@ -1480,7 +1487,11 @@ function vRulesEN(){
    <p>Offensive flex players count by their offensive position. In the IDP flex, the primary position Sleeper lists for the player decides.</p></div>
   <div class="card"><h3>Adjusted offense scoring</h3>
    <p>So that the same event does not count twice, the quarterback is not penalized for sacks and incompletions; those plays are already credited to the defense. A thrown interception costs him only two points.</p>
-   <p>A fumble only costs points if the ball is lost. In return, every rushing or receiving first down earns half a point, because gaining ground is exactly what an offense wants to achieve against a defense in a real game. IDP, kickers and everything else score as in the league.</p></div>
+   <p>A fumble only costs points if the ball is lost. In return, every rushing or receiving first down earns half a point, because gaining ground is exactly what an offense wants to achieve against a defense in a real game. IDP and everything else score as in the league, with the exceptions below.</p></div>
+  <div class="card"><h3>Custom scoring rules</h3>
+    <p>Every made field goal is worth 3 points up to 30 yards. Each yard beyond adds 0.2 points: a 45-yarder earns 6, a 55-yarder 8 points.</p>
+    <p>A missed field goal from 50 yards costs 3 points. Each yard farther deducts 0.1 less, each yard closer 0.1 more: a miss from 40 yards costs 4, from 30 yards 5 points. Sleeper only reports missed field goal distances as a range, so we use the middle of the range (for example 45 yards for 40–49). Where ESPN play-by-play is available, the chronological view uses the exact distance.</p>
+    <p>Defensive touchdowns and special teams touchdowns are worth 6 points each, punt return yards 0.1 points per yard.</p></div>
   <div class="card"><h3>Offensive line</h3>
    <p>Each manager picks one NFL team's line per week. Its game produces two grades from 0 to 100. 50 is a fixed reference: the average team game of the season through week 12. A grade therefore depends only on that line's own performance, not on how other lines played the same week. The pass protection grade measures how much pressure the quarterback faced (sacks and QB hits per dropback). The run block grade weighs equally how often runs lost ground behind the line and how many yards were possible before first contact.</p>
    <p>Each grade becomes a factor between 0.80 and 1.20; an average line is around 1.05. Linemen penalty yards subtract 0.001 per yard. The pass factor only increases your quarterback's positive passing points, the run factor only the positive rushing points of quarterback, running backs and tight ends. The boost counts as part of the offense in that duel. Receivers and all negative points are unaffected. Without a pick, the line of the team your starting quarterback plays for is used automatically.</p></div>
@@ -1534,7 +1545,7 @@ const PCOL={QB:[['pass_yd','P-Yds'],['pass_td','P-TD'],['pass_int','INT'],['rush
  LB:[['idp_tkl_solo','Solo'],['idp_tkl_ast','Ast'],['idp_sack','Sack'],['idp_int','INT'],['idp_pass_def','PD']],
  DB:[['idp_tkl_solo','Solo'],['idp_tkl_ast','Ast'],['idp_int','INT'],['idp_pass_def','PD'],['idp_ff','FF']],
  K:[['fg','FG'],['xpm','XP'],['fgmiss','FG-'],['xpmiss','XP-'],['penalty_k','Str.']]};
-function pv(p,k){if(!p||!p[7])return 0;let v=0;for(const [kk,x] of p[7]){if(k==='fg'?/^fgm_/.test(kk):k==='fgmiss'?/^fgmiss/.test(kk):kk===k)v+=x}return v}
+function pv(p,k){if(!p||!p[7])return 0;let v=0;for(const [kk,x] of p[7]){if(k==='fg'?/^fgm($|_)/.test(kk):k==='fgmiss'?/^fgmiss/.test(kk):kk===k)v+=x}return v}
 let PIDX=null,PMX={};
 const SHORT={pass_yd:'Pass-Yds',pass_td:'Pass-TD',pass_cmp:'Cmp',pass_int:'INT',pass_inc:'Inc',rush_yd:'Rush-Yds',rush_td:'Rush-TD',rush_fd:'Rush-1st',rush_att:'Läufe',rec:'Rec',rec_yd:'Rec-Yds',rec_td:'Rec-TD',rec_fd:'Rec-1st',fum_lost:'Fumbles',idp_tkl_solo:'Solo',idp_tkl_ast:'Assist',idp_tkl_loss:'TFL',idp_sack:'Sacks',idp_qb_hit:'QB-Hits',idp_int:'INT',idp_pass_def:'PD',idp_ff:'FF',idp_fum_rec:'FR',idp_def_td:'Def-TD',xpm:'XP',st_tkl_solo:'ST-Tkl',kr_yd:'KR-Yds',pr_yd:'PR-Yds'};
 const RPOS=p=>({DE:'DL',DT:'DL',NT:'DL',DL:'DL',CB:'DB',S:'DB',SS:'DB',FS:'DB',DB:'DB',OLB:'LB',ILB:'LB',MLB:'LB'})[p]||p;
@@ -1792,9 +1803,9 @@ const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
 function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
   const mt=i?g.B.t:g.A.t,ot0=i?g.A.t:g.B.t,me=rnpTot(q,mt),ot=rnpTot(q,ot0);
   return `<div class="lproj${me>ot?' win '+(i?'tb':'ta'):''}">${L('Prognose','Projected')} ${f1(me)}</div>`}
-function liveSide(x,STA,PRJ,DONE,LIVE,zero){const SC=LM.SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
+function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
   const M={QB:'QB',RB:'RBTE',FB:'RBTE',TE:'RBTE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB'},OFF=new Set(['QB','RBTE','WR']);
-  const BPS={int:2,fum_rec:2,ff:1,safe:4,blk_kick:2,def_td:7,st_td:10};
+  const BPS={int:2,fum_rec:2,ff:1,safe:4,blk_kick:2,def_td:6,st_td:6};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v},r2=v=>Math.round(v*100)/100;
   const pi=pid=>P[pid]||[pid,'','',[],''];
   const offpos=pid=>{const p=pi(pid);for(const f of [p[1]].concat(p[3]))if(OFF.has(M[f]))return M[f]};
@@ -1802,7 +1813,7 @@ function liveSide(x,STA,PRJ,DONE,LIVE,zero){const SC=LM.SC,P=LM.players,SKILL=Ob
   const pp=x.players_points||{},started=t=>DONE.has(t)||LIVE.has(t),pl=[];let dfn=null,qbt='';
   (x.starters||[]).forEach((pid,i)=>{const slot=LM.rp[i];if(!slot||pid==='0')return;if(slot==='DEF'){dfn=pid;return}
     const p=pi(pid),n=p[0],pos=p[1],tm=p[2],on=started(tm),s=on?(STA[pid]||{}):(zero?{}:(PRJ[pid]||{}));if(slot==='QB'&&!qbt)qbt=tm;
-    let gg,v;if(slot==='K'){gg='K';v=on?(pp[pid]||0):pts(s,SC)}else{gg=group(slot,pid);v=OFF.has(gg)?pts(s,gg==='QB'?QBS:SKILL):(on?(pp[pid]||0):pts(s,SC))}
+    let gg,v;if(slot==='K'){gg='K';v=pts(s,SC)}else{gg=group(slot,pid);v=OFF.has(gg)?pts(s,gg==='QB'?QBS:SKILL):(on?(pp[pid]||0)+pts(s,SCD):pts(s,SC))}
     const sc=['K','DL','LB','DB'].includes(gg)?SC:(gg==='QB'?QBS:SKILL);
     const sx=Object.keys(sc).filter(k=>sc[k]&&s[k]&&k.indexOf('pts_allow')!==0&&k.indexOf('yds_allow')!==0).map(k=>[k,r2(s[k]),r2(s[k]*sc[k])]);
     if(on){const py=s.penalty_yd||0,pc=s.penalty||0;if(py){sx.push(['penalty_yd',py,r2(-.1*py)]);v-=.1*py}else if(pc&&gg==='K'){sx.push(['penalty_k',pc,r2(-.5*pc)]);v-=.5*pc}}
@@ -1810,7 +1821,7 @@ function liveSide(x,STA,PRJ,DONE,LIVE,zero){const SC=LM.SC,P=LM.players,SKILL=Ob
     else if(zero){const s2=PRJ[pid]||{};e.pj=r2(slot==='K'?pts(s2,SC):OFF.has(gg)?pts(s2,gg==='QB'?QBS:SKILL):pts(s2,SC))}pl.push(e)});
   const don=!!dfn&&started(dfn),ds=(dfn?(don?STA[dfn]:(zero?null:PRJ[dfn])):null)||{};
   let pu,fd;if(don){pu=ds.def_forced_punts||0;fd=ds.def_4_and_stop||0}else if(zero){pu=0;fd=0}else{const a=(LM.stopAvg||{})[dfn]||[0,0];pu=a[0];fd=a[1]}
-  const orig=r2((x.starters||[]).filter(p=>p!=='0').reduce((t,pid)=>{const on=pid===dfn?don:started(pi(pid)[2]);return t+(on?(pp[pid]||0):(zero?0:pts(PRJ[pid]||{},SC)))},0));
+  const orig=r2((x.starters||[]).filter(p=>p!=='0').reduce((t,pid)=>{const on=pid===dfn?don:started(pi(pid)[2]);return t+(on?(pp[pid]||0):(zero?0:pts(PRJ[pid]||{},SC0)))},0));
   const bx={};for(const k in BPS)if(ds[k])bx[k]=r2(ds[k]);
   return {t:x.roster_id,qbt:qbt,o:orig,p:pl,def:dfn||'',st:r2(STW.pu*pu+STW.fd*fd),pu:pu,fd:fd,bx:bx,bp:r2(Object.keys(BPS).reduce((t,k)=>t+BPS[k]*(ds[k]||0),0))}}
 
@@ -1845,7 +1856,7 @@ async function liveWaiver(J,B,wk,started){const now=Date.now();if(WAIV&&now-WAIV
   for(const w of [tw+1,tw+2,tw+3])if(w<=18&&!LPRJN.f[w]){try{LPRJN.f[w]=await J(B+'/projections/nfl/regular/'+LM.season+'/'+w)}catch(e){LPRJN.f[w]={}}}
   WAIV=calcWaiver(tw,LPRJN.d,LOCK,LPRJN.f);WAIVT=now}
 let WPF=null;
-function calcWaiver(tw,PRJ,LOCK,FUT){LOCK=LOCK||new Set();FUT=FUT||{};const SC=LM.SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
+function calcWaiver(tw,PRJ,LOCK,FUT){PRJ=normPrj(PRJ);LOCK=LOCK||new Set();FUT=FUT||{};const SC=LM.SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
   const PG={QB:'QB',RB:'RB',FB:'RB',TE:'TE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB',DEF:'DEF'};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v};
   const OA=oppAll(),rostered=new Set();const ridOf={};for(const r of (LROS||[]))for(const pid of (r.players||[])){rostered.add(pid);ridOf[pid]=r.roster_id}
@@ -1932,7 +1943,7 @@ function bpEvents(plays,T){const tE=ESPNAB[T]||T,ev=[],V=Object.fromEntries(BPL.
   return ev}
 function espnCore(name){const sfx=/^(jr\.?|sr\.?|ii|iii|iv|v)$/i,parts=name.replace(/\s+/g,' ').trim().split(' ');while(parts.length>2&&sfx.test(parts[parts.length-1]))parts.pop();
   const ini=parts[0][0],last=parts.slice(1).join(' ').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\ /g,'\\s?');return `${ini}\\.\\s?${last}(?![a-z])`}
-function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^A-Za-z])'+NC,R=new RegExp(N,'i'),ev=[],cum={},esc2=s=>s;const tmE=ESPNAB[team]||team;
+function espnEvents(plays,name,grp,pos,team,sc){sc=Object.assign({},sc||{});if(sc.fgm_yds_over_30){for(const k in sc)if(/^fgmiss_/.test(k))sc[k]=0;sc.fgmiss_x=1}const NC=espnCore(name),N='(^|[^A-Za-z])'+NC,R=new RegExp(N,'i'),ev=[],cum={},esc2=s=>s;const tmE=ESPNAB[team]||team;
   const bon=Object.keys(sc).filter(k=>(/^bonus_/.test(k)||/^idp_[a-z_]+_\d+p$/.test(k))&&sc[k]).map(k=>{const mi=k.match(/^(idp_[a-z_]+)_(\d+)p$/);if(mi)return {k,base:mi[1],n:+mi[2]};const m=k.match(/^bonus_(.+?)_(\d+)p?$/);if(m)return {k,base:m[1],n:+m[2]};const m2=k.match(/^bonus_rec_(te|rb|wr)$/);if(m2)return {k,per:'rec',pos:m2[1].toUpperCase()};return null}).filter(Boolean);
   const cv=b=>b==='tkl'?(cum.idp_tkl_solo||0)+(cum.idp_tkl_ast||0):b==='rush_rec_yd'?(cum.rush_yd||0)+(cum.rec_yd||0):(cum[b]!=null?cum[b]:(cum['idp_'+b]||0));
   const BLB={sack:'Sacks',tkl:'Tackles',idp_pass_def:L('abgewehrte Pässe','passes defended'),idp_sack:'Sacks',idp_tkl:'Tackles',rush_rec_yd:L('Rush+Rec-Yards','rush+rec yards'),pass_cmp:L('Completions','completions'),rush_att:L('Rush-Versuche','rush attempts')},blab=b=>BLB[b]||slab(b);
@@ -1948,7 +1959,7 @@ function espnEvents(plays,name,grp,pos,team,sc){const NC=espnCore(name),N='(^|[^
       else if(/\bpass\b/i.test(main)&&new RegExp('\\bto\\s+'+NC,'i').test(main)){add('rec_tgt',1);if(!/incomplete|INTERCEPTED/i.test(main)){add('rec',1);add('rec_yd',yd);if(td){add('rec_td',1);if(yd>=40)add('rec_td_40p',1);if(yd>=50)add('rec_td_50p',1)}else if(yd>=dist)add('rec_fd',1)}}
       else if(new RegExp('^'+NC+'\\s+(left|right|up|scrambles|middle|kneels|rushed|to|for|FUMBLES)','i').test(main)&&!/\bpass\b|punts|kicks|field goal|extra point/i.test(main)){add('rush_att',1);add('rush_yd',yd);if(td){add('rush_td',1);if(yd>=40)add('rush_td_40p',1);if(yd>=50)add('rush_td_50p',1)}else if(yd>=dist)add('rush_fd',1)}
       const fg=main.match(new RegExp(NC+'\\s+(\\d+)\\s+(?:yard|Yd) field goal is (GOOD|No Good|BLOCKED)','i'))||main.match(new RegExp(NC+'\\s+(\\d+)\\s+(?:yard|Yd) (Field Goal)(?! is)','i'));
-      if(fg){const d=+fg[1],good=(/GOOD/.test(fg[2])||/^Field Goal$/i.test(fg[2]))&&!/No Good|BLOCKED/i.test(fg[2]),b=d<20?'0_19':d<30?'20_29':d<40?'30_39':d<50?'40_49':(sc.fgm_50_59||sc.fgmiss_50_59)?(d<60?'50_59':'60p'):'50p';add((good?'fgm_':'fgmiss_')+b,1);if(good)add('fgm',1);else add('fgmiss',1)}
+      if(fg){const d=+fg[1],good=(/GOOD/.test(fg[2])||/^Field Goal$/i.test(fg[2]))&&!/No Good|BLOCKED/i.test(fg[2]),b=d<20?'0_19':d<30?'20_29':d<40?'30_39':d<50?'40_49':(sc.fgm_50_59||sc.fgmiss_50_59)?(d<60?'50_59':'60p'):'50p';add((good?'fgm_':'fgmiss_')+b,1);if(good){add('fgm',1);if(d>30)add('fgm_yds_over_30',d-30)}else{add('fgmiss',1);add('fgmiss_x',Math.round((-8+0.1*d)*100)/100)}}
       if(new RegExp(NC+'\\s+extra point is GOOD','i').test(main))add('xpm',1);
       if(new RegExp(NC+'\\s+extra point is No Good','i').test(main))add('xpmiss',1);
       if(new RegExp(N+'\\s+FUMBLES','i').test(main)){add('fum',1);const rc=main.match(/RECOVERED by ([A-Z]{2,3})-/);if(rc&&rc[1]!==tmE)add('fum_lost',1)}

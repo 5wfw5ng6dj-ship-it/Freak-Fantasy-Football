@@ -11,7 +11,9 @@ import json, sys, os, collections
 raw, dpath, out = sys.argv[1], sys.argv[2], sys.argv[3]
 os.makedirs(out, exist_ok=True)
 ld = lambda p, d=None: (json.load(open(os.path.join(raw, p))) if os.path.exists(os.path.join(raw, p)) else d)
-P = ld('players.json'); L = ld('league.json'); SC = L['scoring_settings']
+P = ld('players.json'); L = ld('league.json'); SC0 = L['scoring_settings']
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scoring.py')).read())
+SC = custom_scoring(SC0)
 R = ld('rosters.json'); D = json.load(open(dpath)); SCH = ld('schedule.json', [])
 NW = len(D['weeks'])
 ST = {w: (ld(f'stats/w{w}.json', {}) or {}) for w in range(1, NW + 1)}
@@ -195,7 +197,7 @@ sto = collections.defaultdict(list)
 for w in range(1, NW + 1):
     for tm, s in ST[w].items():
         if tm.isalpha() and len(tm) <= 3 and s.get('gp'): sto[tm].append((s.get('def_forced_punts', 0), s.get('def_4_and_stop', 0)))
-dump('live_meta.json', {'league': L['league_id'], 'season': L['season'], 'rp': [x for x in L['roster_positions'] if x != 'BN'], 'rpAll': L['roster_positions'], 'SC': SC, 'players': lpl, 'ol': olm, 'inj': linj,
+dump('live_meta.json', {'league': L['league_id'], 'season': L['season'], 'rp': [x for x in L['roster_positions'] if x != 'BN'], 'rpAll': L['roster_positions'], 'SC': SC, 'SC0': SC0, 'SCD': {k: round(SC[k] - SC0.get(k, 0), 4) for k in ('st_td', 'pr_yd', 'idp_def_td', 'def_st_td') if SC[k] != SC0.get(k, 0)}, 'players': lpl, 'ol': olm, 'inj': linj,
      'stopAvg': {k: [round(sum(a for a, b in v) / len(v), 2), round(sum(b for a, b in v) / len(v), 2)] for k, v in sto.items() if v}})
 
 # --- hist.json (Transaktionen der Saison je Spieler) ---

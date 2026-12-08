@@ -1,9 +1,11 @@
 import json,collections,sys,datetime,os
 d=sys.argv[1];out=sys.argv[2]
-P=json.load(open(f'{d}/players.json'));L=json.load(open(f'{d}/league.json'));rp=[p for p in L['roster_positions'] if p!='BN'];SC=L['scoring_settings']
+P=json.load(open(f'{d}/players.json'));L=json.load(open(f'{d}/league.json'));rp=[p for p in L['roster_positions'] if p!='BN'];SC0=L['scoring_settings']
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'scoring.py')).read())
+SC=custom_scoring(SC0);DSC={k:SC[k]-SC0.get(k,0) for k in SC if k in('st_td','pr_yd','idp_def_td','def_st_td') and SC[k]!=SC0.get(k,0)}
 U={u['user_id']:u for u in json.load(open(f'{d}/users.json'))};R=json.load(open(f'{d}/rosters.json'));state=json.load(open(f'{d}/state.json'))
 M={'QB':'QB','RB':'RBTE','FB':'RBTE','TE':'RBTE','WR':'WR','K':'K','DL':'DL','DE':'DL','DT':'DL','NT':'DL','LB':'LB','ILB':'LB','OLB':'LB','DB':'DB','CB':'DB','S':'DB','SS':'DB','FS':'DB'}
-OFF={'QB','RBTE','WR'};BP={'int':2,'fum_rec':2,'ff':1,'safe':4,'blk_kick':2,'def_td':7,'st_td':10}
+OFF={'QB','RBTE','WR'};BP=BP_CUSTOM
 SKILL={**SC,'fum':0,'rush_fd':0.5,'rec_fd':0.5,'pass_fd':0};QBS={**SKILL,'pass_sack':0,'pass_inc':0,'pass_int':-2}
 pts=lambda st,sc:sum(v*st.get(k,0) for k,v in sc.items())
 def offpos(pid):
@@ -33,10 +35,11 @@ def side_of(x,st,proj,stopavg=None,slots=None):
             if e: e[0].append('fin');pl.append(e[0])
             continue
         s=st.get(pid,{})
-        if slot=='K': v=pts(s,SC) if proj else x['players_points'].get(pid,0);gg='K'
+        if proj: s=norm_proj(s)
+        if slot=='K': v=pts(s,SC);gg='K'
         else:
             gg=group(slot,pid)
-            v=pts(s,QBS if gg=='QB' else SKILL) if gg in OFF else (pts(s,SC) if proj else x['players_points'].get(pid,0))
+            v=pts(s,QBS if gg=='QB' else SKILL) if gg in OFF else (pts(s,SC) if proj else x['players_points'].get(pid,0)+pts(s,DSC))
         sc=SC if gg in('K','DL','LB','DB') else (QBS if gg=='QB' else SKILL)
         sx=[[k,round(s[k],2),round(s[k]*w,2)] for k,w in sc.items() if w and s.get(k) and not k.startswith(('pts_allow','yds_allow'))]
         if not proj:
@@ -53,7 +56,7 @@ def side_of(x,st,proj,stopavg=None,slots=None):
         pu,fd=ds.get('def_forced_punts',0),ds.get('def_4_and_stop',0)
     if proj:
         pp=x.get('players_points') or {}
-        orig=round(sum((pp.get(pid,0) if (P.get(pid,{}).get('team') in DONE or pid==dfn and dfn in DONE) else pts(st.get(pid,{}),SC)) for pid in x['starters'] if pid!='0'),2)
+        orig=round(sum((pp.get(pid,0) if (P.get(pid,{}).get('team') in DONE or pid==dfn and dfn in DONE) else pts(st.get(pid,{}),SC0)) for pid in x['starters'] if pid!='0'),2)
     else:
         pu,fd=ds.get('def_forced_punts',0),ds.get('def_4_and_stop',0);orig=round(x['points'],2)
     bx={k:round(ds.get(k,0),2) for k in BP if ds.get(k,0)}
@@ -68,7 +71,7 @@ def side_of(x,st,proj,stopavg=None,slots=None):
                     ex=[k[5:] for k,v in st.items() if k.startswith('TEAM_') and v.get('pass_att')==qs.get('pass_att') and v.get('pass_yd')==qs.get('pass_yd')]
                     if len(ex)==1: qbt=ex[0]
             break
-    return {'t':x['roster_id'],'qbt':qbt,'o':orig,'p':pl,'def':dfn or '','st':round(0.5*pu+1.5*fd,2),'pu':pu,'fd':fd,'bx':bx,'bp':round(sum(v*ds.get(k,0) for k,v in BP.items()),2)}
+    return {'t':x['roster_id'],'qbt':qbt,'o':orig,'p':pl,'def':dfn or '','st':round(0.5*pu+1.0*fd,2),'pu':pu,'fd':fd,'bx':bx,'bp':round(sum(v*ds.get(k,0) for k,v in BP.items()),2)}
 def pairs(m):
     g=collections.defaultdict(list)
     for x in m:
@@ -150,5 +153,5 @@ if nxt:
         for t in DONE:
             if t in cur: olproj[t]=dict(cur[t],fin=1)
 picks=load(f'{d}/picks.json') or {}
-data={'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'regEnd':L['settings'].get('playoff_week_start',15)-1}
+data={'scoring':SC,'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'regEnd':L['settings'].get('playoff_week_start',15)-1}
 open(out,'w').write(json.dumps(data,ensure_ascii=False,separators=(',',':')));print(len(weeks),'Wochen; Prognose',nxt and nxt['week'],'weitere',[f['week'] for f in fut],len(json.dumps(data))//1024,'KB')

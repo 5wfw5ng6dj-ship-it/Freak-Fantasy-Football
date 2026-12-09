@@ -45,6 +45,33 @@ def nfv_load(d, season=None):
         ds = [int(float(x)) for k in ('fg_missed_list', 'fg_blocked_list') for x in (r.get(k) or '').split(';') if x.strip()]
         _NFV[(int(r['week']), {'LA': 'LAR'}.get(r['team'], r['team']), _nk(r['player_display_name']))] = ds
     return len(_NFV)
+OLROLE = {'OT': 'T', 'T': 'T', 'OG': 'G', 'G': 'G', 'C': 'C'}
+OLPOS_ALL = {'OL', 'OT', 'OG', 'G', 'T', 'C'}
+def nfv_olpos(d, P, season=None):
+    """Position (T/G/C) jedes OL-Spielers: aus den nflverse-Wochenkadern (gsis-ID, sonst Name+Team, sonst Name), sonst Sleeper-Position."""
+    p = _os.path.join(d, 'nflverse_roster.csv.gz')
+    if season:
+        try:
+            import urllib.request as _u
+            raw = _u.urlopen(f'https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_{season}.csv.gz', timeout=90).read()
+            if raw[:2] == b'\x1f\x8b': open(p, 'wb').write(raw)
+        except Exception as e:
+            print('nflverse-Kader nicht geladen:', e)
+    rows = list(_csv.DictReader(_gzip.open(p, 'rt'))) if _os.path.exists(p) else []
+    byg, byn, byn0 = {}, {}, {}
+    for r in sorted(rows, key=lambda r: int(r.get('week') or 0)):
+        pos = r.get('depth_chart_position')
+        if r.get('position') != 'OL' or pos not in ('T', 'G', 'C'): continue
+        t = {'LA': 'LAR'}.get(r['team'], r['team']); k = _nk(r['full_name'])
+        if (r.get('gsis_id') or '').strip(): byg[r['gsis_id'].strip()] = pos
+        byn[(k, t)] = pos; byn0[k] = pos
+    out = {}
+    for sid, pl in P.items():
+        if not pl or pl.get('position') not in OLPOS_ALL or not pl.get('team'): continue
+        k = _nk(pl.get('full_name') or '')
+        r = byg.get((pl.get('gsis_id') or '').strip()) or byn.get((k, pl['team'])) or byn0.get(k) or OLROLE.get(pl['position'])
+        if r: out[sid] = r
+    return out
 def miss_exact(s, w, team, name, sc):
     """Ersetzt die Bereichs-Schaetzung verschossener FGs durch die exakte Distanz. Rueckgabe (Punktdifferenz, neue Items) oder None."""
     n = s.get('fgmiss', 0) or 0

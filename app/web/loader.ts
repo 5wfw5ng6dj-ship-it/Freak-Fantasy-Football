@@ -219,21 +219,25 @@ async function run() {
     resolveFiles({ data, ...extra });
     el.remove();
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
-    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>${cloud ? `<button id="ffl-acc">${cloud.user ? 'Konto' : 'Anmelden'}</button>` : ''}<button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
-    if (cloud) bar.querySelector('#ffl-acc')!.addEventListener('click', () => accountPanel(cloud, status, data));
+    // Unten nur die Hauptaktion; alles Weitere steckt in den Einstellungen (Zahnrad oben rechts)
+    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>`;
     const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId);
-    const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'Scoring'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
     const ctx: Ctx = { b: sug, sc0: L.scoring_settings, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
-    sb.addEventListener('click', () => scoringPanel(ctx, scoringOverride, canEdit));
+    const duelW = ['', 'ein Duell', 'zwei Duelle', 'drei Duelle'][sug.count];
+    const W = window as any;
+    W.fflSettings = [
+      ...(cloud ? [{ label: cloud.user ? 'Konto' : 'Anmelden', sub: cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? ' · Kommissar' : ' · Team zugeordnet') : ''}` : 'Aufstellungen für die ganze Liga speichern', onClick: () => accountPanel(cloud, status, data) }] : []),
+      { label: 'Scoring', sub: `${duelW} · ${scoringOverride ? 'ligaeigenes Scoring' : 'Scoring der Liga'}${canEdit ? '' : ' · nur ansehen'}`, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
+      { label: 'Liga wechseln', sub: data.league, onClick: () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); } },
+      { label: 'App installieren', sub: isIos ? 'Safari: Teilen → Zum Home-Bildschirm' : 'Als App auf dem Startbildschirm', show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.') : install()) },
+    ];
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
     if (!lcfg.scoringDecided && canEdit) {
       if (sug.needed && sug.changes.length) setupDialog(ctx);
       else void saveCfg({ ...lcfg, scoringDecided: true });
     }
     if (notice) alertBox(notice);
-    bar.querySelector('#ffl-inst')!.addEventListener('click', install);
     document.body.appendChild(bar);
-    bar.querySelector('#ffl-sw')!.addEventListener('click', () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); });
     bar.querySelector('#ffl-lu')!.addEventListener('click', () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
       if (member) {
@@ -305,14 +309,14 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => { /* ohne Offline-Speicher weiter */ });
 let installEvt: any = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-window.addEventListener('beforeinstallprompt', (e: Event) => { e.preventDefault(); installEvt = e; document.getElementById('ffl-inst')?.removeAttribute('hidden'); });
+window.addEventListener('beforeinstallprompt', (e: Event) => { e.preventDefault(); installEvt = e; });
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installHint(): string {
   if (standalone()) return '';
   return isIos ? '<p class="inst">Als App nutzen: in Safari <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>' : '<p class="inst" id="ffl-insthint" hidden></p>';
 }
 async function install() {
-  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; document.getElementById('ffl-inst')?.setAttribute('hidden', ''); }
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; }
   else if (isIos) alertBox('Als App nutzen: in Safari unten auf Teilen tippen und „Zum Home-Bildschirm“ wählen.');
 }
 function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }

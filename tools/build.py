@@ -159,5 +159,5 @@ if nxt:
         for t in DONE:
             if t in cur: olproj[t]=dict(cur[t],fin=1)
 picks=load(f'{d}/picks.json') or {}
-data={'scoring':SC,'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'regEnd':L['settings'].get('playoff_week_start',15)-1}
+data={'scoring':SC,'rp':rp,'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'regEnd':L['settings'].get('playoff_week_start',15)-1}
 open(out,'w').write(json.dumps(data,ensure_ascii=False,separators=(',',':')));print(len(weeks),'Wochen; Prognose',nxt and nxt['week'],'weitere',[f['week'] for f in fut],len(json.dumps(data))//1024,'KB')

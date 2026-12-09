@@ -1151,7 +1151,7 @@ function fieldHTML(O,Dd,opt){opt=opt||{};const TH=state.look==='silver'?{bg:'#ee
   const cbY=zero||/1|Man/.test(cov)?150:/Quarters|3/.test(cov)?128:146;
   const sPos=zero?[[100,120],[260,120]]:twoHigh?(cov.includes('Quarters')?[[108,66],[252,66]]:[[100,62],[260,62]]):[[180,62],[272,76]];
   const dbPos=[[34,cbY],[326,cbY],...sPos,[296,132],[64,132]];
-  DB.forEach((p,i)=>{const q=dbPos[i]||[180,70];if(bDB.includes(p)){let bx=q[0]<60?60:q[0]>300?300:q[0];while(blitzers.some(b=>Math.abs(b[0]-bx)<32))bx+=bx>180?-32:32;put(p,bx,112,'d');blitzers.push([bx,112])}else put(p,q[0],q[1],'d')});
+  DB.forEach((p,i)=>{const q=dbPos[i]||[180,70];if(bDB.includes(p)){let bx=q[0]<60?60:q[0]>300?300:q[0];const dx=bx>180?-32:32;for(let k=0;k<10&&blitzers.some(b=>Math.abs(b[0]-bx)<32);k++)bx+=dx;put(p,bx,112,'d');blitzers.push([bx,112])}else put(p,q[0],q[1],'d')});
   const form=front;const call=`${front} · ${cov}${blitz?' · '+blitz:''}`;
   let g=`<rect x="0" y="0" width="${W}" height="${H}" style="fill:${TH.bg}"/>`;
   for(let y=0;y<=H;y+=30)g+=`<line x1="6" x2="${W-6}" y1="${y}" y2="${y}" style="stroke:${TH.ln}"/>`;
@@ -1714,8 +1714,11 @@ function sides(wi){const o={};for(const g of R[wi]){o[g.A.t]=g.A;o[g.B.t]=g.B}re
 function allplay(){if(APC)return APC;const ids=Object.keys(T).map(Number),M={},wk={};for(const a of ids){M[a]={};for(const b of ids)M[a][b]=0;wk[a]=[]}
   R.forEach((ws,wi)=>{const S=sides(wi);for(const a of ids){let beat=0;for(const b of ids){if(a===b||!S[a]||!S[b])continue;const x=attack(S[a],S[b]).total,y=attack(S[b],S[a]).total;if(x>y){M[a][b]++;beat++}else if(x===y)beat+=.5}wk[a].push(beat/(ids.length-1))}});
   const xw={};for(const a of ids)xw[a]=wk[a].reduce((s,v)=>s+v,0);return APC={M,xw,wk}}
-const SLOTS=['QB','RB','WR','WR','TE','FLEX','REC_FLEX','K','DL','DL','DL','LB','LB','LB','DB','DB','DB','DB','IDP_FLEX'];
-const ELIG={FLEX:['RB','WR','TE'],REC_FLEX:['WR','TE'],IDP_FLEX:['DL','LB','DB']};
+let SLOTS=['QB','RB','WR','WR','TE','FLEX','REC_FLEX','K','DL','DL','DL','LB','LB','LB','DB','DB','DB','DB','IDP_FLEX'];
+const ELIG={FLEX:['RB','WR','TE'],REC_FLEX:['WR','TE'],WRRB_FLEX:['RB','WR'],SUPER_FLEX:['QB','RB','WR','TE'],IDP_FLEX:['DL','LB','DB']};
+// Kaderplätze der Liga (aus data.rp), Einzelpositionen auf Duellgruppen abgebildet
+const slc=k=>SLOTS.filter(s=>s===k).length;
+function setSlots(rp){if(rp&&rp.length)SLOTS=rp.filter(s=>s!=='DEF'&&s!=='BN').map(s=>({DE:'DL',DT:'DL',NT:'DL',ILB:'LB',OLB:'LB',CB:'DB',S:'DB',SS:'DB',FS:'DB'})[s]||s)}
 function regret(){if(RGC)return RGC;const PS=pseason(),out={};
   for(const t of Object.keys(T).map(Number)){let act=0,opt=0;const wk=[];
     R.forEach((ws,wi)=>{const w=wi+1,S=sides(wi)[t];if(!S)return;const st=S.p.filter(p=>p[8]!=='ol');const a=st.reduce((s,p)=>s+p[3],0);
@@ -1841,7 +1844,8 @@ function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v},r2=v=>Math.round(v*100)/100;
   const pi=pid=>P[pid]||[pid,'','',[],''];
   const offpos=pid=>{const p=pi(pid);for(const f of [p[1]].concat(p[3]))if(OFF.has(M[f]))return M[f]};
-  const group=(slot,pid)=>(slot==='FLEX'||slot==='REC_FLEX')?offpos(pid):slot==='IDP_FLEX'?M[pi(pid)[1]]:({RB:'RBTE',TE:'RBTE'}[slot]||slot);
+  const group=(slot,pid)=>(slot==='FLEX'||slot==='REC_FLEX'||slot==='SUPER_FLEX'||slot==='WRRB_FLEX')?offpos(pid):slot==='IDP_FLEX'?M[pi(pid)[1]]:({RB:'RBTE',TE:'RBTE'}[slot]||M[slot]||slot);
+  const IDS=LM.idpScale||{};
   const pp=x.players_points||{},started=t=>DONE.has(t)||LIVE.has(t),pl=[];let dfn=null,qbt='';
   (x.starters||[]).forEach((pid,i)=>{const slot=LM.rp[i];if(!slot||pid==='0')return;if(slot==='DEF'){dfn=pid;return}
     const p=pi(pid),n=p[0],pos=p[1],tm=p[2],on=started(tm),s=on?(STA[pid]||{}):(zero?{}:(PRJ[pid]||{}));if(slot==='QB'&&!qbt)qbt=tm;
@@ -1849,8 +1853,9 @@ function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=
     const sc=['K','DL','LB','DB'].includes(gg)?SC:(gg==='QB'?QBS:SKILL);
     const sx=Object.keys(sc).filter(k=>sc[k]&&s[k]&&k.indexOf('pts_allow')!==0&&k.indexOf('yds_allow')!==0).map(k=>[k,r2(s[k]),r2(s[k]*sc[k])]);
     if(on){const py=s.penalty_yd||0,pc=s.penalty||0;if(py){sx.push(['penalty_yd',py,r2(-.1*py)]);v-=.1*py}else if(pc&&gg==='K'){sx.push(['penalty_k',pc,r2(-.5*pc)]);v-=.5*pc}}
+    const kf=IDS[gg];if(kf&&kf!==1){v*=kf;for(const q of sx)q[2]=r2(q[2]*kf)}
     const e=[n,pos,gg,r2(v),slot,on?'':p[4],(on||zero)?1:(Object.keys(s).length?1:0),sx];if(on){e.push('fin');if(LIVE.has(tm))e.push('live')}
-    else if(zero){const s2=PRJ[pid]||{};e.pj=r2(slot==='K'?pts(s2,SC):OFF.has(gg)?pts(s2,gg==='QB'?QBS:SKILL):pts(s2,SC))}pl.push(e)});
+    else if(zero){const s2=PRJ[pid]||{};e.pj=r2((slot==='K'?pts(s2,SC):OFF.has(gg)?pts(s2,gg==='QB'?QBS:SKILL):pts(s2,SC))*(kf||1))}pl.push(e)});
   const don=!!dfn&&started(dfn),ds=(dfn?(don?STA[dfn]:(zero?null:PRJ[dfn])):null)||{};
   let pu,fd;if(don){pu=ds.def_forced_punts||0;fd=ds.def_4_and_stop||0}else if(zero){pu=0;fd=0}else{const a=(LM.stopAvg||{})[dfn]||[0,0];pu=a[0];fd=a[1]}
   const orig=r2((x.starters||[]).filter(p=>p!=='0').reduce((t,pid)=>{const on=pid===dfn?don:started(pi(pid)[2]);return t+(on?(pp[pid]||0):(zero?0:pts(PRJ[pid]||{},SC0)))},0));
@@ -2246,8 +2251,8 @@ function sAllPro(){const o=so();if(!o.apm)o.apm='tot';const PS=[...pseason().val
   const WE=e=>Object.entries(e.w).filter(([w])=>+w>=wa&&+w<=wb),tot=e=>full?e.tot:WE(e).reduce((s,[,p])=>s+p[3],0),gpn=e=>full?e.gp:WE(e).length,mn=full?4:Math.min(4,Math.max(1,Math.ceil((wb-wa+1)/3)));
   const met={tot:[L('Gesamtpunkte','Total points'),e=>tot(e)],avg:[L('Ø pro Woche','Avg per week'),e=>gpn(e)>=mn?tot(e)/gpn(e):null],st:[L('Aufgestellte Punkte','Started points'),e=>WE(e).filter(([,p])=>p[8]!=='bn').reduce((s,[,p])=>s+p[3],0)],bn:[L('Bankpunkte','Bench points'),e=>WE(e).filter(([w,p])=>p[8]==='bn'&&ownerAt(e.n,+w)!=null).reduce((s,[,p])=>s+p[3],0)]};
   const fn=met[o.apm][1],used=new Set(),pick=(el,n)=>{const c=PS.filter(e=>!used.has(e.n)&&el.includes(e.rp)).map(e=>({e,v:fn(e)})).filter(x=>x.v!=null&&x.v>0).sort((a,b)=>b.v-a.v).slice(0,n);c.forEach(x=>used.add(x.e.n));return c};
-  const off=[...pick(['QB'],1),...pick(['RB'],1),...pick(['WR'],2),...pick(['TE'],1)];off.push(...pick(['RB','WR','TE'],1));const FXP=pick(['WR','TE'],1);off.push(...FXP);const K=pick(['K'],1);
-  const def=[...pick(['DL'],3),...pick(['LB'],3),...pick(['DB'],4)];def.push(...pick(['DL','LB','DB'],1));
+  const off=[...pick(['QB'],slc('QB')),...pick(['RB'],slc('RB')),...pick(['WR'],slc('WR')),...pick(['TE'],slc('TE'))];off.push(...pick(['QB','RB','WR','TE'],slc('SUPER_FLEX')),...pick(['RB','WR'],slc('WRRB_FLEX')),...pick(['RB','WR','TE'],slc('FLEX')));const FXP=pick(['WR','TE'],slc('REC_FLEX'));off.push(...FXP);const K=pick(['K'],slc('K'));
+  const def=[...pick(['DL'],slc('DL')),...pick(['LB'],slc('LB')),...pick(['DB'],slc('DB'))];def.push(...pick(['DL','LB','DB'],slc('IDP_FLEX')));
   const mkp0=x=>{const e=x.e,ow=owner(e.n),p=[e.n,e.pos,e.g,x.v,'','',1,[],''];p.ap=`<p style="margin:0 0 8px"><b>${esc(e.n)}</b> · ${esc(e.pos)} · ${ow?esc(nm(ow)):'Free Agent'}</p><ul class="bpl"><li><span>${L('Gesamtpunkte','Total points')}${full?'':` (${L('Wo.','Wk')} ${wa}–${wb})`}</span><b>${f1(tot(e))}</b></li><li><span>${L('Ø pro Woche','Avg per week')}</span><b>${f1(gpn(e)?tot(e)/gpn(e):0)}</b></li><li><span>${L('Aufgestellte Punkte','Started points')}</span><b>${f1(met.st[1](e))}</b></li><li><span>${L('Bankpunkte','Bench points')}</span><b>${f1(met.bn[1](e))}</b></li><li><span>${L('Spiele','Games')}</span><b>${gpn(e)}</b></li></ul><p style="margin:10px 0 0"><button class="pri" data-player="${esc(e.n)}">↗ ${L('Spielerprofil öffnen','Open player profile')}</button></p>`;return p};
   const mkp=x=>{const p=mkp0(x);if(FXP.includes(x))p[4]='REC_FLEX';return p};const O={p:[...off,...K].map(mkp)},Dd={p:def.map(mkp)};
   const list=(arr,t)=>`<h4 style="margin:10px 0 4px">${t}</h4><ul class="bpl">${arr.map(x=>`<li><span>${esc(x.e.pos)} · <button class="rlink" data-player="${esc(x.e.n)}">${esc(x.e.n)}</button> <span class="orig">${owner(x.e.n)?esc(nm(owner(x.e.n))):'FA'}</span></span><b>${f1(x.v)}</b></li>`).join('')}</ul>`;
@@ -2296,8 +2301,8 @@ function sAwards(){const o=so(),NW=D.weeks.length;let w=+o.awk||NW;if(w<1||w>NW)
   if(ez)out.push(card('🛋️','Easiest Win',tn(ez.wt),Math.round(ez.fr*100)+' %',L(`der Spielblöcke in Führung, Sieg mit ${f1(ez.m)} Pkt. gegen ${esc(nm(ez.wt===ez.g.A.t?ez.g.B.t:ez.g.A.t))}`,`of game windows in the lead, won by ${f1(ez.m)} vs ${esc(nm(ez.wt===ez.g.A.t?ez.g.B.t:ez.g.A.t))}`)));
   // Best Lineup
   const PS=[...pseason().values()].filter(e=>e.w[w]),used=new Set(),pv=e=>e.w[w][3],pick=(el,n)=>{const c=PS.filter(e=>!used.has(e.n)&&el.includes(e.rp)).sort((a,b)=>pv(b)-pv(a)).slice(0,n);c.forEach(e=>used.add(e.n));return c};
-  const off=[...pick(['QB'],1),...pick(['RB'],1),...pick(['WR'],2),...pick(['TE'],1)];off.push(...pick(['RB','WR','TE'],1));const FXA=pick(['WR','TE'],1);off.push(...FXA);const K=pick(['K'],1);
-  const def=[...pick(['DL'],3),...pick(['LB'],3),...pick(['DB'],4)];def.push(...pick(['DL','LB','DB'],1));
+  const off=[...pick(['QB'],slc('QB')),...pick(['RB'],slc('RB')),...pick(['WR'],slc('WR')),...pick(['TE'],slc('TE'))];off.push(...pick(['QB','RB','WR','TE'],slc('SUPER_FLEX')),...pick(['RB','WR'],slc('WRRB_FLEX')),...pick(['RB','WR','TE'],slc('FLEX')));const FXA=pick(['WR','TE'],slc('REC_FLEX'));off.push(...FXA);const K=pick(['K'],slc('K'));
+  const def=[...pick(['DL'],slc('DL')),...pick(['LB'],slc('LB')),...pick(['DB'],slc('DB'))];def.push(...pick(['DL','LB','DB'],slc('IDP_FLEX')));
   const mk=e=>{const p=[e.n,e.pos,e.g,pv(e),FXA.includes(e)?'REC_FLEX':'','',1,e.w[w][7]||[],''];return p};
   const bdef=mx(sides,x=>x.me.bp||0),olw=(D.ol||{})[w]||{},bol=Object.entries(olw).reduce((b,[t,v])=>!b||(v.gp+v.gr)>(b[1].gp+b[1].gr)?[t,v]:b,null);
   const ptot=[...off,...K,...def].reduce((s,e)=>s+pv(e),0)+(bdef?bdef.me.bp||0:0);
@@ -2688,7 +2693,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   if(s==='available'){el.style.display='inline';$('#instb').onclick=()=>desk.install.request().catch(()=>{})}}catch(e){}}
 (async()=>{
   try{
-    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stopW(D);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stopW(D);setSlots(D.rp);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
     compute();window.__ready=true;try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
   }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p><p class="orig" style="font-family:monospace;font-size:12px;white-space:pre-wrap">${esc(String(e&&e.message||e))}\n${esc(String(e&&e.stack||'').split('\n').slice(0,3).join('\n'))}</p><p><button onclick="try{localStorage.clear()}catch(_){}location.reload()">${L('Ansicht zurücksetzen und neu laden','Reset view and reload')}</button></p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}

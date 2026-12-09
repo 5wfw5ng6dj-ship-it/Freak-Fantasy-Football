@@ -224,3 +224,6 @@ begin
 end $$;
 grant execute on function set_settings to authenticated;
 revoke execute on function set_settings from anon, public;
+-- Hilfsfunktionen nur für eingeloggte Nutzer (sonst ohnehin immer „nein“)
+revoke execute on function my_roster, is_commish, is_member from anon, public;
+grant execute on function my_roster, is_commish, is_member to authenticated;

@@ -7,6 +7,8 @@
 import { buildLeague } from '../src/build.js';
 import { buildExtra } from '../src/extra.js';
 import { SleeperSource } from '../src/source.js';
+import { picksToLegacy } from '../src/olpick.js';
+import { openEditor, type LocalStore } from './editor.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -53,6 +55,10 @@ async function cachedFetch(url: string): Promise<Response> {
   } catch { return nativeFetch(url); }
 }
 
+// Lokal gespeicherte Aufstellungen und OL-Wahl (bis Login und Datenbank stehen)
+const storeKey = () => `ffl-lu:${leagueId}`;
+function loadStore(): LocalStore { try { const s = JSON.parse(ls.get(storeKey()) || '{}'); return { lineups: s.lineups || {}, ol: s.ol || {} }; } catch { return { lineups: {}, ol: {} }; } }
+
 class BrowserSource extends SleeperSource {
   async nflverseCsv(season: string | number) {
     // GitHub liefert Release-Dateien ohne CORS-Freigabe aus; klappt es nicht, gilt für Fehlschüsse die Bereichsmitte.
@@ -82,7 +88,7 @@ const CSS = `
 #ffl .err{color:#b4121f;font-weight:600;font-size:14px;margin-top:10px}
 #ffl .bar{height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;margin:16px 0 8px}#ffl .bar i{display:block;height:100%;width:8%;background:#e0142a;transition:width .3s}
 #ffl .st{font-size:14px;color:#5b6270}
-#ffl-switch{position:fixed;left:10px;bottom:10px;z-index:9999;font:700 12px Inter,sans-serif;padding:7px 11px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.92);color:#14171c;cursor:pointer}
+#ffl-bar2{position:fixed;left:10px;bottom:10px;z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
 @media (prefers-reduced-motion:reduce){#ffl .bar i{transition:none}}`;
 function shell(inner: string) {
   let el = document.getElementById('ffl');
@@ -143,14 +149,15 @@ async function run() {
   const el = shell(`<p>Liga wird berechnet …</p><div class="bar"><i id="ffl-bar"></i></div><div class="st" id="ffl-st">Liga laden</div>`);
   const step = (pct: number, t: string) => { (el.querySelector('#ffl-bar') as HTMLElement).style.width = pct + '%'; el.querySelector('#ffl-st')!.textContent = t; };
   try {
-    const src = new BrowserSource(leagueId, cachedFetch as typeof fetch);
+    const store = loadStore();
+    const src = new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
     step(10, 'Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)');
     const L = await src.json('league');
     if (!L) throw new Error('Diese Liga-ID gibt es bei Sleeper nicht.');
     if (!isIdp(L)) throw new Error(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`);
     await src.json('players');
     step(45, 'Wochen und Prognose berechnen');
-    const data = await buildLeague(src);
+    const data = await buildLeague(src, { lineups: store.lineups });
     step(75, 'Kader, Profile und Statistiken aufbereiten');
     const extra = await buildExtra(src, data);
     step(100, 'Fertig');
@@ -158,9 +165,14 @@ async function run() {
     try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (s.me && !data.teams.some((t: any) => t.mgr === s.me)) { delete s.me; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ }
     resolveFiles({ data, ...extra });
     el.remove();
-    const b = document.createElement('button'); b.id = 'ffl-switch'; b.textContent = 'Liga wechseln';
-    b.addEventListener('click', () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); });
-    document.body.appendChild(b);
+    const bar = document.createElement('div'); bar.id = 'ffl-bar2';
+    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button><button id="ffl-sw">Liga wechseln</button>`;
+    document.body.appendChild(bar);
+    bar.querySelector('#ffl-sw')!.addEventListener('click', () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); });
+    bar.querySelector('#ffl-lu')!.addEventListener('click', () => {
+      let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
+      openEditor({ src, data, leagueId, store: loadStore(), me, saveStore: s => ls.set(storeKey(), JSON.stringify(s)), onSaved: () => location.reload() });
+    });
   } catch (e: any) {
     ls.del(KEY);
     startScreen(e?.message || 'Die Liga konnte nicht berechnet werden.');

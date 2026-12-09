@@ -15,7 +15,8 @@ Die Website auf `main` bleibt davon unberührt, bis der Kern vollständig ist un
 | `web/` – Liga-App: Startmaske (Sleeper-Benutzername → Ligen, oder Liga-ID), rechnet im Browser, zeigt die unveränderte Website | fertig, Vorschau unter `/app/` |
 | `src/lineup.ts` – eigene Aufstellungen ersetzen die Sleeper-Starter (mit Prüfung gegen Kader der Woche und Kaderplätze) | fertig, getestet |
 | `backend/schema.sql` – Supabase: Logins, Mitglieder, Aufstellungen, OL-Wahl, Sperre je Spieler zum Kickoff | fertig, gegen Postgres 16 getestet |
-| Supabase-Projekt anlegen, Login-Oberfläche, Aufstellungs-Editor, Import von Kickoffs/Spieler-Teams | offen (braucht ein Supabase-Konto) |
+| `web/editor.ts` – Aufstellungs-Editor im Playbook-Look: Drag & Drop (Maus, Finger) oder Antippen, OL als ganze Line oder 5 Einzelspieler, Sperren nach ESPN-Spielstatus | fertig, speichert vorerst im Browser |
+| Supabase-Projekt anlegen, Login-Oberfläche, Speichern über save_lineup/save_ol_pick, Import von Kickoffs/Spieler-Teams | offen (braucht ein Supabase-Konto) |
 
 ## Befehle
 

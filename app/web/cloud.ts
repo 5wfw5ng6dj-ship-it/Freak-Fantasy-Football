@@ -15,7 +15,7 @@ export interface SbLike {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
   from(table: string): { select(cols: string): { eq(c: string, v: unknown): { eq(c: string, v: unknown): PromiseLike<{ data: any[] | null; error: { message: string } | null }> } } };
 }
-export interface Status { claimed: boolean; roster_id: number | null; commish: boolean }
+export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { idpScale?: Record<string, number> } | null }
 export interface Member { roster_id: number; email: string | null; invited: boolean }
 
 const msg = (e: { message: string } | null) => (e ? e.message.replace(/^.*?ERROR:\s*/, '') : null);
@@ -55,6 +55,7 @@ export class Cloud {
   createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }
   members() { return this.call<Member[]>('league_members', { l: this.leagueId }).then(r => ({ data: r.data || [], error: r.error })); }
   removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
+  setSettings(s: Record<string, unknown>) { return this.call('set_settings', { l: this.leagueId, s }).then(r => r.error); }
   saveLineup(season: string, week: number, starters: string[]) { return this.call('save_lineup', { l: this.leagueId, s: season, w: week, st: starters }).then(r => r.error); }
   saveOl(season: string, week: number, pick: OLPick) { return this.call('save_ol_pick', { l: this.leagueId, s: season, w: week, p: pick }).then(r => r.error); }
 

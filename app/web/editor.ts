@@ -5,12 +5,14 @@
  */
 import { customScoring, normProj, pts, type Sc } from '../src/scoring.js';
 import { slotOk, validateLineup, type Lineups } from '../src/lineup.js';
+import { optimize, type Group, type OptInput } from '../src/optimize.js';
 import { olPlayers, validateOLPick, OL_MAX_PLAYERS, type OLPick, type OLPlayer } from '../src/olpick.js';
 import type { Source } from '../src/source.js';
 
 export interface LocalStore { lineups: Lineups; ol: Record<string, Record<string, OLPick>> }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const f1 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const f2 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (n: string) => { const p = String(n).replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/, '').split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 const OFFC = '#ff1a2e', DEFC = '#14b3a1', W = 360, H = 440, S = 196;
 const GROUP: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
@@ -28,9 +30,15 @@ function layout(slots: string[]): [number, number][] {
     // DB: zwei Cornerbacks, ein Safety mittel, ein Safety tief; IDP-Flex als NB/LB/DE auf der Strong Side (TE-Seite, rechts) neben den LB
     DB: [[30, 160], [330, 160], [104, 70], [226, 28], [56, 116], [300, 70]], IDP_FLEX: [[284, 132], [60, 128]], DEF: [[322, 30]],
   };
-  const used: Record<string, number> = {}, cnt = (t: string) => slots.filter(s => s === t).length;
+  // Einzelpositionen anderer Ligen (DE, DT, ILB, CB, S …) auf die Reihen der Duellgruppen legen
+  const ROW: Record<string, string> = { DE: 'DL', DT: 'DL', NT: 'DL', ILB: 'LB', OLB: 'LB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+  const DBPOS: Record<string, [number, number][]> = { CB: [[30, 160], [330, 160], [56, 116], [300, 70]], S: [[104, 70], [226, 28], [300, 70], [56, 116]], DB: [[30, 160], [330, 160], [104, 70], [226, 28], [56, 116], [300, 70]] };
+  const takenDb = new Set<string>();
+  const used: Record<string, number> = {}, cnt = (t: string) => slots.filter(s => (ROW[s] || s) === t).length;
   const spread = (n: number, i: number, y: number, gap: number): [number, number] => [180 + (i - (n - 1) / 2) * gap, y];
-  return slots.map(s => {
+  return slots.map(s0 => {
+    const s = ROW[s0] || s0;
+    if (s === 'DB') { const pref = DBPOS[s0 === 'DB' ? 'DB' : s0 === 'CB' ? 'CB' : 'S'], q = pref.find(p => !takenDb.has(p.join())) || [180, 90]; takenDb.add(q.join()); return q as [number, number]; }
     const i = used[s] = (used[s] ?? -1) + 1;
     if (s === 'DL') return spread(cnt('DL'), i, 178, Math.min(56, 220 / cnt('DL')));
     if (s === 'LB') { const n = cnt('LB'), gap = Math.min(66, 240 / n); return [150 + (i - (n - 1) / 2) * gap, 118]; }
@@ -43,6 +51,8 @@ export async function openEditor(o: {
   saveStore: (s: LocalStore) => void; onSaved: () => void;
   /** Gemeinsames Speichern: eigenes Team steht fest, Speichern geht an den Server (Rückgabe: Fehlermeldung oder null) */
   cloud?: { rid: number; save: (week: number, starters: string[], ol: OLPick) => Promise<string | null> };
+  /** live_meta der Liga (stopAvg für Defense-Stops) */
+  meta?: any;
 }) {
   const { src, data } = o;
   const [P, L, R, SCH] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p))) as any[];
@@ -53,15 +63,16 @@ export async function openEditor(o: {
   injectCss();
   if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>Aufstellung</h2><button class="x" aria-label="Schließen">×</button></div><p class="note">Es gibt keine kommende Woche mehr, die Saison ist vorbei.</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
   const week = nxt.week, slots: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
+  const IDS: Record<string, number> = data.idpScale || {};
   const SC: Sc = customScoring(L.scoring_settings), SKILL: Sc = { ...SC, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const [pj, mn] = await Promise.all([src.json(`proj/proj_w${week}`), src.json(`matchups/w${week}`)]) as any[];
-  const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC); };
+  const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC) * (IDS[g] || 1); };
   const ACT = (await src.json(`stats/w${week}`)) || {}, DONE = new Set<string>(nxt.done || []);
   const scOf = (pid: string) => { const g = GROUP[posOf(pid)]; return g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC; };
   /** Erzielte Punkte, wenn das Spiel vorbei ist, sonst Prognose. DEF zeigt keine Punkte (zählt nur über Stops und Big Plays). */
   const ptsOf = (pid: string): { v: number; act: boolean } | null => {
     if (!pid || pid === '0' || posOf(pid) === 'DEF') return null;
-    if (DONE.has(teamOf(pid))) return { v: ACT[pid] ? pts(ACT[pid], scOf(pid)) : 0, act: true };
+    if (DONE.has(teamOf(pid))) return { v: ACT[pid] ? pts(ACT[pid], scOf(pid)) * (IDS[GROUP[posOf(pid)]] || 1) : 0, act: true };
     const v = proj(pid); return v == null ? null : { v, act: false };
   };
   const playing = new Set<string>(); for (const g of SCH || []) if (g.week === week) { playing.add(g.home); playing.add(g.away); }
@@ -170,6 +181,64 @@ export async function openEditor(o: {
     }
   }
 
+  // ---------- Optimierer ----------
+  const BPW: Record<string, number> = { int: 2, fum_rec: 2, ff: 1, safe: 4, blk_kick: 2, def_td: 6, st_td: 6 };
+  const OFFG: Record<string, Group> = { QB: 'QB', RB: 'RBTE', FB: 'RBTE', TE: 'RBTE', WR: 'WR' };
+  const groupOfSlot = (slot: string, pid: string): Group | null => {
+    if (slot === 'DEF' || posOf(pid) === 'DEF') return null;
+    const g = GROUP[posOf(pid)];
+    if (g === 'K') return 'K';
+    if (['DL', 'LB', 'DB'].includes(g)) return g as Group;
+    return OFFG[posOf(pid)] || OFFG[(P[pid]?.fantasy_positions || []).find((f: string) => OFFG[f])] || null;
+  };
+  const posPts = (pid: string, re: RegExp) => {
+    if (DONE.has(teamOf(pid))) return 0;
+    const s = pj ? normProj(pj[pid]) : null; if (!s) return 0; const sc = scOf(pid); let t = 0;
+    for (const k in sc) if (re.test(k)) { const v = sc[k] * (s[k] || 0); if (v > 0) t += v; }
+    return t;
+  };
+  function oppSide() {
+    for (const g of nxt.games as any[][]) { const i = g.findIndex(sd => sd.t === rid); if (i >= 0) return g[1 - i]; }
+    return null;
+  }
+  function openOptimizer() {
+    const op = oppSide();
+    if (!op) { msg = 'Kein Gegner in dieser Woche gefunden.'; render(); return; }
+    const og: Record<Group, number> = { QB: 0, RBTE: 0, WR: 0, DL: 0, LB: 0, DB: 0, K: 0 };
+    for (const p of op.p) if (p[2] in og) og[p[2] as Group] += p[3];
+    const oteam = data.picks?.[String(week)]?.[String(op.t)] || op.qbt, og2 = (data.olp || {})[oteam];
+    if (og2) for (const p of op.p) for (const [k, , pt] of p[7] || []) { if (pt <= 0) continue; if (p[2] === 'QB' && /^(pass_|bonus_pass)/.test(k)) og.QB += (og2.fp - 1) * pt; if ((p[2] === 'QB' || p[2] === 'RBTE') && /^(rush_|bonus_rush)/.test(k)) og[p[2] as Group] += (og2.fr - 1) * pt; }
+    const stopAvg = o.meta?.stopAvg || {};
+    const qbIdx = slots.indexOf('QB'), curOl = ol.kind === 'team' ? (ol.team || (qbIdx >= 0 ? teamOf(starters[qbIdx]) : '')) : null;
+    const inp: OptInput = {
+      slots, start: starters.slice(), pool: roster().players, locked, eligible: okFor, groupOf: groupOfSlot,
+      val: p => ptsOf(p)?.v ?? 0, passPts: p => posPts(p, /^(pass_|bonus_pass)/), rushPts: p => posPts(p, /^(rush_|bonus_rush)/),
+      defStops: d => { const a = stopAvg[d]; return a ? 0.5 * a[0] + 1 * a[1] : 0; },
+      defBp: d => { const s = pj?.[d] || {}; let t = 0; for (const k in BPW) t += BPW[k] * (s[k] || 0); return t; },
+      opp: { g: og, st: op.st || 0, bp: op.bp || 0 },
+      ol: ol.kind === 'team' ? Object.entries(data.olp || {}).map(([team, g]: [string, any]) => ({ team, fp: g.fp, fr: g.fr })) : [],
+      olFixed: ol.kind === 'players' ? { fp: 1, fr: 1 } : null,
+    };
+    const r = optimize(inp, curOl);
+    const ch = slots.map((sl, i) => [sl, starters[i], r.starters[i]] as [string, string, string]).filter(([, a, b]) => a !== b);
+    const nmx = (p: string) => !p || p === '0' ? 'leer' : (posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)));
+    const sh = document.createElement('div'); sh.className = 'sheet-bg';
+    const opN = teams.find(t => t.id === op.t)?.mgr || 'Gegner';
+    sh.innerHTML = `<div class="sheet" role="dialog" aria-label="Beste Aufstellung"><div class="hd"><h3>Beste Aufstellung gegen ${esc(opN)}</h3><button class="x" aria-label="Schließen">×</button></div>
+      <p class="note">Gerechnet nach Duell-Wertung: eigene Offense gegen die IDP-Gruppen von ${esc(opN)}, eigene IDP gegen deren Offense, Kicker-Floor gegen Stops und die passende Offensive Line. Grundlage sind die Prognosen; bereits gelaufene Spiele zählen mit ihren echten Punkten.</p>
+      <div class="optsum"><div><small>Jetzt</small><b>${f2(r.before.mine)} : ${f2(r.before.theirs)}</b><i class="${r.before.margin >= 0 ? 'pos' : 'neg'}">${r.before.margin >= 0 ? '+' : ''}${f2(r.before.margin)}</i></div><span>→</span><div><small>Vorschlag</small><b>${f2(r.mine)} : ${f2(r.theirs)}</b><i class="${r.margin >= 0 ? 'pos' : 'neg'}">${r.margin >= 0 ? '+' : ''}${f2(r.margin)}</i></div></div>
+      ${ch.length || (r.ol && r.ol !== curOl) ? `<h4>Änderungen</h4><ul class="optch">${ch.map(([sl, a, b]) => `<li><span>${esc(LABEL[sl] || sl)}</span>${esc(nmx(a))} → <b>${esc(nmx(b))}</b></li>`).join('')}${r.ol && r.ol !== curOl ? `<li><span>OL</span>${esc(curOl || 'automatisch')} → <b>${esc(r.ol)}</b></li>` : ''}</ul>` : '<p><b>Deine Aufstellung ist bereits die beste nach Duell-Wertung.</b></p>'}
+      <div class="row2">${ch.length || (r.ol && r.ol !== curOl) ? '<button id="opt-take">Übernehmen</button>' : ''}<button class="sec" id="opt-no">Schließen</button></div></div>`;
+    root.appendChild(sh);
+    const done = () => { sh.remove(); render(); };
+    sh.querySelector('.x')!.addEventListener('click', done); sh.querySelector('#opt-no')!.addEventListener('click', done);
+    sh.addEventListener('click', e => { if (e.target === sh) done(); });
+    sh.querySelector('#opt-take')?.addEventListener('click', () => {
+      starters = r.starters.slice(); if (r.ol && ol.kind === 'team') ol = { kind: 'team', team: r.ol };
+      msg = 'Vorschlag übernommen – zum Festhalten noch speichern.'; done();
+    });
+  }
+
   /** Auswahl aller passenden Alternativen für einen Platz (Bank und andere Starter zum Tauschen). */
   function openPicker(j: number) {
     const slot = slots[j], cur = starters[j];
@@ -242,7 +311,7 @@ export async function openEditor(o: {
         </div>
       </div>
       <div class="err">${esc([...errs, ...olErr].slice(0, 4).join(' · ') || msg)}</div>
-      <footer><button class="sec" id="ffe-reset">Sleeper-Aufstellung übernehmen</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>Speichern</button></footer>
+      <footer><button class="opt" id="ffe-opt">Beste Aufstellung</button><button class="sec" id="ffe-reset">Sleeper-Aufstellung übernehmen</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>Speichern</button></footer>
       <p class="note">${o.cloud ? 'Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.' : 'Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.'}</p>
     </div>`;
     bind();
@@ -270,6 +339,7 @@ export async function openEditor(o: {
   // ---------- Drag & Drop mit Pointer-Events (Maus, Stift, Finger) ----------
   function bind() {
     root.querySelector('.x')!.addEventListener('click', close);
+    root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = 'Sleeper-Aufstellung übernommen (noch nicht gespeichert).'; render(); });
     root.querySelector('#ffe-save')!.addEventListener('click', async () => {
       if (o.cloud) {
@@ -392,7 +462,10 @@ function injectCss() {
 #ffe .chips.ol{margin-top:8px;max-height:220px;overflow:auto}
 #ffe .err{min-height:20px;margin:10px 0 0;color:#b4121f;font-weight:600;font-size:13.5px}
 #ffe footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
-#ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:#e6e9ee;color:#0a0a0c}#ffe footer button[disabled]{opacity:.45;cursor:not-allowed}
+#ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:#e6e9ee;color:#0a0a0c}#ffe footer .opt{background:#0a0a0c;margin-right:auto}
+#ffe .optsum{display:flex;align-items:center;justify-content:space-around;gap:8px;margin:10px 0;padding:10px;border-radius:12px;background:#f3f4f6;text-align:center}#ffe .optsum small{display:block;font-size:11px;color:#6b7280}#ffe .optsum b{display:block;font:900 italic 18px Inter,sans-serif}#ffe .optsum i{font:800 13px Inter,sans-serif}#ffe .optsum .pos{color:#0b6f63}#ffe .optsum .neg{color:#b4121f}
+#ffe .optch{list-style:none;padding:0;margin:0;display:grid;gap:4px}#ffe .optch li{display:flex;gap:8px;align-items:baseline;font-size:14px}#ffe .optch span{min-width:42px;font:800 12px Inter,sans-serif;color:#6b7280}
+#ffe .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#ffe .row2 button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe .row2 .sec{background:#e6e9ee;color:#0a0a0c}#ffe footer button[disabled]{opacity:.45;cursor:not-allowed}
 #ffe .lbl{display:grid;gap:6px;margin-top:12px;font-weight:700}
 #ffe .leg{margin:4px 0 0;text-align:center;font-size:11.5px;color:#6b7280}#ffe .leg i{font-weight:800}#ffe .leg b{color:#b3001b}
 #ffe .sheet-bg{position:fixed;inset:0;z-index:5;background:rgba(10,10,12,.4);display:flex;align-items:flex-end;justify-content:center}

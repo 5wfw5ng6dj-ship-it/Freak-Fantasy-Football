@@ -16,7 +16,8 @@ const curve = (z: number) => 50 + 50 * Math.tanh((z + B_) / S_);
 const clampF = (x: number) => Math.min(1.2, Math.max(0.8, x));
 const isAlpha = (s: string) => /^[A-Za-z]+$/.test(s);
 
-export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups }
+export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups;
+  /** IDP-Faktor je Duellgruppe für Ligen mit weniger IDP-Plätzen (1 = unverändert) */ idpScale?: Partial<Record<'DL' | 'LB' | 'DB', number>> }
 
 export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const log = opt.log ?? (() => {});
@@ -38,9 +39,10 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const offpos = (pid: string) => { for (const f of [P[pid].position, ...(P[pid].fantasy_positions || [])]) if (OFF.has(M[f])) return M[f]; return undefined; };
   const group = (slot: string, pid: string): string | undefined => {
-    if (slot === 'FLEX' || slot === 'REC_FLEX') return offpos(pid);
+    if (slot === 'FLEX' || slot === 'REC_FLEX' || slot === 'SUPER_FLEX' || slot === 'WRRB_FLEX') return offpos(pid);
     if (slot === 'IDP_FLEX') return M[P[pid].position];
-    return ({ RB: 'RBTE', TE: 'RBTE' } as Record<string, string>)[slot] ?? slot;
+    // Einzelpositionen anderer Ligen (DE, DT, CB, S …) auf die Duellgruppen abbilden
+    return ({ RB: 'RBTE', TE: 'RBTE' } as Record<string, string>)[slot] ?? M[slot] ?? slot;
   };
   const teams = (R as any[]).map(r => { const u = U[r.owner_id]; return { id: r.roster_id, mgr: u.display_name, name: (u.metadata || {}).team_name || '', div: r.settings.division }; });
   const done = state.season_type !== 'regular' ? 99 : state.week - 1;
@@ -81,6 +83,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
         if (py) { sx.push(['penalty_yd', py, pyRound(-0.1 * py, 2)]); v += -0.1 * py; }
         else if (pc && gg === 'K') { sx.push(['penalty_k', pc, pyRound(-0.5 * pc, 2)]); v += -0.5 * pc; }
       }
+      const k = opt.idpScale?.[gg as 'DL' | 'LB' | 'DB'];
+      if (k != null && k !== 1) { v *= k; sx = sx.map(e => [e[0], e[1], pyRound(e[2] * k, 2), ...e.slice(3)]); }
       pl.push([n, pos, gg, pyRound(v, 2), slot, proj ? (pinfo.injury_status || '') : '', proj ? (Object.keys(s).length ? 1 : 0) : 1, sx]);
     }
     let ds: Stats = dfn ? (st[dfn] || {}) : {};
@@ -204,7 +208,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     if (DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
   }
   const data = {
-    scoring: SC, olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
+    scoring: SC, rp, ...(opt.idpScale ? { idpScale: opt.idpScale } : {}), olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
     playoffTeams: L.settings.playoff_teams, teams, weeks, next: nxt, fut, regEnd: (L.settings.playoff_week_start ?? 15) - 1,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));

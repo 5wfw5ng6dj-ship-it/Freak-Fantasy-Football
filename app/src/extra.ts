@@ -101,6 +101,8 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
       const py = s.penalty_yd || 0, pc = s.penalty || 0;
       if (py) { sx.push(['penalty_yd', py, pyRound(-0.1 * py, 2)]); v += -0.1 * py; }
       else if (pc && gg === 'K') { sx.push(['penalty_k', pc, pyRound(-0.5 * pc, 2)]); v += -0.5 * pc; }
+      const k = D.idpScale?.[gg];
+      if (k != null && k !== 1) { v *= k; for (const e of sx) e[2] = pyRound(e[2] * k, 2); }
       ent[w] = [pyRound(v, 2), sx];
     }
     extra[n] = { pos, g: gg, t: r.roster_id, w: ent };
@@ -185,7 +187,7 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   const SCD: Sc = {}; for (const k of ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td']) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
   const stopAvg: Record<string, number[]> = {}; for (const k in sto) { const v = sto[k]; if (v.length) stopAvg[k] = [pyRound(pySum(v.map(x => x[0])) / v.length, 2), pyRound(pySum(v.map(x => x[1])) / v.length, 2)]; }
   const nfv = await loadMisses(src, L.season);
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [] };
+  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], ...(D.idpScale ? { idpScale: D.idpScale } : {}) };
 
   // --- hist (Transaktionen je Spieler) ---
   const hist: Record<string, any[]> = {};

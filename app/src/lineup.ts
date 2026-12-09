@@ -9,6 +9,8 @@ const ELIG: Record<string, string[]> = {
   FLEX: ['RB', 'WR', 'TE'], REC_FLEX: ['WR', 'TE'], WRRB_FLEX: ['WR', 'RB'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'],
   DL: ['DL', 'DE', 'DT', 'NT'], LB: ['LB', 'ILB', 'OLB'], DB: ['DB', 'CB', 'S', 'SS', 'FS'],
   IDP_FLEX: ['DL', 'DE', 'DT', 'NT', 'LB', 'ILB', 'OLB', 'DB', 'CB', 'S', 'SS', 'FS'],
+  // Einzelpositionen mancher Ligen
+  DE: ['DE'], DT: ['DT', 'NT'], NT: ['NT', 'DT'], ILB: ['ILB', 'LB'], OLB: ['OLB', 'LB'], CB: ['CB'], S: ['S', 'SS', 'FS'], SS: ['SS', 'S'], FS: ['FS', 'S'],
 };
 export const slotOk = (slot: string, p: any) => {
   if (!p) return false;

@@ -49,3 +49,11 @@ select roster_id, starters from lineups order by roster_id;
 select roster_id, pick from ol_picks order by roster_id;
 select remove_member('L1',2);
 select * from league_members('L1') order by roster_id;
+
+-- Liga-Einstellungen
+select set_config('request.uid','00000000-0000-0000-0000-000000000001',false);
+select set_settings('L1','{"idpScale":{"DL":1.8,"LB":1.5,"DB":1.4}}');
+select my_status('L1')->'settings' as einstellungen;
+select set_config('request.uid','00000000-0000-0000-0000-000000000003',false);
+\echo 'ERWARTET FEHLER: Einstellungen nur Kommissar'
+select set_settings('L1','{}');

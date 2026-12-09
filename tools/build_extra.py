@@ -146,10 +146,13 @@ for w in range(1, NW + 1):
         sn, tm = (s.get('off_snp', 0), s.get('tm_off_snp', 0)) if g in ('QB','RB','WR','TE') else (s.get('def_snp', 0), s.get('tm_def_snp', 0))
         if tm and sn / tm >= 0.5: cand.add(pid)
 oppo = {}
-for pid in cand:
+# Kaderspieler zuerst; ein gleichnamiger Free Agent ueberschreibt sie nicht (vorher hing das von der Set-Reihenfolge ab)
+_ids = set(names.values())
+for pid in sorted(cand, key=lambda x: x not in _ids):
     p = P.get(pid) or {}
     g = OPG.get(p.get('position')); n = p.get('full_name')
     if not g or not n: continue
+    if n in oppo and pid not in _ids: continue
     t = p.get('team') or ''
     rows = []
     for w in range(1, NW + 1):

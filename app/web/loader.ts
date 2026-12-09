@@ -10,6 +10,8 @@ import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
+import { balanceOf, REF_RATIO, type IdpScale, type Balance } from '../src/balance.js';
+import type { Source } from '../src/source.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -60,6 +62,18 @@ async function cachedFetch(url: string): Promise<Response> {
 const storeKey = () => `ffl-lu:${leagueId}`;
 function loadStore(): LocalStore { try { const s = JSON.parse(ls.get(storeKey()) || '{}'); return { lineups: s.lineups || {}, ol: s.ol || {} }; } catch { return { lineups: {}, ol: {} }; } }
 
+/** Nur für Tests auf localhost: Rohdaten-Ordner (league.json, stats/w1.json …) statt Sleeper, z. B. künstliche Kaderaufbauten. */
+class StaticSource implements Source {
+  constructor(private base: string, private picks: any = null) {}
+  json(path: string) { if (path === 'picks' && this.picks) return Promise.resolve(this.picks); return nativeFetch(`${this.base}/${path}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null); }
+  nflverseRows() { return Promise.resolve(null); }
+}
+const RAWDIR = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('rohdaten') : null;
+
+// IDP-Faktor (Liga-Einstellung): lokal je Liga oder vom Server
+const cfgKey = () => `ffl-cfg:${leagueId}`;
+const loadCfg = (): { idpScale?: IdpScale } => { try { return JSON.parse(ls.get(cfgKey()) || '{}'); } catch { return {}; } };
+
 class BrowserSource extends SleeperSource {
   /** Die Liga-Seite liefert die NFL-weiten Fehlschuss-Distanzen in ihrer live_meta.json mit (gleiche Herkunft, kein CORS-Problem). */
   async nflverseRows(season: string | number) {
@@ -94,6 +108,7 @@ const CSS = `
 #ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
 #ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
 #ffl-acc-p .mem{display:grid;gap:6px}#ffl-acc-p .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p .mr small{display:block;color:#6b7280;font-size:12px;overflow-wrap:anywhere}
+#ffl-acc-p table.bal{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}#ffl-acc-p .bal th,#ffl-acc-p .bal td{padding:6px 4px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}#ffl-acc-p .bal th:first-child,#ffl-acc-p .bal td:first-child{text-align:left}#ffl-acc-p .bal input{width:72px;padding:6px;font-size:15px;text-align:right}#ffl-acc-p .note{font-size:12.5px;color:#6b7280}@media(max-width:520px){#ffl-acc-p .bal th:nth-child(5),#ffl-acc-p .bal td:nth-child(5){display:none}}
 #ffl-acc-p .err{color:#5b6270;font-size:13.5px;overflow-wrap:anywhere;min-height:18px}
 #ffl .inst{margin:16px 0 0;font-size:13px;color:#5b6270;text-align:center}.ffl-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,420px);background:#14171c;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}#ffl-bar2 [hidden]{display:none}
 #ffl-bar2{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
@@ -171,16 +186,18 @@ async function run() {
       status = await cloud.status();
     }
     const member = !!(cloud && status?.roster_id);
-    const L0 = await new SleeperSource(leagueId).json('league');
+    const L0 = RAWDIR ? await new StaticSource(RAWDIR).json('league') : await new SleeperSource(leagueId).json('league');
     const store = member ? await cloud!.load(String(L0?.season ?? '')) : loadStore();
-    const src = new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
+    const src: Source = RAWDIR ? new StaticSource(RAWDIR, picksToLegacy(store.ol)) : new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
+    const cfgSrc = member && status?.settings?.idpScale ? 'Liga' : loadCfg().idpScale ? 'nur dieser Browser' : '';
+    const idpScale: IdpScale | undefined = (member && status?.settings?.idpScale) || loadCfg().idpScale || undefined;
     step(10, 'Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)');
     const L = await src.json('league');
     if (!L) throw new Error('Diese Liga-ID gibt es bei Sleeper nicht.');
     if (!isIdp(L)) throw new Error(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`);
     await src.json('players');
     step(45, 'Wochen und Prognose berechnen');
-    const data = await buildLeague(src, { lineups: store.lineups });
+    const data = await buildLeague(src, { lineups: store.lineups, idpScale });
     step(75, 'Kader, Profile und Statistiken aufbereiten');
     const extra = await buildExtra(src, data);
     step(100, 'Fertig');
@@ -191,6 +208,11 @@ async function run() {
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
     bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>${cloud ? `<button id="ffl-acc">${cloud.user ? 'Konto' : 'Anmelden'}</button>` : ''}<button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
     if (cloud) bar.querySelector('#ffl-acc')!.addEventListener('click', () => accountPanel(cloud, status, data));
+    const bal = balanceOf(data, idpScale || {}, leagueId);
+    const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'Duell-Balance'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
+    const openBal = () => balancePanel(bal, idpScale || {}, cfgSrc, member && !!status?.commish ? cloud : null, data);
+    sb.addEventListener('click', openBal);
+    if (bal.needed && !idpScale) alertBox('Diese Liga hat deutlich weniger IDP- als Offense-Punkte. Unter „Duell-Balance“ steht ein Vorschlag für einen IDP-Faktor.', openBal);
     if (notice) alertBox(notice);
     bar.querySelector('#ffl-inst')!.addEventListener('click', install);
     document.body.appendChild(bar);
@@ -199,9 +221,9 @@ async function run() {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) me = me2.mgr;
-        openEditor({ src, data, leagueId, store, me, saveStore: () => {}, onSaved: () => location.reload(),
+        openEditor({ src, data, leagueId, store, me, meta: extra.live_meta, saveStore: () => {}, onSaved: () => location.reload(),
           cloud: { rid: status!.roster_id!, save: async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (await cloud!.saveOl(String(data.season), week, ol)) } });
-      } else openEditor({ src, data, leagueId, store: loadStore(), me, saveStore: s => ls.set(storeKey(), JSON.stringify(s)), onSaved: () => location.reload() });
+      } else openEditor({ src, data, leagueId, store: loadStore(), me, meta: extra.live_meta, saveStore: s => ls.set(storeKey(), JSON.stringify(s)), onSaved: () => location.reload() });
     });
   } catch (e: any) {
     ls.del(KEY);
@@ -276,7 +298,37 @@ async function install() {
   if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; document.getElementById('ffl-inst')?.setAttribute('hidden', ''); }
   else if (isIos) alertBox('Als App nutzen: in Safari unten auf Teilen tippen und „Zum Home-Bildschirm“ wählen.');
 }
-function alertBox(t: string) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
+function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }
+
+// ---------- Duell-Balance: IDP-Faktor ansehen, Vorschlag übernehmen ----------
+function balancePanel(b: Balance, cur: IdpScale, src: string, cloud: Cloud | null, data: any) {
+  const box = document.createElement('div'); box.id = 'ffl-acc-p';
+  const nf = (x: number, d = 2) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const rows = [['QB', 'DL', 'QB ↔ DL'], ['RBTE', 'LB', 'RB+TE ↔ LB'], ['WR', 'DB', 'WR ↔ DB']] as const;
+  box.innerHTML = `<div class="box"><div class="hd2"><h2>Duell-Balance</h2><button class="x" aria-label="Schließen">×</button></div>
+    <p>Die Duelle funktionieren, wenn eine IDP-Gruppe etwa so viele Punkte holt wie die Offense-Gruppe, gegen die sie verteidigt. In der Referenzliga „IDP Dynasty“ (3 DL, 3 LB, 4 DB + IDP-Flex) erreichen die IDP-Gruppen 90–98 % der Offense. Ligen mit weniger IDP-Plätzen gleichen das mit einem Faktor auf die IDP-Punkte aus.</p>
+    <table class="bal"><thead><tr><th>Duell</th><th>Ø Offense</th><th>Ø IDP</th><th>Anteil</th><th>Referenz</th><th>Vorschlag</th><th>Faktor</th></tr></thead><tbody>
+    ${rows.map(([o, d, l]) => `<tr><td>${l}</td><td>${nf(b.avg[o])}</td><td>${nf(b.avg[d])}</td><td>${nf(b.ratio[d] * 100, 0)} %</td><td>${nf(REF_RATIO[d] * 100, 0)} %</td><td><b>×${nf(b.suggest[d])}</b></td><td><input type="number" min="0.5" max="5" step="0.05" data-g="${d}" value="${(cur as any)[d] ?? 1}"></td></tr>`).join('')}
+    </tbody></table>
+    <p class="note">Gemessen aus ${esc(b.basis)} (${b.n} Team-Wochen), ohne bereits angewendeten Faktor. ${src ? `Aktuell gilt der Faktor für: ${esc(src)}.` : 'Aktuell gilt kein Faktor.'}</p>
+    <div class="row" style="flex-wrap:wrap"><button class="sec" id="bal-sug">Vorschlag eintragen</button><button class="sec" id="bal-one">Alle auf 1,00</button><button id="bal-save">${cloud ? 'Für die Liga speichern' : 'Für mich speichern'}</button></div>
+    <p class="err" id="bal-err"></p></div>`;
+  document.body.appendChild(box);
+  const q = (s: string) => box.querySelector(s) as HTMLElement;
+  box.querySelector('.x')!.addEventListener('click', () => box.remove());
+  box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+  const inputs = [...box.querySelectorAll<HTMLInputElement>('input[data-g]')];
+  q('#bal-sug').addEventListener('click', () => inputs.forEach(i => (i.value = String((b.suggest as any)[i.dataset.g!]))));
+  q('#bal-one').addEventListener('click', () => inputs.forEach(i => (i.value = '1')));
+  q('#bal-save').addEventListener('click', async () => {
+    const s: IdpScale = {}; for (const i of inputs) { const v = Math.min(5, Math.max(0.5, +i.value || 1)); if (Math.abs(v - 1) > 1e-9) (s as any)[i.dataset.g!] = Math.round(v * 100) / 100; }
+    const val = Object.keys(s).length ? { idpScale: s } : {};
+    if (cloud) { const e = await cloud.setSettings(val); if (e) return (q('#bal-err').textContent = e); }
+    else ls.set(cfgKey(), JSON.stringify(val));
+    location.reload();
+  });
+  void data;
+}
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => (leagueId ? run() : startScreen()));
 else leagueId ? run() : startScreen();

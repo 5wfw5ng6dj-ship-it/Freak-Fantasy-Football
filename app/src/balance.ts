@@ -36,7 +36,7 @@ const BONUS_MAX: Record<string, number> = { bonus_tkl_10p: 5, bonus_sack_2p: 4, 
 export const BONUS_OFF = ['bonus_rec_rb', 'bonus_rec_te', 'bonus_rec_wr'];
 export const TRACK_KEYS = [...ADJ_IDP, ...ADJ_OFF, ...BONUS_IDP, ...BONUS_OFF];
 export const STAT_LABEL: Record<string, string> = {
-  idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assist-Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit',
+  idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assisted Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit',
   idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery',
   rec: 'Reception (PPR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD',
   bonus_tkl_10p: 'Bonus 10+ Tackles', bonus_sack_2p: 'Bonus 2+ Sacks', idp_pass_def_3p: 'Bonus 3+ Pässe verteidigt',

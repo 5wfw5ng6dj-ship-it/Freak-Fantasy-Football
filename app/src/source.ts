@@ -9,6 +9,8 @@ export interface Source {
   json(path: string): Promise<any | null>;
   /** nflverse stats_player_week als CSV-Text (optional, für exakte FG-Distanzen). */
   nflverseCsv?(season: string | number): Promise<string | null>;
+  /** Alternative ohne CSV: fertige Zeilen [woche, team, name, distanzen], z. B. aus live_meta.json der Liga-Seite. */
+  nflverseRows?(season: string | number): Promise<[number, string, string, number[]][] | null>;
 }
 
 export class SleeperSource implements Source {

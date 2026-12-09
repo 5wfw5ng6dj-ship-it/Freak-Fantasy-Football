@@ -198,7 +198,9 @@ for w in range(1, NW + 1):
     for tm, s in ST[w].items():
         if tm.isalpha() and len(tm) <= 3 and s.get('gp'): sto[tm].append((s.get('def_forced_punts', 0), s.get('def_4_and_stop', 0)))
 dump('live_meta.json', {'league': L['league_id'], 'season': L['season'], 'rp': [x for x in L['roster_positions'] if x != 'BN'], 'rpAll': L['roster_positions'], 'SC': SC, 'SC0': SC0, 'SCD': {k: round(SC[k] - SC0.get(k, 0), 4) for k in ('st_td', 'pr_yd', 'idp_def_td', 'def_st_td') if SC[k] != SC0.get(k, 0)}, 'players': lpl, 'ol': olm, 'inj': linj,
-     'stopAvg': {k: [round(sum(a for a, b in v) / len(v), 2), round(sum(b for a, b in v) / len(v), 2)] for k, v in sto.items() if v}})
+     'stopAvg': {k: [round(sum(a for a, b in v) / len(v), 2), round(sum(b for a, b in v) / len(v), 2)] for k, v in sto.items() if v},
+     # Distanzen verschossener FGs aus nflverse (NFL-weit), damit auch die Liga-App im Browser exakt rechnet
+     'fgmiss': [[w, t, k, ds] for (w, t, k), ds in _NFV.items()] if nfv_load(raw) else []})
 
 # --- hist.json (Transaktionen der Saison je Spieler) ---
 hist = {}

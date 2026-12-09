@@ -3,7 +3,8 @@
  * 1:1-Portierung von tools/build_extra.py.
  */
 import { pyRound, PySum, pySum } from './pyround.js';
-import { customScoring, pts, type Sc, type Stats } from './scoring.js';
+import { customScoring, missRows, pts, type Sc, type Stats } from './scoring.js';
+import { loadMisses } from './build.js';
 import type { Source } from './source.js';
 
 const M: Record<string, string> = { QB: 'QB', RB: 'RBTE', FB: 'RBTE', TE: 'RBTE', WR: 'WR', K: 'K', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
@@ -183,7 +184,8 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   for (let w = 1; w <= NW; w++) for (const tm in ST[w]) { const s = ST[w][tm]; if (isAlpha(tm) && tm.length <= 3 && s.gp) (sto[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]); }
   const SCD: Sc = {}; for (const k of ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td']) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
   const stopAvg: Record<string, number[]> = {}; for (const k in sto) { const v = sto[k]; if (v.length) stopAvg[k] = [pyRound(pySum(v.map(x => x[0])) / v.length, 2), pyRound(pySum(v.map(x => x[1])) / v.length, 2)]; }
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg };
+  const nfv = await loadMisses(src, L.season);
+  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [] };
 
   // --- hist (Transaktionen je Spieler) ---
   const hist: Record<string, any[]> = {};

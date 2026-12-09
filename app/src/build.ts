@@ -3,7 +3,7 @@
  * 1:1-Portierung von tools/build.py, damit beide Ergebnisse identisch sind.
  */
 import { pyRound, PySum, pySum } from './pyround.js';
-import { BP_CUSTOM, customScoring, missExact, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
+import { BP_CUSTOM, customScoring, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
 import { applyLineups, type Lineups } from './lineup.js';
 
@@ -27,7 +27,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const SC0: Sc = L.scoring_settings;
   const SC = customScoring(SC0);
   let nfv: NflverseMisses | null = null;
-  if (src.nflverseCsv) { const t = await src.nflverseCsv(L.season).catch(() => null); if (t) nfv = nflverseMisses(t); }
+  nfv = await loadMisses(src, L.season);
   log('nflverse-Kicker:', nfv ? nfv.size : 0);
   let CURW = 0;
   const DSC: Sc = {};
@@ -209,6 +209,17 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));
   return data;
+}
+
+/** Exakte FG-Distanzen: erst nflverse-CSV, sonst fertige Zeilen (Browser). Ergebnis je Quelle zwischengespeichert. */
+const MISS_CACHE = new WeakMap<Source, Promise<NflverseMisses | null>>();
+export function loadMisses(src: Source, season: string | number): Promise<NflverseMisses | null> {
+  if (!MISS_CACHE.has(src)) MISS_CACHE.set(src, (async () => {
+    if (src.nflverseCsv) { const t = await src.nflverseCsv(season).catch(() => null); if (t) return nflverseMisses(t); }
+    if (src.nflverseRows) { const r = await src.nflverseRows(season).catch(() => null); if (r && r.length) return missesFromRows(r); }
+    return null;
+  })());
+  return MISS_CACHE.get(src)!;
 }
 
 function fmtDT(d: Date) { const z = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }

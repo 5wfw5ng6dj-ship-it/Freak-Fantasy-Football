@@ -61,6 +61,11 @@ export function nflverseMisses(csvText: string): NflverseMisses {
   return m;
 }
 
+/** Zeilen [woche, team, name, distanzen] ↔ Nachschlagetabelle (so steht es in live_meta.json → fgmiss). */
+export type MissRow = [number, string, string, number[]];
+export const missRows = (m: NflverseMisses): MissRow[] => [...m.entries()].map(([k, ds]) => { const [w, t, n] = k.split('|'); return [+w, t, n, ds]; });
+export const missesFromRows = (rows: MissRow[]): NflverseMisses => new Map(rows.map(([w, t, n, ds]) => [`${w}|${t}|${n}`, ds]));
+
 /** Ersetzt die Bereichs-Schätzung verschossener FGs durch die exakte Distanz. */
 export function missExact(nfv: NflverseMisses | null, s: Stats, w: number, team: string | undefined, name: string, sc: Sc): [number, any[]] | null {
   const n = s.fgmiss || 0;

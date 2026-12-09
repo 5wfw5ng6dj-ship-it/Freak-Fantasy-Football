@@ -60,14 +60,11 @@ const storeKey = () => `ffl-lu:${leagueId}`;
 function loadStore(): LocalStore { try { const s = JSON.parse(ls.get(storeKey()) || '{}'); return { lineups: s.lineups || {}, ol: s.ol || {} }; } catch { return { lineups: {}, ol: {} }; } }
 
 class BrowserSource extends SleeperSource {
-  async nflverseCsv(season: string | number) {
-    // GitHub liefert Release-Dateien ohne CORS-Freigabe aus; klappt es nicht, gilt für Fehlschüsse die Bereichsmitte.
-    try {
-      const r = await nativeFetch(`https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_${season}.csv.gz`);
-      if (!r.ok || !r.body || typeof DecompressionStream === 'undefined') return null;
-      return await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text();
-    } catch { return null; }
+  /** Die Liga-Seite liefert die NFL-weiten Fehlschuss-Distanzen in ihrer live_meta.json mit (gleiche Herkunft, kein CORS-Problem). */
+  async nflverseRows(season: string | number) {
+    try { const m = await nativeFetch('../live_meta.json', { cache: 'no-cache' }).then(r => r.json()); return String(m.season) === String(season) && Array.isArray(m.fgmiss) ? m.fgmiss : null; } catch { return null; }
   }
+
 }
 
 // ---------- Oberfläche ----------

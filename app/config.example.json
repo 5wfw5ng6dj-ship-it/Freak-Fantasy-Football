@@ -1,0 +1,4 @@
+{
+  "supabaseUrl": "https://<projekt>.supabase.co",
+  "supabaseAnonKey": "<anon-key>"
+}

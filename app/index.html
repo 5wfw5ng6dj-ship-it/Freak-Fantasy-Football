@@ -835,7 +835,11 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let LANG='de';const L=(de,en)=>LANG==='en'?en:de;const LOC=()=>LANG==='en'?'en-US':'de-DE';
 const f1=v=>(Math.round(v*100)/100).toLocaleString(LOC(),{minimumFractionDigits:2,maximumFractionDigits:2});
-const PAIR=[['QB','DL','QB','DL'],['RBTE','LB','RB+TE','LB'],['WR','DB','WR','DB']];
+// Duelle: [Offense-Gruppe(n), IDP-Gruppe(n) ('' = punktet direkt), Label O, Label D]. Ligen mit wenigen IDP-Plätzen spielen 2 oder 1 Duell.
+const DUELMODES={3:[['QB','DL','QB','DL'],['RBTE','LB','RB+TE','LB'],['WR','DB','WR','DB']],2:[['QB','','QB','–'],['RBTE','DL+LB','RB+TE','DL+LB'],['WR','DB','WR','DB']],1:[['QB','','QB','–'],['RBTE+WR','DL+LB+DB','RB+TE+WR','IDP']]};
+let PAIR=DUELMODES[3];const SPAIR=()=>PAIR.filter(p=>p[1]),NS=()=>SPAIR().length,inG=(g,c)=>g===c||c.split('+').includes(g);
+function setDuels(m){PAIR=DUELMODES[m]||DUELMODES[3]}
+const NW=n=>LANG==='en'?(['','one','two','three'][n]||n):(['','ein','zwei','drei'][n]||n);
 let ME='Corv29';const MEID=()=>((D&&D.teams||[]).find(t=>t.mgr===ME)||{}).id;
 let D,T={},R=[],RN=null,RF=[],ODDS=null,NEXT0=null,state={week:null,team:null};
 function futCtx(f,fn){const n0=D.next,o0=D.olp;D.next=f;D.olp=f.olp||{};try{return fn()}finally{D.next=n0;D.olp=o0}}
@@ -859,11 +863,12 @@ function prep(side,wk,proj){
   for(const p of side.p){const [bp,br]=boostOf(p,ol);if(bp){add.QB[0]+=bp;add.QB[1].push(['Pass boost '+p[0],null,bp])}if(br){const g=p[2]==='QB'?'QB':'RBTE';add[g][0]+=br;add[g][1].push(['Run boost '+p[0],null,br])}}
   for(const g of ['QB','RBTE'])if(add[g][1].length){const r=['OL '+ol.team,'OL',g,add[g][0],'OL','',1,add[g][1],'ol'];r.ol=ol;side.pe.push(r)}
 }
-function groups(side){const g={QB:0,RBTE:0,WR:0,DL:0,LB:0,DB:0,K:0};for(const p of (side.pe||side.p)){g[p[2]]=(g[p[2]]||0)+p[3]}return g}
+function groups(side){const g={QB:0,RBTE:0,WR:0,DL:0,LB:0,DB:0,K:0};for(const p of (side.pe||side.p)){g[p[2]]=(g[p[2]]||0)+p[3]}for(const [o,d] of PAIR)for(const c of [o,d])if(c&&c.includes('+'))g[c]=c.split('+').reduce((s,x)=>s+(g[x]||0),0);return g}
 function attack(me,op){
   const a=groups(me),b=groups(op);
-  const floor=Math.max(0,a.K/3-op.st/3);
-  const duels=PAIR.map(([o,d,lo,ld])=>{const O=a[o],Dv=b[d],ex=O-Dv;return{lo,ld,O,D:Dv,ex,val:Math.max(ex,floor),fg:ex<floor,op:(me.pe||me.p).filter(p=>p[2]===o),dp:(op.pe||op.p).filter(p=>p[2]===d)}});
+  const n=NS(),floor=Math.max(0,a.K/n-op.st/n);
+  // ohne IDP-Gegner (d = '') punktet die Gruppe direkt: volle Punkte inkl. OL-Boost, kein K-Boden
+  const duels=PAIR.map(([o,d,lo,ld])=>{const O=a[o],Dv=d?b[d]:0,ex=O-Dv;return{lo,ld,O,D:Dv,ex,val:d?Math.max(ex,floor):O,fg:d?ex<floor:false,direct:!d,op:(me.pe||me.p).filter(p=>inG(p[2],o)),dp:d?(op.pe||op.p).filter(p=>inG(p[2],d)):[]}});
   const total=duels.reduce((s,x)=>s+x.val,0)+me.bp;
   return{duels,floor,bp:me.bp,total,K:a.K,off:a.QB+a.RBTE+a.WR};
 }
@@ -1035,7 +1040,7 @@ function flowHTML(r,flip){
     s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 10px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 10px var(--fnum)">${f1(SR)}</text>`;
     if(FLOWLIVE&&(Ls.pend||Rs.pend))s+=`<text x="176" y="${bb+21}" text-anchor="end" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Ls.pend?'+'+f1(Ls.pend):''}</text><text x="184" y="${bb+21}" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Rs.pend?'+'+f1(Rs.pend):''}</text>`;
     const rc=atkL?CL:CRt,dy=FLOWLIVE&&(Ls.pend||Rs.pend)?8:0;
-    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.fg?L('gestoppt · K-Boden','stopped · K floor'):L('Überschuss','surplus')}</text>`;
+    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · K-Boden','stopped · K floor'):L('Überschuss','surplus')}</text>`;
     const id='f'+(BKDN++);BKD[id]={h:`<div class="bk">${breakdown(x,flip)}</div>`,t:`${flip?x.ld:x.lo} vs ${flip?x.lo:x.ld}`};
     return `<button class="flow" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
 
@@ -1376,9 +1381,9 @@ function bigplays(t,id){
   return panel(id,L('Big Plays der eigenen Team-Defense','Big plays of own team defense'),`Ø ${f1(tot/t.log.length)} ${L('pro Woche','per week')}`,rows);
 }
 function allstops(t,id){
-  const rows=t.log.map(l=>{const n=l.ro.duels.filter(x=>x.ex<=0).length;return `<div class="wrow"><span class="wl"><b>${L('Wo.','Wk')} ${l.w}</b><a href="#woche" data-week="${l.w}">${esc(nm(l.op))}</a></span><span class="dots">${PAIR.map((p,k)=>`<span class="${l.ro.duels[k].ex<=0?'on':''}">${esc(p[3])}</span>`).join('')}</span><span class="wr"><span class="st ${n===3?'ok':'no'}">${n}/3</span></span></div>`}).join('');
-  const all=t.log.filter(l=>l.ro.duels.every(x=>x.ex<=0)).length,tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>d.ex<=0).length,0),rk=1+Object.values(T).filter(x=>tot(x)>tot(t)).length;
-  return panel(id,L('Stopps pro Woche','Stops per week'),`${all}/${t.log.length} ${L('Wochen alle drei gestoppt','weeks all three stopped')} · ${tot(t)} ${L('Stopps gesamt','stops total')} (${L('Platz','rank')} ${rk}/${Object.keys(T).length}) · ${L('markiert = Duell gestoppt','marked = duel stopped')}`,rows);
+  const rows=t.log.map(l=>{const n=l.ro.duels.filter(x=>!x.direct&&x.ex<=0).length;return `<div class="wrow"><span class="wl"><b>${L('Wo.','Wk')} ${l.w}</b><a href="#woche" data-week="${l.w}">${esc(nm(l.op))}</a></span><span class="dots">${PAIR.map((p,k)=>p[1]?`<span class="${l.ro.duels[k].ex<=0?'on':''}">${esc(p[3])}</span>`:'').join('')}</span><span class="wr"><span class="st ${n===NS()?'ok':'no'}">${n}/${NS()}</span></span></div>`}).join('');
+  const all=t.log.filter(l=>l.ro.duels.every(x=>x.direct||x.ex<=0)).length,tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>!d.direct&&d.ex<=0).length,0),rk=1+Object.values(T).filter(x=>tot(x)>tot(t)).length;
+  return panel(id,L('Stopps pro Woche','Stops per week'),`${all}/${t.log.length} ${NS()>1?L(`Wochen alle ${NW(NS())} gestoppt`,`weeks all ${NW(NS())} stopped`):L('Wochen gestoppt','weeks stopped')} · ${tot(t)} ${L('Stopps gesamt','stops total')} (${L('Platz','rank')} ${rk}/${Object.keys(T).length}) · ${L('markiert = Duell gestoppt','marked = duel stopped')}`,rows);
 }
 
 function tnav(id,key){const list=Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)),i=list.findIndex(x=>x.id===id),p=list[(i-1+list.length)%list.length],n=list[(i+1)%list.length];
@@ -1399,8 +1404,8 @@ function vTeam(){
   const stop=k=>t.log.filter(l=>l.ro.duels[k].ex<=0).length;
   const allowed=k=>t.log.reduce((s,l)=>s+Math.max(0,l.ro.duels[k].ex),0)/n;
   const held=k=>t.log.reduce((s,l)=>s+l.ro.duels[k].D,0)/n;
-  const allStop=t.log.filter(l=>l.ro.duels.every(x=>x.ex<=0)).length;
-  const tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>d.ex<=0).length,0);
+  const allStop=t.log.filter(l=>l.ro.duels.every(x=>x.direct||x.ex<=0)).length;
+  const tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>!d.direct&&d.ex<=0).length,0);
   const rank=1+Object.values(T).filter(x=>tot(x)>tot(t)).length;
   return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}<h2>${esc(t.mgr)}: ${t.W}-${t.L}${t.T?'-'+t.T:''}, Seed ${t.seed}</h2>
   <p class="lead">${t.name?esc(t.name)+' · ':''}Division ${esc(t.div)} · Original ${t.oW}-${t.oL} · ${f1(t.PF)} ${L('Duell-Punkte','duel points')}, ${f1(t.PA)} ${L('kassiert','against')}.</p>
@@ -1408,10 +1413,10 @@ function vTeam(){
   <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Boden.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
   ${teamViz(t,won,stop,n)}
   ${PAIR.map((p,k)=>weekly(t,k,false,'o'+k)).join('')}${bigplays(t,'o3')}
-  ${PAIR.map((p,k)=>weekly(t,k,true,'d'+k)).join('')}${allstops(t,'d3')}
-  <div class="card scroll"><table><thead><tr><th>${L('Wo.','Wk')}</th><th>${L('Gegner','Opponent')}</th><th class="r">Score</th><th class="r hide-s">QB</th><th class="r hide-s">RB+TE</th><th class="r hide-s">WR</th><th class="r">Stops</th><th class="r">${L('Erg.','Res.')}</th></tr></thead><tbody>
+  ${PAIR.map((p,k)=>p[1]?weekly(t,k,true,'d'+k):'').join('')}${allstops(t,'d3')}
+  <div class="card scroll"><table><thead><tr><th>${L('Wo.','Wk')}</th><th>${L('Gegner','Opponent')}</th><th class="r">Score</th>${PAIR.map(p=>`<th class="r hide-s">${esc(p[2])}</th>`).join('')}<th class="r">Stops</th><th class="r">${L('Erg.','Res.')}</th></tr></thead><tbody>
   ${t.log.map(l=>`<tr><td class="num" style="font-size:18px">${l.w}</td><td><a href="#woche" data-week="${l.w}" style="color:inherit">${esc(nm(l.op))}</a> ${l.flip?'<span class="tag">Flip</span>':''}</td>
-   <td class="r">${f1(l.f)} : ${f1(l.a)}</td>${l.r.duels.map(x=>`<td class="r hide-s" style="${x.fg?'color:var(--mute)':''}">${x.fg?'FG ':''}${f1(x.val)}</td>`).join('')}<td class="r" title="${L('DL / LB / DB: gestoppt (●) oder durchgelassen (○)','DL / LB / DB: stopped (●) or allowed (○)')}">${l.ro.duels.map(x=>x.ex<=0?'●':'○').join('')}</td><td class="r" style="font-weight:700;color:${l.res==='S'?'var(--acc)':'var(--mute)'}">${LANG==='en'?{S:'W',N:'L',U:'T'}[l.res]:l.res}</td></tr>`).join('')}
+   <td class="r">${f1(l.f)} : ${f1(l.a)}</td>${l.r.duels.map(x=>`<td class="r hide-s" style="${x.fg?'color:var(--mute)':''}">${x.fg?'FG ':''}${f1(x.val)}</td>`).join('')}<td class="r" title="${SPAIR().map(p=>p[3]).join(' / ')}: ${L('gestoppt (●) oder durchgelassen (○)','stopped (●) or allowed (○)')}">${l.ro.duels.filter(x=>!x.direct).map(x=>x.ex<=0?'●':'○').join('')}</td><td class="r" style="font-weight:700;color:${l.res==='S'?'var(--acc)':'var(--mute)'}">${LANG==='en'?{S:'W',N:'L',U:'T'}[l.res]:l.res}</td></tr>`).join('')}
   </tbody></table></div>${sunCard(id)}`;
 }
 
@@ -1434,10 +1439,10 @@ function vScoring(){
   ${grp('Quarterback',qb,L('Sacks und unvollständige Pässe kosten nichts, eine geworfene Interception −2. Fumbles zählen nur, wenn der Ball verloren geht.','Sacks and incompletions cost nothing, an interception thrown −2. Fumbles only count when lost.'))}
   ${grp('Running Back · Tight End · Wide Receiver',sk,L('Jedes erlaufene oder erfangene First Down bringt 0,5. Fumbles zählen nur, wenn der Ball verloren geht.','Each rushing or receiving first down is worth 0.5. Fumbles only count when lost.'))}
   ${grp('Kicker',kk)}
-  ${grp('IDP · DL, LB, DB',idp,LM.idpScoring?L('Ligaeigenes IDP-Scoring für ausgeglichene Duelle: Die Werte sind so gewählt, dass die IDP-Gruppen etwa so viele Punkte holen wie die Offense, gegen die sie verteidigen.','League IDP scoring for balanced duels: values are set so IDP groups score about as much as the offense they defend against.'):'')}
-  ${['DL','LB','DB'].filter(g=>LM.idpScoring&&LM.idpScoring[g]&&Object.keys(LM.idpScoring[g]).length).map(g=>grp(`IDP · ${g} – ${L('abweichend','different')}`,Object.keys(LM.idpScoring[g]).map(k=>row(k,LM.idpScoring[g][k])),L(`Diese Werte gelten nur für ${g}-Spieler, alle anderen Stats wie oben.`,`These values apply to ${g} players only, all other stats as above.`))).join('')}
+  ${grp('IDP · DL, LB, DB',idp,LM.scoringOverride?L('Ligaeigenes Scoring für faire Duelle: Einzelne Werte weichen vom Sleeper-Scoring der Liga ab, damit die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in der Referenzliga.','League scoring for fair duels: some values differ from the league’s Sleeper scoring so the IDP side scores about as much relative to the offense as in the reference league.'):'')}
+  ${['DL','LB','DB'].filter(g=>LM.scoringOverride&&LM.scoringOverride[g]&&Object.keys(LM.scoringOverride[g]).length).map(g=>grp(`IDP · ${g} – ${L('abweichend','different')}`,Object.keys(LM.scoringOverride[g]).map(k=>row(k,LM.scoringOverride[g][k])),L(`Diese Werte gelten nur für ${g}-Spieler, alle anderen Stats wie oben.`,`These values apply to ${g} players only, all other stats as above.`))).join('')}
   ${grp(L('Team-Defense · Turnover &amp; ST','Team defense · Turnover &amp; ST'),tst,L('Zugelassene Punkte, Yards und Team-Sacks zählen nicht – das Stoppen läuft über die IDP-Duelle.','Points and yards allowed and team sacks do not count – stopping drives is handled by the IDP duels.'))}
-  ${grp(L('Stopps gegen den Kicker-Boden','Stops against the kicker floor'),[row('pu',-STW.pu,L('Erzwungener Punt (Team-Defense)','Forced punt (team defense)')),row('fd',-STW.fd,L('Gestoppter 4th Down (Team-Defense)','4th-down stop (team defense)'))],L('Abzug vom Kicker des Gegners über alle drei Duelle zusammen, Floor = max(0; (K − Stopps) / 3).','Deducted from the opposing kicker across all three duels combined, floor = max(0; (K − stops) / 3).'))}
+  ${grp(L('Stopps gegen den Kicker-Boden','Stops against the kicker floor'),[row('pu',-STW.pu,L('Erzwungener Punt (Team-Defense)','Forced punt (team defense)')),row('fd',-STW.fd,L('Gestoppter 4th Down (Team-Defense)','4th-down stop (team defense)'))],L(`Abzug vom Kicker des Gegners über alle Duelle zusammen, Floor = max(0; (K − Stopps) / ${NS()}).`,`Deducted from the opposing kicker across all duels combined, floor = max(0; (K − stops) / ${NS()}).`))}
   ${grp(L('Strafen (alle Positionen)','Penalties (all positions)'),pen)}
   </div></div>`}
 function vRegeln(){
@@ -1445,12 +1450,12 @@ function vRegeln(){
   return `<div class="rules"><h2>So wird gespielt</h2>
   <p class="lead">Die Idee: Ein Fantasy-Matchup soll sich anfühlen wie ein echtes Spiel. Deine Offense punktet nicht einfach für sich, sondern muss an der gegnerischen Defense vorbeikommen. Nur was sie mehr leistet als die Spieler, die ihr gegenüberstehen, landet auf dem Scoreboard.</p>
   <div class="grid">
-  <div class="card"><h3>Die drei Duelle</h3>
-   <p>Jedes Team greift in drei Duellen an: Der Quarterback spielt gegen die gegnerische Defensive Line, Running Backs und Tight Ends spielen gegen die Linebacker, und die Wide Receiver spielen gegen die Defensive Backs.</p>
+  <div class="card"><h3>${NS()===1?'Das Duell':`Die ${NW(NS())} Duelle`}</h3>
+   <p>${NS()===3?'Jedes Team greift in drei Duellen an: Der Quarterback spielt gegen die gegnerische Defensive Line, Running Backs und Tight Ends spielen gegen die Linebacker, und die Wide Receiver spielen gegen die Defensive Backs.':NS()===2?'Diese Liga hat weniger IDP-Plätze, deshalb greift jedes Team in zwei Duellen an: Running Backs und Tight Ends spielen gegen Defensive Line und Linebacker zusammen, die Wide Receiver gegen die Defensive Backs. Der Quarterback punktet direkt, mit vollen Punkten und OL-Boost.':'Diese Liga hat wenige IDP-Plätze, deshalb greift jedes Team in einem Duell an: Running Backs, Tight Ends und Wide Receiver zusammen gegen alle IDP-Spieler des Gegners. Der Quarterback punktet direkt, mit vollen Punkten und OL-Boost.'}</p>
    <p>In jedem Duell werden die Punkte deiner Offense-Spieler mit den Punkten der gegnerischen IDP-Spieler verglichen. Hat deine Offense mehr, zählt nur der Vorsprung. Hat die Defense mindestens genauso viele Punkte, ist der Drive gestoppt. Ihr Vorsprung verfällt; eigene Punkte bekommt sie dafür nicht.</p></div>
   <div class="card"><h3>Gestoppte Drives und der Kicker</h3>
-   <p>Wird ein Drive gestoppt, darf dein Kicker ein Field Goal versuchen: Pro Duell bekommst du ein Drittel seiner Punkte. Das ist zugleich der Mindestwert jedes Duells. Ein knapp gewonnenes Duell bringt also nie weniger als ein verlorenes.</p>
-   <p>Eine starke gegnerische Defense kann dieses Field Goal verhindern und einen Punt erzwingen. Jeder erzwungene Punt ihrer Team-Defense nimmt deinem Kicker über alle drei Duelle zusammen einen halben Punkt weg, jeder gestoppte vierte Versuch einen ganzen Punkt. Unter null fällt der Wert nie.</p></div>
+   <p>Wird ein Drive gestoppt, darf dein Kicker ein Field Goal versuchen: ${NS()===1?'Im Duell bekommst du seine vollen Punkte.':`Pro Duell bekommst du ${NS()===3?'ein Drittel':'die Hälfte'} seiner Punkte.`} Das ist zugleich der Mindestwert jedes Duells. Ein knapp gewonnenes Duell bringt also nie weniger als ein verlorenes.</p>
+   <p>Eine starke gegnerische Defense kann dieses Field Goal verhindern und einen Punt erzwingen. Jeder erzwungene Punt ihrer Team-Defense nimmt deinem Kicker ${NS()===1?'':`über alle ${NW(NS())} Duelle zusammen `}einen halben Punkt weg, jeder gestoppte vierte Versuch einen ganzen Punkt. Unter null fällt der Wert nie.</p></div>
   <div class="card"><h3>Turnover &amp; ST der Team-Defense</h3>
    <p>Deine eigene Team-Defense punktet direkt, wenn sie Spielzüge macht, die im echten Spiel Punkte oder Ballbesitz bringen: Interceptions, eroberte und erzwungene Fumbles, Safeties, geblockte Kicks sowie Touchdowns von Defense und Special Teams. Diese Punkte kommen ohne Duell auf deinen Score.</p>
    <p>Zugelassene Punkte, Yards und Sacks der Team-Defense zählen hier nicht, weil das Stoppen von Drives schon über die IDP-Duelle abgebildet ist.</p></div>
@@ -1479,12 +1484,12 @@ function vRulesEN(){
   return `<div class="rules"><h2>How it works</h2>
   <p class="lead">The idea: a fantasy matchup should feel like a real game. Your offense does not just score on its own, it has to get past the opposing defense. Only what it produces beyond the players lined up against it goes on the scoreboard.</p>
   <div class="grid">
-  <div class="card"><h3>The three duels</h3>
-   <p>Every team attacks in three duels: the quarterback plays against the opposing defensive line, running backs and tight ends play against the linebackers, and the wide receivers play against the defensive backs.</p>
+  <div class="card"><h3>${NS()===1?'The duel':`The ${NW(NS())} duels`}</h3>
+   <p>${NS()===3?'Every team attacks in three duels: the quarterback plays against the opposing defensive line, running backs and tight ends play against the linebackers, and the wide receivers play against the defensive backs.':NS()===2?'This league has fewer IDP slots, so every team attacks in two duels: running backs and tight ends play against defensive line and linebackers combined, the wide receivers against the defensive backs. The quarterback scores directly, with full points and OL boost.':'This league has few IDP slots, so every team attacks in one duel: running backs, tight ends and wide receivers together against all opposing IDP players. The quarterback scores directly, with full points and OL boost.'}</p>
    <p>In each duel, the points of your offense players are compared with the points of the opposing IDP players. If your offense has more, only the margin counts. If the defense has at least as many points, the drive is stopped. Its margin is dropped; it earns no points of its own for it.</p></div>
   <div class="card"><h3>Stopped drives and the kicker</h3>
-   <p>When a drive is stopped, your kicker may attempt a field goal: per duel you get a third of his points. This is also the minimum value of every duel, so a narrowly won duel never earns less than a lost one.</p>
-   <p>A strong opposing defense can prevent that field goal and force a punt. Every punt forced by its team defense takes half a point from your kicker across all three duels combined, every stop on fourth down one full point. The value never drops below zero.</p></div>
+   <p>When a drive is stopped, your kicker may attempt a field goal: ${NS()===1?'in the duel you get his full points.':`per duel you get ${NS()===3?'a third':'half'} of his points.`} This is also the minimum value of every duel, so a narrowly won duel never earns less than a lost one.</p>
+   <p>A strong opposing defense can prevent that field goal and force a punt. Every punt forced by its team defense takes half a point from your kicker${NS()===1?'':` across all ${NW(NS())} duels combined`}, every stop on fourth down one full point. The value never drops below zero.</p></div>
   <div class="card"><h3>Team defense big plays</h3>
    <p>Your own team defense scores directly when it makes plays that bring points or possession in a real game: interceptions, recovered and forced fumbles, safeties, blocked kicks, and defensive and special teams touchdowns. These points go on your score without a duel.</p>
    <p>Points allowed, yards and sacks of the team defense do not count here, because stopping drives is already covered by the IDP duels.</p></div>
@@ -1526,11 +1531,12 @@ function vOl(){
 /* ---------- Look-Grafiken Team ---------- */
 function teamViz(t,won,stop,n){
   const lab=[['QB vs DL','RB+TE vs LB','WR vs DB'],['DL','LB','DB']];
-  const bpT=t.log.reduce((s,l)=>s+l.r.bp,0),allS=t.log.filter(l=>l.ro.duels.every(x=>x.ex<=0)).length;
+  const bpT=t.log.reduce((s,l)=>s+l.r.bp,0),allS=t.log.filter(l=>l.ro.duels.every(x=>x.direct||x.ex<=0)).length;
   const xb=(id,l,v,cl)=>`<button class="vxb ${cl||''}" data-tp="${id}"><span>${l}</span><b>${v} ▸</b></button>`;
-  const xo=c=>xb('o3',L('Big Plays der DEF','DEF big plays'),f1(bpT),c),xd=c=>xb('d3',L('Wochen alle 3 gestoppt','Weeks all 3 stopped'),allS+'/'+n,c);
+  const xo=c=>xb('o3',L('Big Plays der DEF','DEF big plays'),f1(bpT),c),xd=c=>xb('d3',NS()>1?L(`Wochen alle ${NS()} gestoppt`,`Weeks all ${NS()} stopped`):L('Wochen gestoppt','Weeks stopped'),allS+'/'+n,c);
   const ring=(v,l,c,tp)=>{const C=2*Math.PI*30;return `<div class="card" data-tp="${tp}" role="button" tabindex="0" style="padding:10px;text-align:center"><svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="30" style="fill:none;stroke:#e1e3e8;stroke-width:8"/><circle cx="37" cy="37" r="30" transform="rotate(-90 37 37)" style="fill:none;stroke:${c};stroke-width:8;stroke-linecap:round;stroke-dasharray:${C*v/n} ${C}"/><text x="37" y="43" text-anchor="middle" style="font:900 17px var(--fnum);fill:var(--ink)">${v}/${n}</text></svg><div class="orig" style="font-weight:700">${l}</div></div>`};
-  const silver=`<div class="viz v-silver" style="grid-template-columns:repeat(3,1fr);gap:8px"><div class="orig" style="grid-column:1/-1;color:#d4001a;font-weight:800;letter-spacing:.08em">${L('OFFENSE · DUELLE GEWONNEN','OFFENSE · DUELS WON')}</div>${[0,1,2].map(k=>ring(won(k),lab[0][k],'#ff1a2e','o'+k)).join('')}<div class="vtp-row">${xo()}</div><div class="orig" style="grid-column:1/-1;color:#0aa89c;font-weight:800;letter-spacing:.08em;margin-top:4px">${L('DEFENSE · DUELLE GESTOPPT','DEFENSE · DUELS STOPPED')}</div>${[0,1,2].map(k=>ring(stop(k),lab[1][k],'#29e6d0','d'+k)).join('')}<div class="vtp-row">${xd()}</div></div>`;
+  const silver=`<div class="viz v-silver" style="grid-template-columns:repeat(${Math.max(1,NS())},1fr);gap:8px"><div class="orig" style="grid-column:1/-1;color:#d4001a;font-weight:800;letter-spacing:.08em">${L('OFFENSE · DUELLE GEWONNEN','OFFENSE · DUELS WON')}</div>${PAIR.map((p,k)=>p[1]?ring(won(k),`${p[2]} vs ${p[3]}`,'#ff1a2e','o'+k):'').join('')}<div class="vtp-row">${xo()}</div><div class="orig" style="grid-column:1/-1;color:#0aa89c;font-weight:800;letter-spacing:.08em;margin-top:4px">${L('DEFENSE · DUELLE GESTOPPT','DEFENSE · DUELS STOPPED')}</div>${PAIR.map((p,k)=>p[1]?ring(stop(k),p[3],'#29e6d0','d'+k):'').join('')}<div class="vtp-row">${xd()}</div></div>`;
+  if(PAIR!==DUELMODES[3])return silver;
   const ax=[[lab[0][0],won(0)],[lab[0][1],won(1)],[lab[0][2],won(2)],[lab[1][2]+'-Stop',stop(2)],[lab[1][1]+'-Stop',stop(1)],[lab[1][0]+'-Stop',stop(0)]];
   const cx=180,cy=150,Rr=105,pt=(i,f)=>{const a=-Math.PI/2+i*Math.PI/3;return [cx+Math.cos(a)*Rr*f,cy+Math.sin(a)*Rr*f]};
   let h='';for(const f of [.25,.5,.75,1])h+=`<polygon points="${ax.map((_,i)=>pt(i,f).join(',')).join(' ')}" style="fill:none;stroke:#2a7a45;stroke-width:${f==1?2:1.2}"/>`;
@@ -1847,7 +1853,7 @@ function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=
   const offpos=pid=>{const p=pi(pid);for(const f of [p[1]].concat(p[3]))if(OFF.has(M[f]))return M[f]};
   const group=(slot,pid)=>(slot==='FLEX'||slot==='REC_FLEX'||slot==='SUPER_FLEX'||slot==='WRRB_FLEX')?offpos(pid):slot==='IDP_FLEX'?M[pi(pid)[1]]:({RB:'RBTE',TE:'RBTE'}[slot]||M[slot]||slot);
   // ligaeigenes IDP-Scoring je Position (ligaweite Werte stecken schon in LM.SC)
-  const IPS=(LM.idpScoring)||{},SCG={},DG={};for(const g of ['DL','LB','DB'])if(IPS[g]&&Object.keys(IPS[g]).length){SCG[g]=Object.assign({},SC,IPS[g]);DG[g]={};for(const k in IPS[g])DG[g][k]=IPS[g][k]-(SC[k]||0)}
+  const IPS=(LM.scoringOverride)||{},SCG={},DG={};for(const g of ['DL','LB','DB'])if(IPS[g]&&Object.keys(IPS[g]).length){SCG[g]=Object.assign({},SC,IPS[g]);DG[g]={};for(const k in IPS[g])DG[g][k]=IPS[g][k]-(SC[k]||0)}
   const pp=x.players_points||{},started=t=>DONE.has(t)||LIVE.has(t),pl=[];let dfn=null,qbt='';
   (x.starters||[]).forEach((pid,i)=>{const slot=LM.rp[i];if(!slot||pid==='0')return;if(slot==='DEF'){dfn=pid;return}
     const p=pi(pid),n=p[0],pos=p[1],tm=p[2],on=started(tm),s=on?(STA[pid]||{}):(zero?{}:(PRJ[pid]||{}));if(slot==='QB'&&!qbt)qbt=tm;
@@ -1898,7 +1904,7 @@ function calcWaiver(tw,PRJ,LOCK,FUT){PRJ=normPrj(PRJ);LOCK=LOCK||new Set();FUT=F
   const PG={QB:'QB',RB:'RB',FB:'RB',TE:'TE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB',DEF:'DEF'};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v};
   const OA=oppAll(),rostered=new Set();const ridOf={};for(const r of (LROS||[]))for(const pid of (r.players||[])){rostered.add(pid);ridOf[pid]=r.roster_id}
-  const info=pid=>{const p=P[pid];if(!p)return null;const g=PG[p[1]];if(!g||g==='DEF')return null;const s=PRJ[pid]||{},sc=g==='QB'?QBS:['RB','TE','WR'].includes(g)?SKILL:Object.assign({},SC,((LM.idpScoring||{})[g])||{});
+  const info=pid=>{const p=P[pid];if(!p)return null;const g=PG[p[1]];if(!g||g==='DEF')return null;const s=PRJ[pid]||{},sc=g==='QB'?QBS:['RB','TE','WR'].includes(g)?SKILL:Object.assign({},SC,((LM.scoringOverride||{})[g])||{});
     const out=/^(Out|IR|PUP|Sus|Doubtful)/i.test(p[4]||''),bye=BYE[p[2]]===tw,o0=OA.get(p[0]),o=o0&&o0.g===g&&(!o0.t||o0.t===p[2])?o0:null;
     let ppg=o?o.ppg:0;if(!o&&ridOf[pid]){for(const r of (ROS[ridOf[pid]]||[]))if(r[0]===p[0]&&r[7])ppg=r[6]/r[7]}
     const rp=pts(s,sc),gp=o?o.gp:0,ppgS=o?ppg*gp/(gp+2):ppg,lc=D.weeks.length;
@@ -2213,7 +2219,7 @@ function sFall(){const o=so(),n=D.weeks.length;o.fw=Math.min(Math.max(1,+o.fw||n
   const g=ws[o.fg];
   return `<div class="bar">${sel('fw',D.weeks.map((_,i)=>[i+1,L('Woche ','Week ')+(i+1)]),L('Woche','Week'))}${sel('fg',ws.map((x,i)=>[i,`${nm(x.A.t)} – ${nm(x.B.t)}`]),'Matchup')}</div>
   ${fallSide(g.ra,g.A,`${nm(g.A.t)}: ${f1(g.ra.total)}${g.w===0?' ✓':''}`)}${fallSide(g.rb,g.B,`${nm(g.B.t)}: ${f1(g.rb.total)}${g.w===1?' ✓':''}`)}
-  <p class="orig hint">${L('Offense = Punkte der Offense-Spieler ohne OL-Boost und Penalties. Gegner-D = Punkte der gegnerischen Defense in den drei Duellen. Kicker-Boden = was der Kicker-Boden in verlorenen Duellen auffängt.','Offense = offensive player points without OL boost and penalties. Opp. D = points of the opposing defense in the three duels. K floor = what the kicker floor saves in lost duels.')}</p>`}
+  <p class="orig hint">${L('Offense = Punkte der Offense-Spieler ohne OL-Boost und Penalties. Gegner-D = Punkte der gegnerischen Defense in den Duellen. Kicker-Boden = was der Kicker-Boden in verlorenen Duellen auffängt.','Offense = offensive player points without OL boost and penalties. Opp. D = points of the opposing defense in the duels. K floor = what the kicker floor saves in lost duels.')}</p>`}
 function sRegret(){const rg=regret(),arr=Object.values(T).map(t=>({t,r:rg[t.id]})).sort((a,b)=>b.r.eff-a.r.eff),me=myId(),mn=Math.min(...arr.map(a=>a.r.eff));
   const W=360,rh=19,lx=96,x0=Math.floor(mn*20)/20,sc=(W-lx-70)/(1-x0||1);let s='';
   arr.forEach((a,i)=>{const y=i*rh+2;s+=`<text x="${lx-6}" y="${y+12}" text-anchor="end" style="fill:var(--ink);font:600 9.5px var(--fbody)">${esc(a.t.mgr.slice(0,12))}</text><rect x="${lx}" y="${y}" width="${Math.max(2,(a.r.eff-x0)*sc)}" height="${rh-5}" data-tip="${esc(`${a.t.mgr}: ${f1(a.r.act)} ${L('von möglichen','of possible')} ${f1(a.r.opt)} ${L('Punkten','points')}`)}" style="cursor:pointer;fill:var(--c2)"/><text x="${W-2}" y="${y+12}" text-anchor="end" style="fill:var(--ink);font:800 9.5px var(--fnum)">${f1(a.r.eff*100)}% · −${Math.round(a.r.lost)}</text>`});
@@ -2287,7 +2293,7 @@ function sAwards(){const o=so(),NW=D.weeks.length;let w=+o.awk||NW;if(w<1||w>NW)
   if(cw)out.push(card('🎯','Closest Win',tn(cw.me.t),'+'+f1(cw.r.total-cw.ro.total),`${f1(cw.r.total)} : ${f1(cw.ro.total)} ${vs(cw)}`));
   const hl=mx(sides.filter(x=>x.lost),x=>x.r.total);if(hl)out.push(card('💔','Highest Points in Loss',tn(hl.me.t),f1(hl.r.total),`${f1(hl.r.total)} : ${f1(hl.ro.total)} ${vs(hl)}`));
   const du=[];for(const x of sides)x.r.duels.forEach(d=>du.push({x,d}));
-  const bs=mx(du.filter(y=>y.d.fg),y=>y.d.O),bd=mx(du.filter(y=>!y.d.fg),y=>y.d.D);
+  const bs=mx(du.filter(y=>y.d.fg),y=>y.d.O),bd=mx(du.filter(y=>!y.d.fg&&!y.d.direct),y=>y.d.D);
   if(bs)out.push(card('🛑','Best Drive stopped',`${tn(bs.x.op.t)} · ${esc(bs.d.ld)}`,f1(bs.d.O),L(`stoppt ${esc(bs.d.lo)} von ${esc(nm(bs.x.me.t))} (${f1(bs.d.O)} : ${f1(bs.d.D)})`,`stopped ${esc(bs.d.lo)} of ${esc(nm(bs.x.me.t))} (${f1(bs.d.O)} : ${f1(bs.d.D)})`)));
   if(bd)out.push(card('💥','Best Defense scored on',`${tn(bd.x.me.t)} · ${esc(bd.d.lo)}`,f1(bd.d.D),L(`punktet gegen ${esc(bd.d.ld)} von ${esc(nm(bd.x.op.t))} (${f1(bd.d.O)} : ${f1(bd.d.D)})`,`scored on ${esc(bd.d.ld)} of ${esc(nm(bd.x.op.t))} (${f1(bd.d.O)} : ${f1(bd.d.D)})`)));
   const ok=mx(sides,x=>x.ro.duels.filter(d=>d.fg).reduce((s,d)=>s+(d.D-d.O),0));if(ok){const v=ok.ro.duels.filter(d=>d.fg).reduce((s,d)=>s+(d.D-d.O),0);if(v>0)out.push(card('🪓','Biggest Overkill',tn(ok.me.t),f1(v),L(`Defense-Punkte über dem Stopp hinaus, verpufft ${vs(ok)}`,`defense points beyond the stop, wasted ${vs(ok)}`)))}
@@ -2634,7 +2640,7 @@ document.addEventListener('click',e=>{
   const tip=e.target.closest('[data-tip]');if(tip){const t=$('#stip');if(t)t.innerHTML=tip.dataset.tiph||fmtTip(tip.dataset.tip);
     if(tip.tagName==='circle'&&tip.dataset.lab!=='1'){const svg=tip.ownerSVGElement,vis=tip.classList.contains('hit')?tip.previousElementSibling:tip;if(tip._lab){tip._lab.remove();tip._lab=null}else{const cx=+tip.getAttribute('cx'),cy=+tip.getAttribute('cy'),vb=svg.viewBox.baseVal,right=cx>vb.width-75;const tx=document.createElementNS('http://www.w3.org/2000/svg','text');tx.setAttribute('x',right?cx-6:cx+6);tx.setAttribute('y',cy+3);tx.setAttribute('text-anchor',right?'end':'start');tx.setAttribute('class','tlab zl');tx.dataset.vx=tip.dataset.vx;tx.dataset.vy=tip.dataset.vy;tx.textContent=tip.dataset.sl;(svg.querySelector('g.zp')||svg).appendChild(tx);tip._lab=tx;vis.style.stroke='var(--ink)';vis.style.strokeWidth='1.6'}if(!tip._lab){vis.style.stroke='';vis.style.strokeWidth=''}}
     return}
-  const wf=e.target.closest('[data-wf]');if(wf){const [a,b]=wf.dataset.wf.split('-').map(Number),list=curList(),g=(list||[]).find(x=>x.A.t===a&&x.B.t===b);if(g)openPop(`${fallSide(g.ra,g.A,`${nm(g.A.t)}: ${f1(g.ra.total)}${g.w===0?' ✓':''}`)}${fallSide(g.rb,g.B,`${nm(g.B.t)}: ${f1(g.rb.total)}${g.w===1?' ✓':''}`)}<p class="orig" style="margin-top:6px">${L('Offense ohne OL-Boost und Penalties · Gegner-D = gegnerische Defense in den drei Duellen · Kicker-Boden = was er in verlorenen Duellen auffängt.','Offense without OL boost and penalties · opp. D = opposing defense in the three duels · K floor = what it saves in lost duels.')}</p>`,L('So kam das Ergebnis zustande','How the score happened'),'ann');return}
+  const wf=e.target.closest('[data-wf]');if(wf){const [a,b]=wf.dataset.wf.split('-').map(Number),list=curList(),g=(list||[]).find(x=>x.A.t===a&&x.B.t===b);if(g)openPop(`${fallSide(g.ra,g.A,`${nm(g.A.t)}: ${f1(g.ra.total)}${g.w===0?' ✓':''}`)}${fallSide(g.rb,g.B,`${nm(g.B.t)}: ${f1(g.rb.total)}${g.w===1?' ✓':''}`)}<p class="orig" style="margin-top:6px">${L('Offense ohne OL-Boost und Penalties · Gegner-D = gegnerische Defense in den Duellen · Kicker-Boden = was er in verlorenen Duellen auffängt.','Offense without OL boost and penalties · opp. D = opposing defense in the duels · K floor = what it saves in lost duels.')}</p>`,L('So kam das Ergebnis zustande','How the score happened'),'ann');return}
   const ws=e.target.closest('[data-wstep]');if(ws){wheelStep(ws.closest('.wheel'),+ws.dataset.wstep);return}
   const fp=e.target.closest('[data-fp]');if(fp){const p=FPD[fp.dataset.fp];{const pp=$('#pop');if(p&&!pp.hidden)POPSTACK.push({t:pp.querySelector('.pop-t').innerHTML,b:pp.querySelector('.pop-body').innerHTML,c:pp.className,src:POPSRC});else POPSTACK.length=0}const fbk=POPSTACK.length?`<button class="popback" data-popback>◀ ${L('Zurück','Back')}</button>`:'';if(p&&p.ap){openPop(fbk+p.ap,esc(p[0]),'sheet');return}if(p){openPop(`${fbk}<p style="margin:0 0 6px"><b>${esc(p[0])}</b> · ${esc(p[1])} · ${f1(p[3])} ${L('Pkt.','pts')}</p>${statList(p)}<p style="margin:10px 0 0"><button class="pri" data-player="${esc(p[0])}">↗ ${L('Spielerprofil öffnen','Open player profile')}</button></p>`,esc(p[0]),'sheet',fp.closest('.card.mu')?.dataset.mk)}return}
   const hs=e.target.closest('[data-hist]');if(hs){openPop(histHTML(hs.dataset.hist),`${esc(hs.dataset.hist)} · ${L('Historie','History')}`,'sheet');return}
@@ -2694,7 +2700,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   if(s==='available'){el.style.display='inline';$('#instb').onclick=()=>desk.install.request().catch(()=>{})}}catch(e){}}
 (async()=>{
   try{
-    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stopW(D);setSlots(D.rp);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stopW(D);setSlots(D.rp);setDuels(D.duels);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
     compute();window.__ready=true;try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
   }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p><p class="orig" style="font-family:monospace;font-size:12px;white-space:pre-wrap">${esc(String(e&&e.message||e))}\n${esc(String(e&&e.stack||'').split('\n').slice(0,3).join('\n'))}</p><p><button onclick="try{localStorage.clear()}catch(_){}location.reload()">${L('Ansicht zurücksetzen und neu laden','Reset view and reload')}</button></p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}

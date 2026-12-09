@@ -10,7 +10,7 @@ import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
-import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
+import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, BONUS_IDP, BONUS_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
 import { customScoring, type ScoringOverride, type Sc } from '../src/scoring.js';
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
 import { idpStarters } from '../src/duels.js';
@@ -367,7 +367,8 @@ function setupDialog(c: Ctx) {
 function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
   const b = c.b, G3 = ['DL', 'LB', 'DB'] as const, dis = canEdit ? '' : ' disabled';
   const lv = customScoring(c.sc0), leagueVal = (k: string) => lv[k] ?? 0;
-  const keys = [...ADJ_IDP, ...ADJ_OFF].filter(k => leagueVal(k) || cur?.all?.[k] != null || G3.some(g => cur?.[g]?.[k] != null));
+  const IDPK = new Set([...ADJ_IDP, ...BONUS_IDP]);
+  const keys = [...ADJ_IDP, ...BONUS_IDP, ...ADJ_OFF, ...BONUS_OFF].filter(k => leagueVal(k) || BONUS_IDP.includes(k) || BONUS_OFF.includes(k) || cur?.all?.[k] != null || G3.some(g => cur?.[g]?.[k] != null));
   const editable = new Set(keys);
   // Werte außerhalb der Tabelle (z. B. aus dem Default Freak Scoring) bleiben beim Speichern erhalten
   let extra: Sc = Object.fromEntries(Object.entries(cur?.all || {}).filter(([k]) => !editable.has(k)));
@@ -378,8 +379,8 @@ function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
     <div id="sp-share"></div>
     <h3>Werte je Stat</h3>
     <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Liga</th><th>Alle</th>${G3.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
-    <tr><td colspan="6" class="sub">IDP</td></tr>${keys.filter(k => k.startsWith('idp_')).map(row).join('')}
-    <tr><td colspan="6" class="sub">Offense</td></tr>${keys.filter(k => !k.startsWith('idp_')).map(row).join('')}
+    <tr><td colspan="6" class="sub">IDP</td></tr>${keys.filter(k => IDPK.has(k)).map(row).join('')}
+    <tr><td colspan="6" class="sub">Offense</td></tr>${keys.filter(k => !IDPK.has(k)).map(row).join('')}
     </tbody></table></div>
     <p class="note" id="sp-extra"></p>
     <p class="note">„Liga“ = euer Sleeper-Scoring. Nur Schritte von 0,5. Leere Felder bei DL, LB oder DB bedeuten: gleicher Wert wie bei „Alle“. ${canEdit ? (c.league ? 'Änderungen gelten für die ganze Liga, auch rückwirkend für die Auswertung.' : 'Änderungen gelten in diesem Browser.') : 'Nur der Kommissar kann das Scoring ändern.'}</p>

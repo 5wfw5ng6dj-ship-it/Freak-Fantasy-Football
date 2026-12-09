@@ -28,10 +28,19 @@ const IDPG: G[] = ['DL', 'LB', 'DB'], OFFG: OG[] = ['QB', 'RBTE', 'WR'];
 export const ADJ_IDP = ['idp_tkl_solo', 'idp_tkl_ast', 'idp_tkl_loss', 'idp_sack', 'idp_qb_hit', 'idp_pass_def', 'idp_int', 'idp_ff', 'idp_fum_rec'];
 /** Offense-Stats, die der Vorschlag ändern darf (PPR und Touchdowns; Yards und First Downs bleiben). */
 export const ADJ_OFF = ['rec', 'rec_td', 'rush_td', 'pass_td'];
+/** Sleeper-Boni für IDP: gelten ligaweit, treffen aber vor allem eine Position (10+ Tackles → LB, 2+ Sacks → DL, 3+ PD → DB). */
+export const BONUS_IDP = ['bonus_tkl_10p', 'bonus_sack_2p', 'idp_pass_def_3p'];
+/** Obergrenze, falls die Liga den Bonus bisher gar nicht nutzt. */
+const BONUS_MAX: Record<string, number> = { bonus_tkl_10p: 5, bonus_sack_2p: 4, idp_pass_def_3p: 5 };
+/** Positionsabhängiges PPR von Sleeper (z. B. TE-Premium): Zusatzpunkte je Catch für eine Position. */
+export const BONUS_OFF = ['bonus_rec_rb', 'bonus_rec_te', 'bonus_rec_wr'];
+export const TRACK_KEYS = [...ADJ_IDP, ...ADJ_OFF, ...BONUS_IDP, ...BONUS_OFF];
 export const STAT_LABEL: Record<string, string> = {
   idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assist-Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit',
   idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery',
   rec: 'Reception (PPR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD',
+  bonus_tkl_10p: 'Bonus 10+ Tackles', bonus_sack_2p: 'Bonus 2+ Sacks', idp_pass_def_3p: 'Bonus 3+ Pässe verteidigt',
+  bonus_rec_rb: 'PPR-Bonus RB', bonus_rec_te: 'PPR-Bonus TE', bonus_rec_wr: 'PPR-Bonus WR',
 };
 const LAB: Record<string, string> = { QB: 'QB', RBTE: 'RB+TE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' };
 
@@ -135,6 +144,18 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     // Offense: PPR darf auf 0, Touchdowns höchstens ±25 % (gelockert wird nur bei IDP)
     const td = 0.25;
     params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b * (1 - td))), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : Math.max(b + 0.5, snap(b * (1 + td))), b });
+  }
+  // Boni: dürfen auf 0 fallen oder steigen (bis cap-fach bzw. eine feste Obergrenze, wenn die Liga sie nicht nutzt)
+  for (const k of BONUS_IDP) {
+    const b = W0.DL[k] ?? 0;
+    if (!IDPG.some(g => C[g][k])) continue;
+    base[k] = b;
+    params.push({ key: k, scope: 'all', groups: IDPG, lo: 0, hi: Math.max(snap(b * cap), BONUS_MAX[k]), b });
+  }
+  for (const k of BONUS_OFF) {
+    const b = W0.RBTE[k] ?? 0, gs = OFFG.filter(g => C[g][k]); if (!gs.length) continue;
+    base[k] = b;
+    params.push({ key: k, scope: 'all', groups: gs, lo: 0, hi: b + 1, b });
   }
   // Wert eines Stats je Gruppe: Positionswert vor ligaweitem Wert vor Liga-Wert
   const pts = (vals: Map<Param, number>) => {

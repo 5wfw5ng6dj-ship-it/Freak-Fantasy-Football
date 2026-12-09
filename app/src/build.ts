@@ -4,7 +4,7 @@
  */
 import { pyRound, PySum, pySum } from './pyround.js';
 import { duelCount } from './duels.js';
-import { ADJ_IDP, ADJ_OFF } from './balance.js';
+import { REF_LEAGUE, TRACK_KEYS } from './balance.js';
 import { BP_CUSTOM, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
 import { applyLineups, type Lineups } from './lineup.js';
@@ -30,7 +30,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const SC0: Sc = L.scoring_settings;
   const { SC, SCO, SCG, DG, extraKeys } = scoringWith(SC0, opt.scoringOverride);
   const DC = duelCount(L.roster_positions);  // Duellzahl streng aus den IDP-Plätzen
-  const TRACK = opt.scoringOverride ? [...new Set([...ADJ_IDP, ...ADJ_OFF, ...Object.values(opt.scoringOverride).flatMap(o => Object.keys(o || {}))])] : null;
+  // Stats mit Gewicht 0 mitführen, damit der Scoring-Vorschlag sie messen kann (nicht in der Referenzliga: identisch zu build.py)
+  const TRACK = opt.scoringOverride || L.league_id !== REF_LEAGUE ? [...new Set([...TRACK_KEYS, ...Object.values(opt.scoringOverride || {}).flatMap(o => Object.keys(o || {}))])] : null;
   let nfv: NflverseMisses | null = null;
   nfv = await loadMisses(src, L.season);
   log('nflverse-Kicker:', nfv ? nfv.size : 0);

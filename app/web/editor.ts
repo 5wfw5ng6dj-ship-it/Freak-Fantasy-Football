@@ -430,8 +430,11 @@ export async function openEditor(o: {
       const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('g[data-slot],g[data-ol],[data-bench]') || null;
       if (t !== over) { over?.classList.remove('over'); over = t; over?.classList.add('over'); }
     };
+    const off = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); };
+    // Browser übernimmt die Geste (Scrollen): nichts auswählen, nichts verschieben
+    const cancel = () => { off(); ghost?.remove(); over?.classList.remove('over'); root.classList.remove('dragging'); zones().forEach(z => z.classList.remove('ok')); root.querySelector('[data-bench]')?.classList.remove('ok'); };
     const up = () => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      off();
       root.classList.remove('dragging');
       if (!ghost) { // kein Ziehen: antippen = auswählen bzw. Ausgewählten hier einsetzen
         if (sel && tapTarget(el)) return;
@@ -445,7 +448,7 @@ export async function openEditor(o: {
       else if (s.olFrom != null && ol.kind === 'players') { const r = OL_SLOTS[s.olFrom]; ol = { kind: 'players', players: ol.players.filter(x => x.role !== r) }; }
       sel = null; root.classList.remove('dragging'); render();
     };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
   }
 
   render();
@@ -466,7 +469,7 @@ function injectCss() {
   st.textContent = `
 #ffe{position:fixed;inset:0;z-index:99998;background:rgba(10,10,12,.45);overflow:auto;font:15px/1.45 Inter,system-ui,sans-serif;color:#0a0a0c;-webkit-user-select:none;user-select:none}
 #ffe.tab{top:var(--ffe-top,0px);z-index:59;background:#e9ebef}#ffe.tab .ffe-in{margin-top:8px;box-shadow:none}
-@media(max-width:700px){#ffe.tab .ffe-in{margin:0;border-radius:0;padding:12px 6px 10px}#ffe .ffe-in{margin-left:4px;margin-right:4px;padding-left:8px;padding-right:8px}}
+@media(max-width:700px){#ffe.tab .fwrap{position:static}#ffe.tab .ffe-in{margin:0;border-radius:0;padding:12px 6px 10px}#ffe .ffe-in{margin-left:4px;margin-right:4px;padding-left:8px;padding-right:8px}}
 #ffe .ffe-in{max-width:1080px;margin:14px auto;background:#f7f8fa;border-radius:18px;padding:16px 16px 12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #ffe .hd{display:flex;justify-content:space-between;align-items:center}#ffe h2{margin:0;font:900 italic 24px/1.1 Anton,Inter,sans-serif}
 #ffe h3{margin:0 0 8px;font:800 italic 15px Inter,sans-serif}
@@ -476,7 +479,8 @@ function injectCss() {
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 @media(min-width:860px){#ffe .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:#f7f8fa;padding-bottom:4px}
-#ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:none}@media(min-width:860px){#ffe .fld{max-height:calc(100vh - 60px)}}
+#ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:pan-y}
+#ffe .fld .z,#ffe .fld .olt{touch-action:none}@media(min-width:860px){#ffe .fld{max-height:calc(100vh - 60px)}}
 #ffe .z.s,#ffe .z.ol{cursor:grab}#ffe .z.lk{cursor:not-allowed;opacity:.75}
 #ffe .z.hint circle,#ffe .z.hint rect{stroke-width:3.5}
 #ffe.dragging .z.s:not(.ok),#ffe.dragging .z.ol:not(.ok){opacity:.3}
@@ -484,7 +488,7 @@ function injectCss() {
 #ffe .bench{border-radius:14px;padding:10px;background:#fff;border:2px solid transparent}#ffe .bench.ok{border-color:#ffb400}#ffe .bench.over{background:#fff8e6}
 #ffe .grp{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;margin-bottom:8px}#ffe .gl{font:800 12px Inter,sans-serif;color:#6b7280;padding-top:10px}
 #ffe .chips{display:flex;flex-wrap:wrap;gap:6px}
-#ffe .chip{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:grab;touch-action:none;min-width:150px;flex:1 1 150px;max-width:230px}
+#ffe .chip{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:grab;touch-action:pan-y;min-width:150px;flex:1 1 150px;max-width:230px}
 #ffe .chip b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .chip small{grid-column:1;font-size:11px;color:#6b7280}
 #ffe .chip .pr{grid-row:1/3;grid-column:2;align-self:center;font:900 italic 14px Inter,sans-serif}
 #ffe .chip .inj{position:absolute;right:6px;top:-7px;font:800 9px Inter,sans-serif;font-style:normal;background:#e0142a;color:#fff;border-radius:4px;padding:1px 4px}

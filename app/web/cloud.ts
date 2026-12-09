@@ -16,7 +16,7 @@ export interface SbLike {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
   from(table: string): { select(cols: string): { eq(c: string, v: unknown): { eq(c: string, v: unknown): PromiseLike<{ data: any[] | null; error: { message: string } | null }> } } };
 }
-export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean } | null }
+export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean; duels?: 1 | 2 | 3 | null } | null }
 export interface Member { roster_id: number; email: string | null; invited: boolean }
 
 const msg = (e: { message: string } | null) => (e ? e.message.replace(/^.*?ERROR:\s*/, '') : null);

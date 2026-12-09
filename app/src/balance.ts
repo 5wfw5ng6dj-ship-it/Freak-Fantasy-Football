@@ -49,6 +49,8 @@ export interface Suggestion {
   balancedNow: boolean;                  // aktuell eingestelltes Scoring liegt innerhalb ±10 %
   evaluate: (ov: ScoringOverride | null) => DuelVal[];
   errors: (v: DuelVal[]) => number[];    // relative Abweichung je Duell vom Ziel
+  cost: number;                          // Änderungspunkte des Vorschlags
+  feasible: boolean;                     // Vorschlag liegt in allen Duellen innerhalb ±10 %
 }
 
 const snap = (x: number) => Math.round(x * 2) / 2;
@@ -70,8 +72,31 @@ function weights(sc0: Sc, ov: ScoringOverride | null): Record<string, Sc> {
 
 interface Param { key: string; scope: 'all' | G; groups: string[]; lo: number; hi: number; b: number }
 
-export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | null = null, leagueId = ''): Suggestion {
-  const count: DuelCount = data.duels || 3, duels = duelDefs(count);
+/** Höchstens so viele Änderungspunkte gelten noch als „einfach“ (je Wert 1, Positionswert 1,5). */
+export const MAX_COST = 3;
+
+/**
+ * Vorschlag für eine Liga: Die IDP-Plätze bestimmen die höchstmögliche Zahl an Duellen (maxCount). Die App nimmt
+ * die meisten Duelle, die sich mit höchstens MAX_COST moderaten Änderungen fair machen lassen; sonst ein Duell weniger.
+ */
+export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | null = null, leagueId = '', maxCount?: DuelCount): Suggestion {
+  const cur = (data.duels || 3) as DuelCount, max = maxCount ?? cur;
+  if (leagueId === REF_LEAGUE) return solveFor(data, sc0, current, leagueId, cur);
+  const tried: Suggestion[] = [];
+  for (let c = max; c >= 1; c--) {
+    const s = solveFor(data, sc0, current, leagueId, c as DuelCount);
+    if (!s.needed || (s.feasible && s.cost <= MAX_COST)) return s;
+    tried.push(s);
+  }
+  // nichts einfach erreichbar: die günstigste faire Lösung, sonst die genaueste
+  const fair = tried.filter(s => s.feasible).sort((a, b) => a.cost - b.cost || b.count - a.count);
+  if (fair.length) return fair[0];
+  const mx = (s: Suggestion) => Math.max(...s.errors(s.after).map(Math.abs));
+  return tried.sort((a, b) => mx(a) - mx(b))[0];
+}
+
+function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId: string, count: DuelCount): Suggestion {
+  const duels = duelDefs(count);
   let sides: any[] = (data.weeks || []).flat(2), basis = `Wochen 1–${(data.weeks || []).length}`;
   if (!sides.length && data.next) { sides = data.next.games.flat(); basis = `Prognose Woche ${data.next.week}`; }
   const n = sides.length || 1;
@@ -102,7 +127,8 @@ export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | nu
   for (const k of ADJ_IDP) {
     const b = W0.DL[k] ?? 0; if (!(b > 0)) continue;
     base[k] = b;
-    const lo = Math.max(0.5, snap(b / 2)), hi = Math.max(1, snap(b * 3));
+    // höchstens das 1,5-Fache (mindestens +0,5), damit sich kein Stat fremd anfühlt (Sack 6,5 → max. 10)
+    const lo = Math.max(0.5, snap(b / 2)), hi = Math.max(b + 0.5, snap(b * 1.5));
     if (IDPG.some(g => C[g][k])) params.push({ key: k, scope: 'all', groups: IDPG, lo, hi, b });
     for (const g of IDPG) if (C[g][k]) posParams.push({ key: k, scope: g, groups: [g], lo, hi, b });
   }
@@ -110,7 +136,8 @@ export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | nu
     const b = W0.RBTE[k] ?? 0; if (!(b > 0)) continue;
     base[k] = b;
     const gs = OFFG.filter(g => C[g][k]); if (!gs.length) continue;
-    params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b / 2)), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : snap(b * 1.5), b });
+    // Offense: PPR darf auf 0, Touchdowns nur moderat (±25 %)
+    params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b * 0.75)), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : Math.max(b + 0.5, snap(b * 1.25)), b });
   }
   // Wert eines Stats je Gruppe: Positionswert vor ligaweitem Wert vor Liga-Wert
   const pts = (vals: Map<Param, number>) => {
@@ -149,13 +176,12 @@ export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | nu
     for (let i = from; i <= arr.length - (k - acc.length); i++) yield* subsets(arr, k, i + 1, [...acc, arr[i]]);
   };
   /**
-   * Kosten einer Lösung: Bevorzugt werden IDP-Stats, die steigen. Offense-Änderungen kosten mehr, Senkungen
-   * (z. B. PPR auf 0) zusätzlich, Werte nur für eine Position ebenfalls. Gewählt wird die günstigste Lösung,
-   * mit der alle Duelle im Zielbereich liegen; bei gleichen Kosten die genaueste.
+   * Kosten einer Lösung: jede geänderte Zahl zählt 1 (Offense und IDP gleich), Werte nur für eine Position 1,5.
+   * Gewählt wird die günstigste Lösung, mit der alle Duelle im Zielbereich liegen; bei gleichen Kosten die genaueste.
    */
   const costOf = (m: Map<Param, number>) => {
     let c = 0;
-    for (const [p, v] of m) if (v !== p.b) c += (p.key.startsWith('idp_') ? 1 : 1.5) + (v < p.b ? 1 : 0) + (p.scope === 'all' ? 0 : 0.5);
+    for (const [p, v] of m) if (v !== p.b) c += p.scope === 'all' ? 1 : 1.5;
     return c;
   };
   type Found = { m: Map<Param, number>; cost: number; j: number };
@@ -206,8 +232,10 @@ export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | nu
     changes.push({ key: p.key, scope: p.scope, from, to: v });
   }
   const before = toDuels(T0), cur = evaluate(current);
+  const after = evaluate(scoring);
   return {
-    basis, n: sides.length, count, duels, base, before, after: evaluate(scoring), current: cur, scoring, changes,
+    basis, n: sides.length, count, duels, base, before, after, current: cur, scoring, changes,
     needed, balancedNow: errors(cur).every(e => Math.abs(e) <= TOL), evaluate, errors,
+    cost: costOf(vals), feasible: errors(after).every(e => Math.abs(e) <= TOL),
   };
 }

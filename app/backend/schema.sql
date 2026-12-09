@@ -210,6 +210,7 @@ begin
   if jsonb_typeof(s) <> 'object' then raise exception 'Ungültige Einstellungen'; end if;
   -- Ligaeigenes Scoring: {all: {Stat: Zahl}, DL|LB|DB: {idp_…: Zahl}} zwischen −50 und 50;
   -- IDP-Stats (außer Yards) nur in Schritten von 0,5
+  if s ? 'duels' and s->'duels' <> 'null'::jsonb and (s->>'duels') not in ('1','2','3') then raise exception 'Duelle: 1, 2 oder 3'; end if;
   if s ? 'scoringOverride' and s->'scoringOverride' <> 'null'::jsonb then
     if jsonb_typeof(s->'scoringOverride') <> 'object' or exists (
       select 1 from jsonb_each(s->'scoringOverride') g

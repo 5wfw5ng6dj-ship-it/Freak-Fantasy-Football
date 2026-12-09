@@ -19,7 +19,8 @@ const clampF = (x: number) => Math.min(1.2, Math.max(0.8, x));
 const isAlpha = (s: string) => /^[A-Za-z]+$/.test(s);
 
 export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups;
-  /** ligaeigenes IDP-Scoring (ligaweit und/oder je Position) */ scoringOverride?: ScoringOverride | null }
+  /** ligaeigenes Scoring (ligaweit und/oder je IDP-Position) */ scoringOverride?: ScoringOverride | null;
+  /** gewählte Duellzahl (höchstens so viele, wie die IDP-Plätze erlauben) */ duels?: 1 | 2 | 3 | null }
 
 export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const log = opt.log ?? (() => {});
@@ -29,6 +30,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const rp: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const SC0: Sc = L.scoring_settings;
   const { SC, SCO, SCG, DG, extraKeys } = scoringWith(SC0, opt.scoringOverride);
+  const DC = Math.min(duelCount(L.roster_positions), opt.duels || 3) as 1 | 2 | 3;
   const TRACK = opt.scoringOverride ? [...new Set([...ADJ_IDP, ...ADJ_OFF, ...Object.values(opt.scoringOverride).flatMap(o => Object.keys(o || {}))])] : null;
   let nfv: NflverseMisses | null = null;
   nfv = await loadMisses(src, L.season);
@@ -212,7 +214,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     if (DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
   }
   const data = {
-    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(duelCount(L.roster_positions) !== 3 ? { duels: duelCount(L.roster_positions) } : {}), olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
+    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
     playoffTeams: L.settings.playoff_teams, teams, weeks, next: nxt, fut, regEnd: (L.settings.playoff_week_start ?? 15) - 1,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));

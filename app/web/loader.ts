@@ -13,7 +13,7 @@ import { Cloud, type Status } from './cloud.js';
 import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
 import { customScoring, type ScoringOverride, type Sc } from '../src/scoring.js';
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
-import { idpStarters } from '../src/duels.js';
+import { idpStarters, duelCount } from '../src/duels.js';
 import type { Source } from '../src/source.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
@@ -75,7 +75,7 @@ class StaticSource implements Source {
 const RAWDIR = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('rohdaten') : null;
 
 // Liga-Einstellungen (ligaeigenes IDP-Scoring): lokal je Liga oder vom Server
-interface LeagueCfg { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean }
+interface LeagueCfg { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean; duels?: 1 | 2 | 3 | null }
 const cfgKey = () => `ffl-cfg:${leagueId}`;
 const loadCfg = (): LeagueCfg => { try { return JSON.parse(ls.get(cfgKey()) || '{}'); } catch { return {}; } };
 
@@ -210,7 +210,7 @@ async function run() {
     if (!isIdp(L)) throw new Error(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`);
     await src.json('players');
     step(45, 'Wochen und Prognose berechnen');
-    const data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
+    const data = await buildLeague(src, { lineups: store.lineups, scoringOverride, duels: lcfg.duels || null });
     step(75, 'Kader, Profile und Statistiken aufbereiten');
     const extra = await buildExtra(src, data);
     step(100, 'Fertig');
@@ -221,13 +221,13 @@ async function run() {
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
     bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>${cloud ? `<button id="ffl-acc">${cloud.user ? 'Konto' : 'Anmelden'}</button>` : ''}<button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
     if (cloud) bar.querySelector('#ffl-acc')!.addEventListener('click', () => accountPanel(cloud, status, data));
-    const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId);
+    const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId, duelCount(L.roster_positions));
     const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'Scoring'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
-    const ctx: Ctx = { b: sug, sc0: L.scoring_settings, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
+    const ctx: Ctx = { b: sug, sc0: L.scoring_settings, rp: L.roster_positions, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
     sb.addEventListener('click', () => scoringPanel(ctx, scoringOverride, canEdit));
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
     if (!lcfg.scoringDecided && canEdit) {
-      if (sug.needed && sug.changes.length) setupDialog(ctx);
+      if ((sug.needed && sug.changes.length) || sug.count !== (data.duels || 3)) setupDialog(ctx);
       else void saveCfg({ ...lcfg, scoringDecided: true });
     }
     if (notice) alertBox(notice);
@@ -318,12 +318,18 @@ async function install() {
 function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }
 
 // ---------- Ligaeigenes Scoring: Vorschlag beim Anlegen, später änderbar ----------
-interface Ctx { b: Suggestion; sc0: Sc; idpN: number; league: boolean; save: (c: LeagueCfg) => Promise<string | undefined> }
+interface Ctx { b: Suggestion; sc0: Sc; rp: string[]; idpN: number; league: boolean; save: (c: LeagueCfg) => Promise<string | undefined> }
 const nf = (x: number, d = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 const half = (x: number) => Math.min(30, Math.max(-10, Math.round(x * 2) / 2));
 const lab = (k: string) => STAT_LABEL[k] || k;
 const WHY = 'In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in unserer Referenzliga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.';
 function modeText(c: Ctx) {
+  const n = c.b.count, mx = duelCount(c.rp);
+  const why = n < mx ? ` Möglich wären ${mx === 3 ? 'drei' : 'zwei'} Duelle, fair wären sie aber nur mit extremen Werten – mit ${n === 1 ? 'einem Duell' : 'zwei Duellen'} ${c.b.changes.length ? 'reichen wenige, moderate Änderungen' : 'sind sie ohne Änderungen am Scoring fair'}.` : '';
+  const core = modeCore(c);
+  return (n < mx ? core.replace('und spielt deshalb mit', 'und spielt mit') : core) + why;
+}
+function modeCore(c: Ctx) {
   const n = c.b.count;
   return n === 3 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit drei Duellen: QB gegen DL, RB+TE gegen LB, WR gegen DB.`
     : n === 2 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit zwei Duellen: RB+TE gegen DL+LB, WR gegen DB. Der QB punktet direkt (volle Punkte und OL-Boost).`
@@ -351,16 +357,16 @@ function setupDialog(c: Ctx) {
   const b = c.b, nch = b.changes.length;
   const { q } = overlay(`<div class="hd2"><h2>Scoring für eure Liga</h2></div>
     <p>${WHY}</p><p>${modeText(c)}</p>
-    <p>Mit eurem bisherigen Scoring wären die Duelle unausgeglichen. Wir schlagen deshalb vor, <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b> eures Scorings anzupassen – nur in Schritten von 0,5, alles andere bleibt wie bei euch. Es bleiben echte Stats eines echten Spieltags, kein Faktor, kein Aufschlag.</p>
-    <h3>Was sich ändert</h3>${changeList(c, b.scoring)}
+    ${nch ? `<p>Mit eurem bisherigen Scoring wären die Duelle unausgeglichen. Wir schlagen deshalb vor, <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b> eures Scorings anzupassen – nur in Schritten von 0,5, alles andere bleibt wie bei euch. Es bleiben echte Stats eines echten Spieltags, kein Faktor, kein Aufschlag.</p>
+    <h3>Was sich ändert</h3>${changeList(c, b.scoring)}` : '<p>Euer Scoring bleibt dabei unverändert – mit dieser Zahl an Duellen sind die Duelle schon ausgeglichen.</p>'}
     <h3>So wirkt es</h3>${shareTable(b, [['Bisher', b.before], ['Vorschlag', b.after]])}
     <p class="note">Dieses Scoring führt zu ausgeglichenen Duellen. ${c.league ? 'Es gilt für alle Teams der Liga.' : 'Es gilt in diesem Browser.'} Ihr könnt es jederzeit unter „Scoring“ ändern oder zurücksetzen.</p>
     <div class="row" style="flex-wrap:wrap"><button id="su-ok">Übernehmen</button><button class="sec" id="su-no">Bisheriges Scoring behalten</button><button class="sec" id="su-fr">Default Freak Scoring</button></div>
     <p class="err" id="su-err"></p>`);
   const go = async (cfg: LeagueCfg) => { const e = await c.save(cfg); if (e) { q('#su-err').textContent = e; return; } location.reload(); };
-  q('#su-ok').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: b.scoring }));
-  q('#su-no').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: null }));
-  q('#su-fr').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: freakOverride(c.sc0) }));
+  q('#su-ok').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: b.scoring, duels: b.count }));
+  q('#su-no').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: null, duels: null }));
+  q('#su-fr').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: freakOverride(c.sc0), duels: null }));
 }
 /** Jederzeit: Werte ansehen und (Kommissar bzw. lokal) ändern, mit Live-Vorschau der Duelle. */
 function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
@@ -414,7 +420,7 @@ function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
     fill({ all: Object.fromEntries([...editable].map(k => [k, FREAK_DEFAULT[k] ?? 0])) });
   });
   q('#sp-save').addEventListener('click', async () => {
-    const s = read(), e = await c.save({ scoringDecided: true, scoringOverride: Object.keys(s).length ? s : null });
+    const s = read(), e = await c.save({ scoringDecided: true, scoringOverride: Object.keys(s).length ? s : null, duels: b.count });
     if (e) { q('#sp-err').textContent = e; return; }
     location.reload();
   });

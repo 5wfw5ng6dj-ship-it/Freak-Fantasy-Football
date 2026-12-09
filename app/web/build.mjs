@@ -13,6 +13,15 @@ let html = readFileSync(site, 'utf8');
 const i = html.indexOf('<script>');
 if (i < 0) throw new Error('Kein <script> in der Website gefunden');
 html = html.slice(0, i) + '<script src="loader.js"></script>\n' + html.slice(i);
+// Installierbare App: Manifest, Icons, iOS-Angaben, Service Worker
+const head = `<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e0142a">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Freak FF">`;
+html = html.replace(/<title>[^<]*<\/title>/, '<title>Freak Fantasy Football</title>' + head);
+const pwa = join(here, 'pwa');
+for (const f of ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) cpSync(join(pwa, f), join(out, f));
+writeFileSync(join(out, 'sw.js'), readFileSync(join(pwa, 'sw.js'), 'utf8').replace('__VERSION__', new Date().toISOString().replace(/\D/g, '').slice(0, 12)));
 writeFileSync(join(out, 'index.html'), html);
 const fonts = join(dirname(site), 'fonts');
 if (existsSync(fonts)) cpSync(fonts, join(out, 'fonts'), { recursive: true });

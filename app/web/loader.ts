@@ -85,7 +85,8 @@ const CSS = `
 #ffl .err{color:#b4121f;font-weight:600;font-size:14px;margin-top:10px}
 #ffl .bar{height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;margin:16px 0 8px}#ffl .bar i{display:block;height:100%;width:8%;background:#e0142a;transition:width .3s}
 #ffl .st{font-size:14px;color:#5b6270}
-#ffl-bar2{position:fixed;left:10px;bottom:10px;z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
+#ffl .inst{margin:16px 0 0;font-size:13px;color:#5b6270;text-align:center}.ffl-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,420px);background:#14171c;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}#ffl-bar2 [hidden]{display:none}
+#ffl-bar2{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
 @media (prefers-reduced-motion:reduce){#ffl .bar i{transition:none}}`;
 function shell(inner: string) {
   let el = document.getElementById('ffl');
@@ -104,7 +105,7 @@ function startScreen(msg = '') {
     <div id="ffl-lg" class="lg"></div>
     <p class="or">oder</p>
     <form id="ffl-i"><label for="ffl-id">Liga-ID</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="z. B. 1389959398931070976"><button>Laden</button></div></form>
-    <div class="err" id="ffl-err">${esc(msg)}</div>`);
+    <div class="err" id="ffl-err">${esc(msg)}</div>${installHint()}`);
   const err = (m: string) => { el.querySelector('#ffl-err')!.textContent = m; };
   el.querySelector('#ffl-i')!.addEventListener('submit', e => {
     e.preventDefault();
@@ -163,7 +164,8 @@ async function run() {
     resolveFiles({ data, ...extra });
     el.remove();
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
-    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button><button id="ffl-sw">Liga wechseln</button>`;
+    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button><button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
+    bar.querySelector('#ffl-inst')!.addEventListener('click', install);
     document.body.appendChild(bar);
     bar.querySelector('#ffl-sw')!.addEventListener('click', () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); });
     bar.querySelector('#ffl-lu')!.addEventListener('click', () => {
@@ -175,6 +177,22 @@ async function run() {
     startScreen(e?.message || 'Die Liga konnte nicht berechnet werden.');
   }
 }
+
+// ---------- Installierbare App ----------
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => { /* ohne Offline-Speicher weiter */ });
+let installEvt: any = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+window.addEventListener('beforeinstallprompt', (e: Event) => { e.preventDefault(); installEvt = e; document.getElementById('ffl-inst')?.removeAttribute('hidden'); });
+const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installHint(): string {
+  if (standalone()) return '';
+  return isIos ? '<p class="inst">Als App nutzen: in Safari <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>' : '<p class="inst" id="ffl-insthint" hidden></p>';
+}
+async function install() {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; document.getElementById('ffl-inst')?.setAttribute('hidden', ''); }
+  else if (isIos) alertBox('Als App nutzen: in Safari unten auf Teilen tippen und „Zum Home-Bildschirm“ wählen.');
+}
+function alertBox(t: string) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 6000); }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => (leagueId ? run() : startScreen()));
 else leagueId ? run() : startScreen();

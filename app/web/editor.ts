@@ -129,7 +129,24 @@ export async function openEditor(o: {
       s += `<g class="z ol" data-ol="${i}"><rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="4" fill="${who ? '#3a3f49' : '#fff'}" stroke="#3a3f49" ${who ? '' : 'stroke-dasharray="3 2"'}/>`
         + `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="7.5" font-weight="800" fill="${who ? '#fff' : '#3a3f49'}">${who ? esc((who.last_name || '').slice(0, 4)) : OL_SLOTS[i]}</text></g>`;
     }
-    if (ol.kind === 'team' && ol.team) { s += `<text class="fx" x="180" y="${S + 34}" text-anchor="middle" font-size="9" font-weight="800" fill="#3a3f49">OL: ${esc(ol.team)}</text>`; obst.push([150, S + 25, 210, S + 37]); }
+    // Offensive Line wie im Playbook: fünf Blöcke an der Line (LT, LG, C, RG, RT), Center über dem QB
+    if (!OL_PLAYERS_ENABLED || ol.kind === 'team') {
+      const qi = slots.indexOf('QB'), team = ol.kind === 'team' && ol.team ? ol.team : (qi >= 0 ? teamOf(starters[qi]) : '');
+      const g = team ? (data.olp || {})[team] : null, f2 = (x: number) => x.toFixed(2).replace('.', ',');
+      const lab = ['LT', 'LG', '', 'RG', 'RT'];
+      s += `<g class="olt" style="cursor:pointer" role="button" aria-label="Offensive Line wählen">`;
+      for (let i = 0; i < 5; i++) {
+        const x = 180 + (i - 2) * 23, y = S + 12;
+        obst.push([x - 11, y - 10, x + 11, y + 10]);
+        s += `<rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="3" fill="${team ? '#3a3f49' : '#fff'}" stroke="#3a3f49" ${team ? '' : 'stroke-dasharray="3 2"'}/>`
+          + `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="${i === 2 ? 7.5 : 6.5}" font-weight="800" fill="${team ? '#fff' : '#3a3f49'}">${i === 2 ? esc(team || 'C') : lab[i]}</text>`;
+      }
+      if (g) {
+        s += `<text x="146" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b6270">Pass ×${f2(g.fp)}</text><text x="214" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b6270">Lauf ×${f2(g.fr)}</text>`;
+        obst.push([126, S + 25, 166, S + 34], [194, S + 25, 234, S + 34]);
+      }
+      s += `</g>`;
+    }
     s += `<text class="fx" x="12" y="${H - 52}" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Flex WR/TE</text><text class="fx" x="${W - 12}" y="${H - 52}" text-anchor="end" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Kicker</text>`;
     obst.push([10, H - 60, 62, H - 49], [W - 46, H - 60, W - 10, H - 49]);
     // Formen
@@ -367,6 +384,8 @@ export async function openEditor(o: {
     });
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));
     root.querySelector('#ffe-olt')?.addEventListener('change', e => { ol = { kind: 'team', team: (e.target as HTMLSelectElement).value }; render(); });
+    // OL-Blöcke auf dem Feld antippen → OL-Auswahl öffnen
+    root.querySelector('.olt')?.addEventListener('click', () => { const sel = root.querySelector<HTMLSelectElement>('#ffe-olt'); if (!sel) return; sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { sel.focus(); try { (sel as any).showPicker?.(); } catch { /* nicht überall erlaubt */ } }, 350); });
     const q = root.querySelector<HTMLInputElement>('#ffe-olq');
     q?.addEventListener('input', () => { olq = q.value; const pos = q.selectionStart; render(); const n = root.querySelector<HTMLInputElement>('#ffe-olq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
 

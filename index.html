@@ -715,6 +715,26 @@ table.mini tr.me td{font-weight:800;color:#e0142a}table.mini tr.cut td{border-bo
 @media(min-width:1000px){.dash-hero,.dash-games{grid-column:span 8}.dash-tab{grid-column:span 4;grid-row:span 2}.dash-form,.dash-rev,.dash-sm{grid-column:span 4}}
 @media(max-width:699px){table.mini tr.ex{display:none}}@media(max-width:520px){.drow .kfx{display:none}.drow.dhd{font-size:9px}.drow{grid-template-columns:40px 1fr 58px 8px 58px 1fr 40px;gap:4px}.drow .dv{font-size:12.5px}}
 .pwv{display:grid;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--line) 25%,transparent);font-size:13px}.pwv p{margin:0}
+/* feste Kopfzeile: bleibt beim Scrollen stehen, wird dabei kompakter */
+header{position:sticky;top:0;z-index:60}
+html{scroll-padding-top:120px}
+html.scrolled header{padding-top:8px}html.scrolled header .sub{display:none}html.scrolled header h1{font-size:clamp(20px,4.2vw,28px)}
+html.scrolled nav{margin-top:6px}
+.gear{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid #c0c5ce;background:linear-gradient(170deg,#fff,#e6e8ec);color:var(--ink);cursor:pointer;padding:0}
+.gear:active{transform:scale(.94)}
+#setp{position:fixed;inset:0;z-index:99990;background:rgba(10,10,12,.45);display:flex;justify-content:flex-end;font:15px/1.45 Inter,system-ui,sans-serif;color:#14171c}
+#setp[hidden]{display:none}
+#setp .sp{width:min(400px,100%);height:100%;overflow:auto;background:#f4f5f7;padding:max(14px,env(safe-area-inset-top)) 16px 28px;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+#setp .sph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#setp h2{margin:0;font:900 italic 26px Anton,Inter,sans-serif}
+#setp .x{width:40px;height:40px;border-radius:50%;border:0;background:#e2e5ea;font-size:22px;cursor:pointer}
+#setp h3{margin:18px 4px 6px;font:800 11px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6b7280}
+#setp .grp{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+#setp .it{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 14px;border:0;border-bottom:1px solid #eef0f3;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+#setp .it:last-child{border-bottom:0}#setp .it b{display:block;font-weight:700}#setp .it small{display:block;color:#6b7280;font-size:12.5px}
+#setp .it .tx{flex:1;min-width:0}#setp .it .chev{color:#9aa1ad;font-size:20px}
+#setp .seg{display:flex;background:#e9ebef;border-radius:10px;padding:3px;gap:3px}#setp .seg button{flex:1;border:0;border-radius:8px;padding:7px 10px;font:700 13.5px Inter,sans-serif;background:transparent;color:#4b5260;cursor:pointer}#setp .seg button.on{background:#fff;color:#14171c;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#setp select{font:600 14px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid #cfd4dc;background:#fff;max-width:55%}
+#setp .foot{margin:18px 4px 0;color:#8a919d;font-size:12px}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -722,7 +742,7 @@ table.mini tr.me td{font-weight:800;color:#e0142a}table.mini tr.cut td{border-bo
   <div class="hrow">
     <h1>Freak Fantasy Football</h1>
     <span class="sub" id="asof">Lade Daten …</span>
-    <div class="tools"><button id="lang" class="lang" aria-label="Switch to English">EN</button></div>
+    <div class="tools"><button id="gear" class="gear" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5c.1.2.4.3.6.2l2.5-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h4c.2 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button></div>
   </div>
   <nav id="nav">
     <a href="#hub" data-v="hub" id="navhub">Übersicht</a>
@@ -738,6 +758,7 @@ table.mini tr.me td{font-weight:800;color:#e0142a}table.mini tr.cut td{border-bo
   </nav>
 </header>
 <div class="crumb" id="crumb"></div>
+<div id="setp" hidden></div>
 <canvas id="rain" aria-hidden="true"></canvas>
 <main id="app"><p class="lead">Lade Ligadaten …</p></main>
 <div id="pop" hidden><div class="pop-bg"></div><div class="pop-win" role="dialog" aria-modal="true"><button class="pop-x" aria-label="Schließen">×</button><div class="pop-t"></div><div class="pop-scroll"><div class="pop-body"></div></div><div class="pop-hint"></div></div><div class="anns"><svg viewBox="0 0 160 190" aria-hidden="true"><defs>
@@ -835,6 +856,28 @@ const f1=v=>(Math.round(v*100)/100).toLocaleString(LOC(),{minimumFractionDigits:
 const DUELMODES={3:[['QB','DL','QB','DL'],['RBTE','LB','RB+TE','LB'],['WR','DB','WR','DB']],2:[['QB','','QB','–'],['RBTE','DL+LB','RB+TE','DL+LB'],['WR','DB','WR','DB']],1:[['QB','','QB','–'],['RBTE+WR','DL+LB+DB','RB+TE+WR','IDP']]};
 let PAIR=DUELMODES[3];const SPAIR=()=>PAIR.filter(p=>p[1]),NS=()=>SPAIR().length,inG=(g,c)=>g===c||c.split('+').includes(g);
 function setDuels(m){PAIR=DUELMODES[m]||DUELMODES[3]}
+// ---------- Einstellungen (Zahnrad oben rechts). Die App ergänzt eigene Punkte über window.fflSettings. ----------
+window.fflSettings=window.fflSettings||[];
+function openSettings(){
+  const box=document.getElementById('setp');if(!box)return;
+  const items=(window.fflSettings||[]).map((it,i)=>[it,i]).filter(([it])=>!it.show||it.show());
+  const inApp=items.length>0;
+  const teams=D?Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)):[];
+  box.innerHTML=`<div class="sp" role="dialog" aria-modal="true" aria-label="${L('Einstellungen','Settings')}"><div class="sph"><h2>${L('Einstellungen','Settings')}</h2><button class="x" aria-label="${L('Schließen','Close')}">×</button></div>
+   <h3>${L('Ansicht','View')}</h3><div class="grp">
+    <div class="it" style="cursor:default"><span class="tx"><b>${L('Sprache','Language')}</b></span><span class="seg" style="min-width:170px"><button data-setlang="de" class="${LANG!=='en'?'on':''}">Deutsch</button><button data-setlang="en" class="${LANG==='en'?'on':''}">English</button></span></div>
+    ${teams.length?`<label class="it" style="cursor:default"><span class="tx"><b>${L('Mein Team','My team')}</b><small>${L('wird überall hervorgehoben','highlighted everywhere')}</small></span><select id="setme">${teams.map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`:''}
+   </div>
+   ${inApp?`<h3>${L('Liga & Konto','League & account')}</h3><div class="grp">${items.map(([it,i])=>`<button class="it" data-setit="${i}"><span class="tx"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span><span class="chev">›</span></button>`).join('')}</div>`
+    :`<h3>App</h3><div class="grp"><a class="it" href="app/"><span class="tx"><b>${L('Zur App','Open the app')}</b><small>${L('Aufstellen, Anmelden, andere Ligen','Lineups, sign-in, other leagues')}</small></span><span class="chev">›</span></a></div>`}
+   <p class="foot">${D?`${esc(D.league||'')} · ${L('Datenstand','Data as of')} ${esc(D.asof||'')}`:''}</p></div>`;
+  box.hidden=false;document.documentElement.style.overflow='hidden';
+}
+function closeSettings(){const box=document.getElementById('setp');if(box){box.hidden=true;box.innerHTML=''}document.documentElement.style.overflow=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('setp').hidden)closeSettings()});
+// Kopfzeile kompakt, sobald gescrollt wird
+addEventListener('scroll',()=>document.documentElement.classList.toggle('scrolled',scrollY>40),{passive:true});
+
 // Stats mit 0 Punkten (nur für den Scoring-Vorschlag der App mitgeführt) nicht anzeigen
 function stripZero(D){const f=p=>{if(Array.isArray(p)&&Array.isArray(p[7]))p[7]=p[7].filter(e=>e[2]!==0)};for(const w of D.weeks||[])for(const g of w)for(const sd of g)(sd.p||[]).forEach(f);if(D.next)for(const g of D.next.games||[])for(const sd of g)(sd.p||[]).forEach(f)}
 const NW=n=>LANG==='en'?(['','one','two','three'][n]||n):(['','ein','zwei','drei'][n]||n);
@@ -2676,6 +2719,10 @@ document.addEventListener('click',e=>{
   const kb=e.target.closest('.kb');if(kb){const sec=kb.parentElement,id=kb.dataset.panel,open=kb.getAttribute('aria-expanded')==='true';sec.querySelectorAll('.kb').forEach(b=>{b.setAttribute('aria-expanded','false');const p=document.getElementById('p-'+b.dataset.panel);if(p)p.hidden=true});if(!open){kb.setAttribute('aria-expanded','true');const p=document.getElementById('p-'+id);if(p){p.hidden=false;p.scrollIntoView({block:'nearest',behavior:'smooth'})}}return}
   const tb=e.target.closest('.tb');if(tb){const bk=tb.parentElement.nextElementSibling;if(bk&&bk.classList.contains('bk')){bk.hidden=!bk.hidden;tb.setAttribute('aria-expanded',String(!bk.hidden))}return}
   if(e.target.closest('#lang')){LANG=LANG==='en'?'de':'en';state.lang=LANG;if(D)render();return}
+  if(e.target.closest('#gear')){openSettings();return}
+  if(e.target.closest('#setp .x')||e.target.id==='setp'){closeSettings();return}
+  const sl=e.target.closest('[data-setlang]');if(sl){LANG=state.lang=sl.dataset.setlang;save();if(D)render();openSettings();return}
+  const si=e.target.closest('[data-setit]');if(si){const it=(window.fflSettings||[])[+si.dataset.setit];closeSettings();if(it&&it.onClick)it.onClick();return}
   const b=e.target.closest('[data-w]');if(b){state.week=/^[pq]/.test(b.dataset.w)?b.dataset.w:+b.dataset.w;const sx=$('#wk')?.scrollLeft||0;render();const wk=$('#wk');if(wk)wk.scrollLeft=sx;return}
   const tw=e.target.closest('[data-week]');if(tw){state.week=tw.dataset.week==='p'?'p':+tw.dataset.week}
   const tt=e.target.closest('[data-team]');if(tt){state.team=+tt.dataset.team}
@@ -2683,7 +2730,7 @@ document.addEventListener('click',e=>{
   const rt=e.target.closest('[data-rteam]');if(rt){state.rteam=+rt.dataset.rteam;if(location.hash==='#roster'){e.preventDefault();render()}}
 });
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('summary.phead button,summary.phead a'))e.preventDefault()},true);
-document.addEventListener('change',e=>{if(e.target.id==='mesel'){ME=state.me=e.target.value;state.team=null;state.rteam=null;state.player=null;if(state.so){delete state.so.hl;delete state.so.qhl;state.so.fgAuto=null}OPC=null;compute();save();render();return}if(e.target.dataset&&e.target.dataset.so){const k=e.target.dataset.so,v=e.target.value;so()[k]=/^(fw|fg)$/.test(k)?+v:v;if(k==='fw')so().fgAuto=null;render();return}if(e.target.id==='tsel'){state.team=+e.target.value;render()}if(e.target.id==='rsel'){state.rteam=+e.target.value;render()}if(e.target.id==='olw'){state.olw=e.target.value;SAVEMSG='';render()}});
+document.addEventListener('change',e=>{if(e.target.id==='mesel'||e.target.id==='setme'){ME=state.me=e.target.value;state.team=null;state.rteam=null;state.player=null;if(state.so){delete state.so.hl;delete state.so.qhl;state.so.fgAuto=null}OPC=null;compute();save();render();return}if(e.target.dataset&&e.target.dataset.so){const k=e.target.dataset.so,v=e.target.value;so()[k]=/^(fw|fg)$/.test(k)?+v:v;if(k==='fw')so().fgAuto=null;render();return}if(e.target.id==='tsel'){state.team=+e.target.value;render()}if(e.target.id==='rsel'){state.rteam=+e.target.value;render()}if(e.target.id==='olw'){state.olw=e.target.value;SAVEMSG='';render()}});
 document.addEventListener('click',async e=>{
   if(e.target.id!=='olsave'||!DB)return;
   const wk=state.olw,obj={};document.querySelectorAll('.olsel').forEach(s=>{if(s.value)obj[s.dataset.rid]=s.value});

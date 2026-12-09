@@ -210,6 +210,7 @@ li.pli.pend .pb b,li.pli.pend .pb>span{color:var(--mute)!important;font-style:it
 
 
 header #livepill{position:static;box-shadow:none;padding:5px 10px;font-size:11.5px}
+#livepill[hidden]{display:none!important}
 #livepill{position:fixed;right:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:#0a0a0c;color:#fff;font:700 12px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25)}#livepill i{width:8px;height:8px;border-radius:50%;background:#888}#livepill.on i{background:#ff2a3a;animation:lvp 1.2s infinite}@keyframes lvp{50%{opacity:.25}}
 .lproj{font-size:11px;font-weight:700;opacity:.75;margin-top:1px}.lproj.win{opacity:1;font-weight:800}.lproj.ta{color:#e0142a}.lproj.tb{color:#13a897}
 .olists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:8px}.olists h4{margin:0 0 4px;font-size:12px}.olist{list-style:none;margin:0;padding:0;font-size:12px}.olist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid var(--line)}.olist li small{grid-column:1;opacity:.75;font-size:11px}.olist li b{grid-row:1/span 2;grid-column:2;align-self:center;font-variant-numeric:tabular-nums}.olist .lnk{font:inherit;font-weight:700;background:none!important;border:0!important;padding:0!important;color:inherit;text-align:left;cursor:pointer;min-height:0!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:2px}
@@ -739,7 +740,7 @@ html.scrolled nav{margin-top:6px}
   html{scroll-padding-top:90px}
 }
 .gear{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid #c0c5ce;background:linear-gradient(170deg,#fff,#e6e8ec);color:var(--ink);cursor:pointer;padding:0}
-.gear:active{transform:scale(.94)}
+.gear:active{transform:scale(.94)}.gear{position:relative}.gear.live:after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#16a34a;border:2px solid #fff}
 #setp{position:fixed;inset:0;z-index:99990;background:rgba(10,10,12,.45);display:flex;justify-content:flex-end;font:15px/1.45 Inter,system-ui,sans-serif;color:#14171c}
 #setp[hidden]{display:none}
 #setp .sp{width:min(400px,100%);height:100%;overflow:auto;background:#f4f5f7;padding:max(14px,env(safe-area-inset-top)) 16px 28px;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
@@ -756,10 +757,11 @@ html.scrolled nav{margin-top:6px}
 .polab{font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e0142a;margin:0 0 6px}
 .dash-hero .hlu{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin:12px 0 4px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .dash-hero .hlu h4{margin:0 0 4px;font:800 10.5px var(--fbody);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.dash-hero .hlu ul{list-style:none;margin:0;padding:0}.dash-hero .hlu li{display:grid;grid-template-columns:30px 1fr auto;gap:6px;align-items:baseline;font-size:13px;line-height:1.55}
-.dash-hero .hlu .lp{font:700 10.5px var(--fbody);color:var(--mute)}.dash-hero .hlu .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.dash-hero .hlu b{font-variant-numeric:tabular-nums}
+.dash-hero .hlu ul{list-style:none;margin:0;padding:0}.dash-hero .hlu li{display:grid;grid-template-columns:26px 7px 1fr auto;gap:5px;align-items:baseline;font-size:13px;line-height:1.55}
+.dash-hero .hlu li.emp .ln{color:#e0142a;font-style:italic}.dash-hero .hlu .lp{font:700 10.5px var(--fbody);color:var(--mute)}.dash-hero .hlu .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.dash-hero .hlu b{font-variant-numeric:tabular-nums}
 .dash-hero .hlu .inj{font-style:normal;font-size:9.5px;font-weight:800;color:#fff;background:#e0142a;border-radius:3px;padding:0 3px;vertical-align:1px}
 html .dash-hero .chips .chip.clu{border:0!important;cursor:pointer;background:#e0142a!important;color:#fff!important;font:inherit;font-weight:700;-webkit-text-fill-color:#fff}
+.gd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b8bec8;align-self:center}.gd.on{background:#16a34a}.gd.fin{background:#e0142a}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -898,6 +900,7 @@ function openSettings(){
    </div>
    ${inApp?`<h3>${L('App & Konto','App & account')}</h3><div class="grp">${items.map(([it,i])=>`<button class="it" data-setit="${i}"><span class="tx"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span><span class="chev">›</span></button>`).join('')}</div>`
     :`<h3>App</h3><div class="grp"><a class="it" href="app/"><span class="tx"><b>${L('Zur App','Open the app')}</b><small>${L('Aufstellen, Anmelden, andere Ligen','Lineups, sign-in, other leagues')}</small></span><span class="chev">›</span></a></div>`}
+   ${LIVETXT?`<h3>Live</h3><div class="grp"><div class="it" style="cursor:default"><i class="gd ${LIVEON?'on':''}"></i><span class="tx"><b>${esc(LIVETXT)}</b><small>${L('Punkte aktualisieren sich jede Minute','Scores refresh every minute')}</small></span></div></div>`:''}
    <p class="foot">${D?`${esc(D.league||'')} · ${L('Datenstand','Data as of')} ${esc(D.asof||'')}`:''}</p></div>`;
   box.hidden=false;document.documentElement.style.overflow='hidden';
 }
@@ -976,6 +979,9 @@ function compute(){
    Runde 1 nach Setzliste (1–8, 4–5, 3–6, 2–7; bei 6 Teams Freilos für 1 und 2), danach rückt der Sieger vor –
    bei kommenden Wochen der laut Prognose stärkere. Platzierungsspiele für die übrigen Teams im selben Schema. */
 function brOrder(n){let c=[1,2];while(c.length<n){const m=c.length*2+1;c=c.flatMap(x=>[x,m-x])}return c}
+/* NFL-Team eines Spielers per Name (aus live_meta bzw. Profilen) */
+let PTEAM=null;
+function teamOfName(n){if(!PTEAM){PTEAM={};if(typeof LM!=='undefined'&&LM&&LM.players)for(const pid in LM.players){const q=LM.players[pid];if(q&&q[0]&&q[2]&&!PTEAM[q[0]])PTEAM[q[0]]=q[2]}}return PTEAM[n]||(PINFO[n]&&PINFO[n].tm)||''}
 function buildPO(){
   const po=D.po||[];if(!po.length)return;
   const all=Object.values(T).sort((a,b)=>a.seed-b.seed).map(t=>t.id),n=Math.min(D.playoffTeams||8,all.length);
@@ -1125,10 +1131,11 @@ function flowHTML(r,flip){
       const st=FLOWLIVE&&!o.pe&&(o.p[8]==='fin'||o.p[8]==='ol')?((o.p[8]==='ol'?!o.p.olfin:o.p[9]==='live')?'#18b64a':'#e0142a'):null,nw=st?tw(nmL(o.p),12):0,dx=anchorEnd?x0-nw-6:x0+nw+6,dot=st?`<circle cx="${dx}" cy="${yy-8}" r="3" style="fill:${st}"${st==='#18b64a'?' class="lvdot"':''}/>`:'';
       return dot+`<text x="${x0}" y="${yy-4}" ${an} style="fill:${cN};font:600 12px var(--fbody)${it}">${esc(nmL(o.p))}</text><text x="${x0}" y="${yy+10}" ${an} style="fill:${cV};font:800 12px var(--fnum)${it}">${f1(pv(o.p))}</text>`};
     let accP=bb-bl,accA=bb-Ls.pos*k;
-    la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);
+    const hitP=(o,x0,w,off)=>{const kk='b'+(BKN++);BKP[kk]=o.p;return `<rect data-fbkp="${kk}" x="${x0}" y="${off+o.y}" width="${w}" height="${Math.max(o.h,25)+1}" style="fill:transparent;cursor:pointer"/>`};
+    la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);s+=hitP(o,vx,122-vx,offL);
       if(o.h>0){const c=o.pe?CG:CL;s+=`<rect x="118" y="${ny}" width="4" height="${o.h}" style="fill:${c}"/>`;if(o.pe){s+=rib(122,ny,ny+o.h,162,accP,accP+o.h,CG,.4);accP+=o.h}else{s+=rib(122,ny,ny+o.h,162,accA,accA+o.h,CL);accA+=o.h}}});
     let acrP=bb-br,acrA=bb-Rs.pos*k;
-    ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);
+    ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR);
       if(o.h>0){const c=o.pe?CG:CR;s+=`<rect x="238" y="${ny}" width="4" height="${o.h}" style="fill:${c}"/>`;if(o.pe){s+=rib(198,acrP,acrP+o.h,238,ny,ny+o.h,CG,.4);acrP+=o.h}else{s+=rib(198,acrA,acrA+o.h,238,ny,ny+o.h,CR);acrA+=o.h}}});
     const bar=(x0,sd,tot,c,op)=>{const yT=bb-tot,ha=sd.pos*k,hp=sd.pend*k;let o='';
       if(ha>0)o+=`<rect x="${x0}" y="${yT+hp}" width="16" height="${ha}" rx="1.5" style="fill:${c};opacity:${op}"/>`;
@@ -1807,7 +1814,7 @@ function vSpieler(){
 let SCH={},PSC=null,APC=null,RGC=null;
 const SPOS=['QB','RB','WR','TE','K','DL','LB','DB'];
 const SPN=()=>({QB:'QB',RB:'RB',WR:'WR',TE:'TE',K:'K',DL:'DL',LB:'LB',DB:'DB'});
-const SPAGES=[['power',()=>L('Power-Ranking','Power ranking')],['matrix',()=>L('Jeder gegen jeden','All-play matrix')],['luck',()=>L('Spielplan-Glück','Schedule luck')],['awards',()=>L('Wochen-Awards','Weekly awards')],['regret',()=>L('Start/Sit-Effizienz','Start/sit efficiency')],['td',()=>L('Punkte-Herkunft','Points origin')],['allpro',()=>'All Pro'],['boom',()=>L('Boom/Bust','Boom/bust')],['luck2',()=>L('Glück vs. Erwartung','Luck vs. expectation')],['quad',()=>'Your Turn to Analyse'],['opp',()=>L('Volumen vs. Ertrag','Volume vs. output')],['trend',()=>L('Rollen-Trend','Role trend')],['press',()=>L('DL-Pressure-Index','DL pressure index')],['olcal',()=>L('OL-Kalender','OL schedule')],['inj',()=>L('IR & Out','IR & out')]];
+const SPAGES=[['power',()=>L('Power-Ranking','Power ranking')],['matrix',()=>L('Jeder gegen jeden','All-play matrix')],['luck',()=>L('Spielplan-Glück','Schedule luck')],['awards',()=>L('Wochen-Awards','Weekly awards')],['regret',()=>L('Start/Sit-Effizienz','Start/sit efficiency')],['td',()=>L('Punkte-Herkunft','Points origin')],['allpro',()=>'All Pro'],['boom',()=>L('Boom/Bust','Boom/bust')],['luck2',()=>L('Glück vs. Erwartung','Luck vs. expectation')],['quad',()=>'Your Turn to Analyse'],['opp',()=>L('Volumen vs. Ertrag','Volume vs. output')],['trend',()=>L('Rollen-Trend','Role trend')],['press',()=>L('DL-Pressure-Index','DL pressure index')],['olcal',()=>L('OL-Kalender','OL schedule')]];
 const so=()=>state.so||(state.so={pos:'WR',fw:D.weeks.length,fg:0,olk:'fp',qset:'WR',qx:'avg',qy:'sd'});
 const myId=()=>(Object.values(T).find(t=>t.mgr===ME)||{}).id;
 let OWNC=null;const owner=n=>{if(!OWNC){OWNC={};for(const k in ROS)for(const p of ROS[k])OWNC[p[0]]=+k}return OWNC[n]};
@@ -1912,7 +1919,7 @@ function scat(pts,xl,yl,ql,fit){const W=360,H=300,m={l:40,r:12,t:14,b:36};if(!pt
 /* ---------- Live-Modus (nur außerhalb von Claude, z. B. GitHub Pages) ---------- */
 const LIVEW=()=>state.week==='p'&&!!(D&&D.next&&D.next.isLive);let LM=null,LIVEAT=null,LPROJ=null,LPROJT=0,LSCH=null,LSCHT=0,RNP=null,LZERO=false;
 async function liveStart(){if(window.claude&&window.claude.use)return;try{LM=await (await fetch('live_meta.json',{cache:'no-store'})).json()}catch(e){return}
-  const pill=document.createElement('div');pill.id='livepill';pill.innerHTML='<i></i><span>Live …</span>';const tl=document.querySelector('header .tools');if(tl)tl.insertBefore(pill,tl.firstChild);else document.body.appendChild(pill);
+  const pill=document.createElement('div');pill.id='livepill';pill.hidden=true;pill.innerHTML='<i></i><span>Live …</span>';document.body.appendChild(pill);
   liveLoop()}
 let LTO=null,LLIVE=false;async function liveLoop(){clearTimeout(LTO);await liveTick();LTO=setTimeout(liveLoop,LLIVE?60000:600000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM&&!(window.claude&&window.claude.use))liveLoop()});
@@ -1941,7 +1948,8 @@ async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM
     const y=scrollY,popOpen=!$('#pop').hidden;if(!popOpen&&/^#(woche|hub|tabelle|team|roster)?$/.test(location.hash)){const sx=$('#car')?$('#car').scrollLeft:0;render();scrollTo(0,y);const c=$('#car');if(c)c.scrollLeft=sx}
     livePill((live.size?'LIVE ':L('Stand ','Updated '))+LIVEAT.toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'}),live.size>0)}
   catch(e){livePill(L('Live-Fehler – neuer Versuch in 1 Min.','Live error – retrying in 1 min'),false)}}
-function livePill(t,on){const p=document.getElementById('livepill');if(!p)return;p.querySelector('span').textContent=t;p.classList.toggle('on',!!on)}
+let LIVETXT='',LIVEON=false;
+function livePill(t,on){LIVETXT=t;LIVEON=!!on;const p=document.getElementById('livepill');if(p){p.querySelector('span').textContent=t;p.classList.toggle('on',!!on)}const g=document.getElementById('gear');if(g)g.classList.toggle('live',LIVEON)}
 function rnpOf(a,b){return RNP?RNP.find(x=>(x.A.t===a&&x.B.t===b)||(x.A.t===b&&x.B.t===a)):null}
 const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
 function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
@@ -2289,7 +2297,12 @@ function sTd(){const o=so(),PS=[...pseason().values()].filter(e=>e.rp===o.pos&&e
   const rows=PS.map(e=>{const c={yd:0,vo:0,td:0,bo:0};for(const p of Object.values(e.w))for(const [k,v,pt] of p[7]||[]){const t=TDCAT(k,pt);if(t)c[t]+=pt}const s=c.yd+c.vo+c.td+c.bo||1;return{e,c,s}});
   const sk=o.tds||'td',dir=o.tdd||-1,val=r=>sk==='tot'?r.e.tot:r.c[sk]/r.s;rows.sort((a,b)=>dir*(val(a)-val(b))||b.e.tot-a.e.tot);
   const ord=sk==='tot'?['td','yd','vo','bo']:[sk,...['td','yd','vo','bo'].filter(k=>k!==sk)],shk=sk==='tot'?'td':sk;
-  const col={td:'var(--c1)',yd:'var(--c2)',vo:'var(--c3)',bo:'var(--mute)'},lab={td:L('TDs & Big Plays','TDs & big plays'),yd:'Yards',vo:L('Volumen (Catches, Tackles, First Downs …)','Volume (catches, tackles, first downs …)'),bo:'Bonus'};
+  // Benennung der Balkenfarben je nach gewählter Position (was in die Kategorie fällt, unterscheidet sich)
+  const PP=o.pos,isI=['DL','LB','DB'].includes(PP);
+  const col={td:'var(--c1)',yd:'var(--c2)',vo:'var(--c3)',bo:'var(--mute)'},lab=PP==='K'?{td:'Touchdowns',yd:L('Distanz-Bonus (Yards über 30)','Distance bonus (yards over 30)'),vo:L('Field Goals & Extrapunkte','Field goals & extra points'),bo:'Bonus'}
+    :isI?{td:L('Big Plays (Sacks, INT, FF, TDs)','Big plays (sacks, INT, FF, TDs)'),yd:L('Return-Yards','Return yards'),vo:L('Tackles & Pässe verteidigt (Tackles, PD, QB-Hits …)','Tackles & passes defended (tackles, PD, QB hits …)'),bo:L('Bonus (10+ Tackles, 2+ Sacks …)','Bonus (10+ tackles, 2+ sacks …)')}
+    :PP==='QB'?{td:L('TDs & Big Plays','TDs & big plays'),yd:L('Pass- & Lauf-Yards','Passing & rushing yards'),vo:L('Volumen (First Downs, 2-Point …)','Volume (first downs, 2-point …)'),bo:L('Bonus (300+ Yards …)','Bonus (300+ yards …)')}
+    :{td:L('TDs & Big Plays','TDs & big plays'),yd:'Yards',vo:L('Volumen (Catches, First Downs …)','Volume (catches, first downs …)'),bo:L('Bonus (100+ Yards …)','Bonus (100+ yards …)')};
   const W=360,rh=19,H=rows.length*rh+22,lx=136,ar=dir<0?'▼':'▲';let s=`<g data-tds="tot" style="cursor:pointer"><rect x="0" y="0" width="40" height="14" style="fill:transparent"/><text x="0" y="10" style="fill:var(${sk==='tot'?'--ink':'--mute'});font:800 9px var(--fbody)">${L('Pkt.','Pts')} ${sk==='tot'?ar:'↕'}</text></g><text x="${W-2}" y="10" text-anchor="end" style="fill:var(--mute);font:800 9px var(--fbody)">${esc(lab[shk].split(' (')[0])} ${sk!=='tot'?ar:''}</text>`;
   rows.forEach((r,i)=>{let x=lx;const y=18+i*rh,me=owner(r.e.n)===myId();s+=`<text x="0" y="${y+12}" style="fill:var(--ink);font:800 9.5px var(--fnum)">${f1(r.e.tot)}</text><text x="${lx-5}" y="${y+12}" text-anchor="end" style="fill:var(--ink);font:${me?800:600} 9.5px var(--fbody)">${esc(short(r.e.n))}</text>`;
     for(const k of ord){const w=(W-lx-30)*r.c[k]/r.s;if(w>0)s+=`<rect x="${x}" y="${y}" width="${w}" height="${rh-5}" data-tip="${esc(r.e.n+': '+lab[k]+' '+Math.round(r.c[k]/r.s*100)+' %')}" style="fill:${col[k]};cursor:pointer"/>`;x+=w}
@@ -2356,9 +2369,10 @@ function sInj(){const wk=D.next?D.next.week:D.weeks.length+1,me=myId();
   return `<div class="lgd"><span><i style="background:var(--h2)"></i>IR</span><span><i style="background:var(--h1)"></i>Out</span></div><svg viewBox="0 0 ${W} ${arr.length*rh+4}" class="chart">${s}</svg><p class="orig stip" id="stip"></p><p class="orig hint">${L(`Spieler im Kader mit Sleeper-Status IR oder Out für Woche ${wk} (Stand der letzten Datenaktualisierung). „aufgest.“ = davon in der aktuellen Startaufstellung. Questionable, Doubtful und PUP zählen nicht. Balken antippen für die Namen. Rückwirkend für frühere Wochen geht das nicht, weil Sleeper nur den aktuellen Status liefert.`,`Rostered players with Sleeper status IR or Out for week ${wk} (as of the last data update). "start." = of those, in the current starting lineup. Questionable, doubtful and PUP do not count. Tap a bar for names. Not possible retroactively for earlier weeks, because Sleeper only provides the current status.`)}</p>`}
 
 function sAllPro(){const o=so();if(!o.apm)o.apm='tot';const PS=[...pseason().values()],NW=D.weeks.length;
-  let wa=+o.apa||1,wb=+o.apb||NW;if(wa<1||wa>NW)wa=1;if(wb<1||wb>NW)wb=NW;if(wa>wb)[wa,wb]=[wb,wa];o.apa=wa;o.apb=wb;const full=wa===1&&wb===NW;
+  // nur einzelne Wochen (Standard: letzte gespielte Woche)
+  let wa=+o.apw||NW;if(wa<1||wa>NW)wa=NW;o.apw=wa;if(o.apm==='avg')o.apm='tot';const wb=wa,full=false;
   const WE=e=>Object.entries(e.w).filter(([w])=>+w>=wa&&+w<=wb),tot=e=>full?e.tot:WE(e).reduce((s,[,p])=>s+p[3],0),gpn=e=>full?e.gp:WE(e).length,mn=full?4:Math.min(4,Math.max(1,Math.ceil((wb-wa+1)/3)));
-  const met={tot:[L('Gesamtpunkte','Total points'),e=>tot(e)],avg:[L('Ø pro Woche','Avg per week'),e=>gpn(e)>=mn?tot(e)/gpn(e):null],st:[L('Aufgestellte Punkte','Started points'),e=>WE(e).filter(([,p])=>p[8]!=='bn').reduce((s,[,p])=>s+p[3],0)],bn:[L('Bankpunkte','Bench points'),e=>WE(e).filter(([w,p])=>p[8]==='bn'&&ownerAt(e.n,+w)!=null).reduce((s,[,p])=>s+p[3],0)]};
+  const met={tot:[L('Punkte','Points'),e=>tot(e)],st:[L('Aufgestellte Punkte','Started points'),e=>WE(e).filter(([,p])=>p[8]!=='bn').reduce((s,[,p])=>s+p[3],0)],bn:[L('Bankpunkte','Bench points'),e=>WE(e).filter(([w,p])=>p[8]==='bn'&&ownerAt(e.n,+w)!=null).reduce((s,[,p])=>s+p[3],0)]};
   const fn=met[o.apm][1],used=new Set(),pick=(el,n)=>{const c=PS.filter(e=>!used.has(e.n)&&el.includes(e.rp)).map(e=>({e,v:fn(e)})).filter(x=>x.v!=null&&x.v>0).sort((a,b)=>b.v-a.v).slice(0,n);c.forEach(x=>used.add(x.e.n));return c};
   const off=[...pick(['QB'],slc('QB')),...pick(['RB'],slc('RB')),...pick(['WR'],slc('WR')),...pick(['TE'],slc('TE'))];off.push(...pick(['QB','RB','WR','TE'],slc('SUPER_FLEX')),...pick(['RB','WR'],slc('WRRB_FLEX')),...pick(['RB','WR','TE'],slc('FLEX')));const FXP=pick(['WR','TE'],slc('REC_FLEX'));off.push(...FXP);const K=pick(['K'],slc('K'));
   const def=[...pick(['DL'],slc('DL')),...pick(['LB'],slc('LB')),...pick(['DB'],slc('DB'))];def.push(...pick(['DL','LB','DB'],slc('IDP_FLEX')));
@@ -2366,9 +2380,9 @@ function sAllPro(){const o=so();if(!o.apm)o.apm='tot';const PS=[...pseason().val
   const mkp=x=>{const p=mkp0(x);if(FXP.includes(x))p[4]='REC_FLEX';return p};const O={p:[...off,...K].map(mkp)},Dd={p:def.map(mkp)};
   const list=(arr,t)=>`<h4 style="margin:10px 0 4px">${t}</h4><ul class="bpl">${arr.map(x=>`<li><span>${esc(x.e.pos)} · <button class="rlink" data-player="${esc(x.e.n)}">${esc(x.e.n)}</button> <span class="orig">${owner(x.e.n)?esc(nm(owner(x.e.n))):'FA'}</span></span><b>${f1(x.v)}</b></li>`).join('')}</ul>`;
   const wk=[...Array(NW)].map((_,i)=>[i+1,`${L('Woche','Week')} ${i+1}`]);
-  return `<div class="bar">${sel('apm',Object.entries(met).map(([k,v])=>[k,v[0]]),L('Wertung','Ranking'))}${sel('apa',wk,L('Von','From'))}${sel('apb',wk,L('Bis','To'))}</div>${fieldHTML(O,Dd,{nohead:1,on:'All-Pro',dn:'All-Pro',dl:'All-Pro · '+esc(met[o.apm][0])+(full?'':` · ${L('Wo.','Wk')} ${wa}–${wb}`),ol:''})}
+  return `<div class="bar">${sel('apm',Object.entries(met).map(([k,v])=>[k,v[0]]),L('Wertung','Ranking'))}${sel('apw',wk,L('Woche','Week'))}</div>${fieldHTML(O,Dd,{nohead:1,on:'All-Pro',dn:'All-Pro',dl:'All-Pro · '+esc(met[o.apm][0])+` · ${L('Woche','Week')} ${wa}`,ol:''})}
   <details class="aplist"><summary>${L('Als Liste','As list')}</summary>${list([...off,...K],'Offense')}${list(def,'Defense')}</details>
-  <p class="orig hint">${L(`Die besten Spieler je Position nach der gewählten Wertung, aufgestellt nach den Liga-Slots: QB, RB, 2 WR, TE, Flex (RB/WR/TE), Rec-Flex (WR/TE), K, 3 DL, 3 LB, 4 DB und IDP-Flex. Die Defense-Formation ergibt sich aus dem IDP-Flex. Grundlage: Spieler aus Liga-Kadern und Liga-Aufstellungen, Wochen ${wa}–${wb} (über „Von“ und „Bis“ einstellbar), Duell-Scoring. Aufgestellte Punkte = Wochen in einer Liga-Startaufstellung, Bankpunkte = Wochen auf der Bank eines heutigen Kaders. Ø pro Woche erst ab ${mn} Spielen im Zeitraum. Spieler antippen für Details.`,`The best players per position by the chosen ranking, set in the league's slots: QB, RB, 2 WR, TE, flex (RB/WR/TE), rec flex (WR/TE), K, 3 DL, 3 LB, 4 DB and IDP flex. The defensive formation follows from the IDP flex. Based on players on league rosters and in league lineups, weeks 1–${D.weeks.length}, duel scoring. Started points = weeks in a league starting lineup, bench points = weeks on the bench of a current roster. Avg per week only from 4 games. Tap a player for details.`)}</p>`}
+  <p class="orig hint">${L(`Die besten Spieler je Position nach der gewählten Wertung, aufgestellt nach den Liga-Slots: QB, RB, 2 WR, TE, Flex (RB/WR/TE), Rec-Flex (WR/TE), K, 3 DL, 3 LB, 4 DB und IDP-Flex. Die Defense-Formation ergibt sich aus dem IDP-Flex. Grundlage: Spieler aus Liga-Kadern und Liga-Aufstellungen, Woche ${wa} (über „Woche“ wählbar), Duell-Scoring. Aufgestellte Punkte = in einer Liga-Startaufstellung, Bankpunkte = auf der Bank eines heutigen Kaders. Spieler antippen für Details.`,`The best players per position by the chosen ranking, set in the league's slots: QB, RB, 2 WR, TE, flex (RB/WR/TE), rec flex (WR/TE), K, 3 DL, 3 LB, 4 DB and IDP flex. The defensive formation follows from the IDP flex. Based on players on league rosters and in league lineups, week ${wa} (choose via “Week”), duel scoring. Started points = in a league starting lineup, bench points = on the bench of a current roster. Tap a player for details.`)}</p>`}
 
 /* ---------- Wochen-Awards ---------- */
 const AWT={};
@@ -2494,9 +2508,16 @@ function vHub(){
     // eigene Aufstellung: Offense links, Defense rechts, je Spieler die (Prognose-)Punkte
     const side=i?g.B:g.A,sn=x=>{const p=String(x).split(' ');return p.length>1?p.slice(1).join(' '):x};
     const OG=['QB','RBTE','WR','K'],DG=['DL','LB','DB'],pl=(side.p||[]).filter(p=>p[0]);
+    // Spielstatus des NFL-Teams: grün = läuft gerade, rot = beendet, grau = noch nicht begonnen (kein Blinken)
+    const gdot=n=>{const t=teamOfName(n),nx=D.next||{},st=!t?'':(nx.live||[]).includes(t)?'on':(nx.done||[]).includes(t)?'fin':'pre';return `<i class="gd ${st}" title="${st==='on'?L('spielt gerade','playing now'):st==='fin'?L('Spiel beendet','game over'):L('spielt noch','yet to play')}"></i>`};
     const SL={REC_FLEX:'W/T',WRRB_FLEX:'W/R',SUPER_FLEX:'SF',IDP_FLEX:'IDP',FLEX:'FLX'};
-    const luRow=p=>`<li><span class="lp">${esc(SL[p[4]]||p[4]||p[1]||'')}</span><span class="ln">${esc(sn(p[0]))}${p[5]?` <i class="inj" title="${esc(p[5])}">${esc(p[5][0])}</i>`:''}</span><b>${f1(p[3])}</b></li>`;
-    const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${pl.filter(p=>gs.includes(p[2])).map(luRow).join('')}</ul></div>`;
+    const luRow=p=>`<li><span class="lp">${esc(SL[p[4]]||p[4]||p[1]||'')}</span>${gdot(p[0])}<span class="ln">${esc(sn(p[0]))}${p[5]?` <i class="inj" title="${esc(p[5])}">${esc(p[5][0])}</i>`:''}</span><b>${f1(p[3])}</b></li>`;
+    // alle Kaderplätze der Liga in ihrer Reihenfolge, auch leere (z. B. IDP-Flex nicht besetzt)
+    const IDPS=new Set(['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS','IDP_FLEX']),rest=pl.slice(),luR={o:[],d:[]};
+    for(const sl of (D.rp||[])){if(sl==='DEF'||sl==='BN')continue;const j=rest.findIndex(p=>p[4]===sl),p=j>=0?rest.splice(j,1)[0]:null;
+      (IDPS.has(sl)?luR.d:luR.o).push(p?luRow(p):`<li class="emp"><span class="lp">${esc(SL[sl]||sl)}</span><i></i><span class="ln">${L('leer','empty')}</span><b>–</b></li>`)}
+    for(const p of rest)(DG.includes(p[2])?luR.d:luR.o).push(luRow(p));
+    const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${(gs===OG?luR.o:luR.d).join('')}</ul></div>`;
     const lu=pl.length?`<div class="hlu" data-nogo="1">${luCol(OG,'Offense')}${luCol(DG,'Defense')}</div>`:'';
     const canLu=!!document.getElementById('navlu')&&goto==='p';
     const odds=ODDS&&ODDS[me.id]?`<span class="chip">Playoffs ${pctS(ODDS[me.id].po)}</span><span class="chip">${L('Titel','Title')} ${pctS(ODDS[me.id].ch)}</span>`:'';
@@ -2535,7 +2556,7 @@ function vHub(){
   // ---------- Kleine Kacheln ----------
   const sm=(href,ic,col,t,attr='')=>`<a class="card dsm" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><b>${t}</b></a>`;
   const smalls=`<div class="dash-sm">${sm('#roster','R','#ffd36b','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#29e6d0',L('Spieler','Players'))}${sm('#statistiken','∿','#29e6d0',L('Statistik','Stats'))}${sm('#team','T','#c084fc','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#e9ecf1',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
-  return `${msel}<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
+  return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){
@@ -2741,9 +2762,10 @@ document.addEventListener('click',e=>{
   const qo=e.target.closest('[data-qown]');if(qo){so().qown=!so().qown;save();render();return}
   const om=e.target.closest('.olmore');if(om){const x=om.nextElementSibling;if(x){x.hidden=!x.hidden;om.setAttribute('aria-expanded',String(!x.hidden));om.textContent=L('Details','Details')+(x.hidden?' ▾':' ▴')}return}
   const sfm=e.target.closest('[data-sfm]');if(sfm){const k=sfm.parentElement.dataset.sfk;chronoShow(k,sfm);return}
-  const bkd=e.target.closest('[data-bkd]');if(bkd&&BKD[bkd.dataset.bkd]){const o=BKD[bkd.dataset.bkd];openPop(o.h,esc(o.t),'sheet',bkd.closest('.card.mu')?.dataset.mk);return}
+  const fbk=e.target.closest('[data-fbkp]');if(fbk&&BKP[fbk.dataset.fbkp]){POPSRC=fbk.closest('.card.mu')?.dataset.mk;$('#pop').hidden||closePop();}
+  const bkd=e.target.closest('[data-bkd]');if(bkd&&BKD[bkd.dataset.bkd]&&!fbk){const o=BKD[bkd.dataset.bkd];openPop(o.h,esc(o.t),'sheet',bkd.closest('.card.mu')?.dataset.mk);return}
   const tds=e.target.closest('[data-tds]');if(tds){const o=so(),k=tds.dataset.tds;if(o.tds===k||(!o.tds&&k==='td'))o.tdd=-(o.tdd||-1);else{o.tds=k;o.tdd=-1}render();return}
-  const bkp=e.target.closest('li[data-bkp]');if(bkp&&bkp.dataset.bkp){const pl=BKP[bkp.dataset.bkp];if(pl){const pp=$('#pop'),inP=!pp.hidden;if(inP)POPSTACK.push({t:pp.querySelector('.pop-t').innerHTML,b:pp.querySelector('.pop-body').innerHTML,c:pp.className,src:POPSRC});else POPSTACK.length=0;
+  const bkp=e.target.closest('li[data-bkp],[data-fbkp]');if(bkp&&(bkp.dataset.bkp||bkp.dataset.fbkp)){const pl=BKP[bkp.dataset.bkp||bkp.dataset.fbkp];if(pl){const pp=$('#pop'),inP=!pp.hidden;if(inP)POPSTACK.push({t:pp.querySelector('.pop-t').innerHTML,b:pp.querySelector('.pop-body').innerHTML,c:pp.className,src:POPSRC});else POPSTACK.length=0;
     const back=POPSTACK.length?`<button class="popback" data-popback>◀ ${L('Zurück','Back')}</button>`:'';
     if(pl[8]==='ol'){openPop(back+olPop(pl),esc(pl[0])+' · '+(pl[2]==='QB'?'QB':'RB+TE'),state.look==='vice'?'ann':'sheet',POPSRC);return}
     openPop(`${back}<p class="pwhd"><span>${esc(pl[4]||pl[2]||'')}${pl[8]==='fin'?' · '+(pl[9]==='live'?'Live':L('Endstand','Final')):''}</span><b>${f1(pl[3])}</b></p>${statList(pl)}<p style="margin:10px 0 0"><button class="pri" data-player="${esc(pl[0])}">↗ ${L('Spielerprofil öffnen','Open player profile')}</button></p>`,esc(pl[0]),state.look==='vice'?'ann':'sheet',POPSRC);}return}

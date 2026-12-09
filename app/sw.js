@@ -1,6 +1,6 @@
 // Service Worker der Liga-App: App-Dateien für schnellen Start und Offline-Anzeige zwischenspeichern.
 // Liga-Daten kommen weiter live von Sleeper (dort kein Eingriff); die Spielerdatenbank verwaltet loader.js selbst.
-const VERSION = '202612092207';
+const VERSION = '202612092210';
 const SHELL = ['./', './index.html', './loader.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './fonts/anton.woff2', './fonts/inter-bli.woff2', './fonts/inter-i.woff2', './fonts/inter-sbi.woff2', './fonts/montserrat.woff2', './fonts/anon-b.woff2'];
 self.addEventListener('install', e => {

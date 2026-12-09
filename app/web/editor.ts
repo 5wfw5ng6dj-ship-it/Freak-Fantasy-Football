@@ -12,7 +12,7 @@ export interface LocalStore { lineups: Lineups; ol: Record<string, Record<string
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const f1 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const short = (n: string) => { const p = String(n).replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/, '').split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
-const OFFC = '#ff1a2e', DEFC = '#14b3a1', W = 360, H = 388, S = 176;
+const OFFC = '#ff1a2e', DEFC = '#14b3a1', W = 360, H = 440, S = 196;
 const GROUP: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
 const GORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DL', 'LB', 'DB', 'DEF'];
 const OFFSLOTS = new Set(['QB', 'RB', 'WR', 'TE', 'FLEX', 'SUPER_FLEX', 'WRRB_FLEX', 'REC_FLEX', 'K']);
@@ -21,18 +21,19 @@ const LABEL: Record<string, string> = { FLEX: 'Flex', SUPER_FLEX: 'SF', WRRB_FLE
 /** Feste Plätze auf dem Spielfeld je Kaderplatz-Typ (Offense unten, Defense oben, wie die Aufstellungsanzeige der Website). */
 function layout(slots: string[]): [number, number][] {
   const fixed: Record<string, [number, number][]> = {
-    QB: [[180, S + 46]], SUPER_FLEX: [[130, S + 56]], RB: [[180, S + 88], [222, S + 64], [138, S + 64]],
-    WR: [[30, S + 14], [330, S + 14], [72, S + 30], [288, S + 30], [110, S + 44]], TE: [[254, S + 18], [106, S + 18]],
-    FLEX: [[296, S + 58], [64, S + 58], [250, S + 92]], WRRB_FLEX: [[110, S + 92], [250, S + 96]],
+    QB: [[180, S + 44]], SUPER_FLEX: [[124, S + 52]], RB: [[180, S + 104], [226, S + 74], [134, S + 74]],
+    WR: [[30, S + 16], [330, S + 16], [76, S + 40], [284, S + 40], [100, S + 96]], TE: [[256, S + 20], [104, S + 20]],
+    FLEX: [[300, S + 96], [60, S + 96], [254, S + 140]], WRRB_FLEX: [[106, S + 140], [254, S + 140]],
     REC_FLEX: [[62, H - 34], [112, H - 34]], K: [[298, H - 34], [248, H - 34]],
-    DB: [[34, 150], [326, 150], [112, 62], [248, 62], [296, 124], [64, 124]], IDP_FLEX: [[180, 36], [140, 36]], DEF: [[322, 30]],
+    // DB: zwei Cornerbacks, ein Safety mittel, ein Safety tief; IDP-Flex als NB/LB/DE auf der Strong Side (TE-Seite, rechts) neben den LB
+    DB: [[30, 160], [330, 160], [104, 70], [226, 28], [56, 116], [300, 70]], IDP_FLEX: [[284, 132], [60, 128]], DEF: [[322, 30]],
   };
   const used: Record<string, number> = {}, cnt = (t: string) => slots.filter(s => s === t).length;
   const spread = (n: number, i: number, y: number, gap: number): [number, number] => [180 + (i - (n - 1) / 2) * gap, y];
   return slots.map(s => {
     const i = used[s] = (used[s] ?? -1) + 1;
-    if (s === 'DL') return spread(cnt('DL'), i, 152, Math.min(46, 220 / cnt('DL')));
-    if (s === 'LB') return spread(cnt('LB'), i, 104, Math.min(66, 280 / cnt('LB')));
+    if (s === 'DL') return spread(cnt('DL'), i, 178, Math.min(56, 220 / cnt('DL')));
+    if (s === 'LB') { const n = cnt('LB'), gap = Math.min(66, 240 / n); return [150 + (i - (n - 1) / 2) * gap, 118]; }
     return fixed[s]?.[i] ?? [180 + i * 30, OFFSLOTS.has(s) ? S + 120 : 70];
   });
 }
@@ -53,6 +54,14 @@ export async function openEditor(o: {
   const SC: Sc = customScoring(L.scoring_settings), SKILL: Sc = { ...SC, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const [pj, mn] = await Promise.all([src.json(`proj/proj_w${week}`), src.json(`matchups/w${week}`)]) as any[];
   const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC); };
+  const ACT = (await src.json(`stats/w${week}`)) || {}, DONE = new Set<string>(nxt.done || []);
+  const scOf = (pid: string) => { const g = GROUP[posOf(pid)]; return g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC; };
+  /** Erzielte Punkte, wenn das Spiel vorbei ist, sonst Prognose. DEF zeigt keine Punkte (zählt nur über Stops und Big Plays). */
+  const ptsOf = (pid: string): { v: number; act: boolean } | null => {
+    if (!pid || pid === '0' || posOf(pid) === 'DEF') return null;
+    if (DONE.has(teamOf(pid))) return { v: ACT[pid] ? pts(ACT[pid], scOf(pid)) : 0, act: true };
+    const v = proj(pid); return v == null ? null : { v, act: false };
+  };
   const playing = new Set<string>(); for (const g of SCH || []) if (g.week === week) { playing.add(g.home); playing.add(g.away); }
   // Spielstatus von ESPN (wie die Live-Ansicht der Website); ohne Antwort gibt es keine Sperren
   const started = new Set<string>(); let lockInfo = 'Sperren: Spielstatus wird geladen …';
@@ -85,29 +94,109 @@ export async function openEditor(o: {
     for (let y = 20; y < H - 50; y += 26) s += `<line x1="8" x2="${W - 8}" y1="${y}" y2="${y}" stroke="rgba(10,10,12,.08)"/>`;
     s += `<line x1="8" x2="${W - 8}" y1="${S}" y2="${S}" stroke="#0a0a0c" stroke-width="1.6"/>`;
     s += `<line x1="8" x2="${W - 8}" y1="${H - 64}" y2="${H - 64}" stroke="rgba(10,10,12,.18)" stroke-dasharray="4 4"/>`;
+    type Box = [number, number, number, number]; // x1,y1,x2,y2
+    const obst: Box[] = [], hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const area = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     // OL-Plätze an der Line
     const olSel = ol.kind === 'players' ? ol.players : [];
     for (let i = 0; i < OL_MAX_PLAYERS; i++) {
       const x = 136 + i * 22, y = S + 12, pl = olSel[i], who = pl ? P[pl.id] : null;
+      obst.push([x - 11, y - 10, x + 11, y + 10]);
       s += `<g class="z ol" data-ol="${i}"><rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="4" fill="${who ? '#3a3f49' : '#fff'}" stroke="#3a3f49" ${who ? '' : 'stroke-dasharray="3 2"'}/>`
         + `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="7.5" font-weight="800" fill="${who ? '#fff' : '#3a3f49'}">${who ? esc((who.last_name || '').slice(0, 4)) : ['LT', 'LG', 'C', 'RG', 'RT'][i]}</text></g>`;
     }
-    if (ol.kind === 'team' && ol.team) s += `<text x="180" y="${S + 34}" text-anchor="middle" font-size="9" font-weight="800" fill="#3a3f49">OL: ${esc(ol.team)}</text>`;
-    s += `<text x="12" y="${H - 52}" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Flex WR/TE</text><text x="${W - 12}" y="${H - 52}" text-anchor="end" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Kicker</text>`;
+    if (ol.kind === 'team' && ol.team) { s += `<text class="fx" x="180" y="${S + 34}" text-anchor="middle" font-size="9" font-weight="800" fill="#3a3f49">OL: ${esc(ol.team)}</text>`; obst.push([150, S + 25, 210, S + 37]); }
+    s += `<text class="fx" x="12" y="${H - 52}" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Flex WR/TE</text><text class="fx" x="${W - 12}" y="${H - 52}" text-anchor="end" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Kicker</text>`;
+    obst.push([10, H - 60, 62, H - 49], [W - 46, H - 60, W - 10, H - 49]);
+    // Formen
     slots.forEach((slot, i) => {
       const [x, y] = PT[i], pid = starters[i], empty = !pid || pid === '0', off = OFFSLOTS.has(slot), col = off ? OFFC : DEFC;
-      const lk = !empty && locked(pid), selOk = sel && okFor(slot, sel) && !lk;
+      const lk = !empty && locked(pid), selOk = sel && !sel.startsWith('ol:') && okFor(slot, sel) && !lk;
       const num = empty ? (LABEL[slot] || slot) : (P[pid]?.number ?? posOf(pid));
-      const nm = empty || slot === 'DEF' ? '' : short(nameOf(pid)).slice(0, 13), tx = Math.max(30, Math.min(W - 30, x)), ty = off ? y + 26 : y - 20;
-      s += `<g class="z s${selOk ? ' hint' : ''}${lk ? ' lk' : ''}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(slot)}: ${esc(empty ? 'leer' : nameOf(pid))}">`
+      obst.push(slot === 'DEF' ? [x - 24, y - 15, x + 24, y + 15] : [x - 17, y - 17, x + 17, y + 17]);
+      s += `<g class="z s${selOk ? ' hint' : ''}${lk ? ' lk' : ''}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[slot] || slot)}: ${esc(empty ? 'leer' : nameOf(pid))}">`
         + (slot === 'DEF'
           ? `<rect x="${x - 22}" y="${y - 13}" width="44" height="26" rx="6" fill="${empty ? '#fff' : col}" stroke="${col}" stroke-width="2" ${empty ? 'stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10" font-weight="900" fill="${empty ? col : '#fff'}">${esc(empty ? 'DEF' : pid)}</text>`
           : `<circle cx="${x}" cy="${y}" r="15" fill="${empty ? '#fff' : col}" stroke="${col}" stroke-width="2" ${empty ? 'stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${empty ? 8.5 : 11}" font-weight="900" fill="${empty ? col : '#fff'}">${esc(num)}</text>`)
-        +  (nm ? `<text x="${tx}" y="${ty}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0a0a0c">${esc(nm)}</text>` : '')
-        + (lk ? `<text x="${x + 13}" y="${y - 10}" font-size="10">🔒</text>` : '')
+        + (lk ? `<text x="${x + 12}" y="${y - 9}" font-size="10">🔒</text>` : '')
         + `</g>`;
     });
-    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="Aufstellung als Spielzug">${s}</svg>`;
+    // Beschriftungen (Name + Punkte): Platzierung erst nach dem Zeichnen mit echten Textmaßen (placeLabels)
+    let lab = '';
+    slots.forEach((slot, i) => {
+      const pid = starters[i]; if (!pid || pid === '0' || slot === 'DEF') return;
+      const [x, y] = PT[i], off = OFFSLOTS.has(slot), nm = short(nameOf(pid)).slice(0, 14), pt = ptsOf(pid);
+      lab += `<g class="lb" data-x="${x}" data-y="${y}" data-off="${off ? 1 : 0}" data-s="${esc(nm.replace(/^.\. /, '').slice(0, 10))}"><text x="0" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0a0a0c">${esc(nm)}</text>`
+        + (pt ? `<text x="0" y="21" text-anchor="middle" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" fill="${pt.act ? (off ? '#b3001b' : '#0b6f63') : '#6b7280'}">${f1(pt.v)}${pt.act ? ' ✓' : ''}</text>` : '') + `</g>`;
+    });
+    s += `<g class="labs" pointer-events="none" style="paint-order:stroke;stroke:#eef1f4;stroke-width:2.5px;stroke-linejoin:round">${lab}</g>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="Aufstellung als Spielzug">${s}</svg><p class="leg"><i>12,3</i> Prognose · <b>12,3 ✓</b> erzielt (Spiel beendet) · Spieler antippen für Alternativen</p>`;
+  }
+
+  /** Setzt jede Beschriftung an die Stelle mit der geringsten Überdeckung (gemessen, nicht geschätzt). */
+  function placeLabels() {
+    const svg = root.querySelector<SVGSVGElement>('.fld'); if (!svg) return;
+    type Box = [number, number, number, number];
+    const bb = (e: SVGGraphicsElement): Box => { const b = e.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; };
+    const pad = (b: Box, p: number): Box => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
+    const area = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    const obst: Box[] = [...svg.querySelectorAll<SVGGraphicsElement>('g[data-slot] circle, g[data-slot] rect, g[data-ol] rect, text.fx')].map(e => pad(bb(e), 1.5));
+    const placed: Box[] = [];
+    for (const g of svg.querySelectorAll<SVGGElement>('g.lb')) {
+      const x = +g.dataset.x!, y = +g.dataset.y!, off = g.dataset.off === '1';
+      const fit = () => {
+        const b0 = bb(g), w = b0[2] - b0[0], h = b0[3] - b0[1];
+        // Kandidaten rund um den Kreis (3 Abstände × 16 Richtungen); bevorzugt unten (Offense) bzw. oben (Defense)
+        let best: [number, number] = [x, y + 18], cost = Infinity;
+        for (const r of [17, 26, 38]) for (let k = 0; k < 16; k++) {
+          const a = k * Math.PI / 8, ca = Math.cos(a), sa = Math.sin(a);
+          let cx = x + ca * (r + w / 2), cy = y + sa * (r + h / 2) - h / 2;
+          cx = Math.max(4 + w / 2, Math.min(W - 4 - w / 2, cx)); cy = Math.max(2, Math.min(H - 2 - h, cy));
+          const box: Box = [cx - w / 2, cy, cx + w / 2, cy + h];
+          const ov = obst.reduce((t, o) => t + area(box, o), 0) * 4 + placed.reduce((t, o) => t + area(box, o), 0) * 2;
+          const c = ov + (off ? (1 - sa) : (1 + sa)) * 0.6 + (r - 17) * 0.05;
+          if (c < cost) { cost = c; best = [cx, cy]; }
+        }
+        return { best, w, h, over: cost > 3 };
+      };
+      let r = fit();
+      // kein freier Platz: nur Nachname, dann erneut suchen
+      if (r.over && g.dataset.s) { const t = g.querySelector('text'); if (t) { t.textContent = g.dataset.s; r = fit(); } }
+      const { best, w, h } = r;
+      g.setAttribute('transform', `translate(${best[0].toFixed(1)},${best[1].toFixed(1)})`);
+      placed.push([best[0] - w / 2, best[1], best[0] + w / 2, best[1] + h]);
+    }
+  }
+
+  /** Auswahl aller passenden Alternativen für einen Platz (Bank und andere Starter zum Tauschen). */
+  function openPicker(j: number) {
+    const slot = slots[j], cur = starters[j];
+    if (cur && cur !== '0' && locked(cur)) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; render(); return; }
+    const on = new Set(starters), r = roster();
+    const benchOk = (r.players as string[]).filter(p => !on.has(p) && okFor(slot, p) && !locked(p));
+    const swapOk = starters.map((p, i) => [p, i] as [string, number]).filter(([p, i]) => i !== j && p !== '0' && okFor(slot, p) && !locked(p));
+    const val = (p: string) => ptsOf(p)?.v ?? -99;
+    const item = (p: string, note: string, data: string) => {
+      const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status;
+      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${inj ? ' · ' + esc(inj) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) + (pt.act ? ' ✓' : '') : '–'}</span></button>`;
+    };
+    const sh = document.createElement('div'); sh.className = 'sheet-bg';
+    sh.innerHTML = `<div class="sheet" role="dialog" aria-label="Alternativen"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : 'leer'}</h3><button class="x" aria-label="Schließen">×</button></div>
+      ${cur && cur !== '0' ? `<div class="pkcur">${item(cur, 'aktuell', 'disabled')}</div>` : ''}
+      <h4>Von der Bank</h4>${benchOk.sort((a, b) => val(b) - val(a)).map(p => item(p, '', `data-pick="${esc(p)}"`)).join('') || '<p class="note">Kein passender Spieler auf der Bank.</p>'}
+      ${swapOk.length ? `<h4>Tauschen mit</h4>${swapOk.sort((a, b) => val(b[0]) - val(a[0])).map(([p, i]) => item(p, `${LABEL[slots[i]] || slots[i]}${cur && cur !== '0' && !okFor(slots[i], cur) ? ', Platz wird frei' : ''}`, `data-pick="${esc(p)}" data-from="${i}"`)).join('')}` : ''}
+      ${cur && cur !== '0' ? '<button class="pk clr" data-clear="1">Platz leeren</button>' : ''}</div>`;
+    root.appendChild(sh);
+    const done = () => { sh.remove(); render(); };
+    sh.addEventListener('click', e => {
+      const t = (e.target as HTMLElement).closest('button, .sheet');
+      if (!t) return done();
+      const d = (t as HTMLElement).dataset;
+      if (t.classList.contains('x')) return done();
+      if (d.clear) { starters[j] = '0'; msg = ''; return done(); }
+      if (d.pick) { dropOnSlot(d.pick, j, d.from != null ? +d.from : null); return done(); }
+    });
+    (sh.querySelector('[data-pick]') as HTMLElement | null)?.focus();
   }
 
   function chip(pid: string, extraCls = '') {
@@ -135,7 +224,7 @@ export async function openEditor(o: {
     root.innerHTML = `<div class="ffe-in">
       <div class="hd"><h2>Aufstellung · Woche ${week}</h2><button class="x" aria-label="Schließen">×</button></div>
       <div class="meta"><span>${esc(me?.mgr)}</span><span>Prognose der Starter <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo)}</span></div>
-      <p class="hint">Spieler von der Bank auf einen Platz ziehen, vom Feld zurück auf die Bank ziehen, oder antippen und dann den Platz antippen.</p>
+      <p class="hint">Spieler ziehen (Bank ↔ Feld) oder einen Spieler auf dem Feld antippen und aus den passenden Alternativen wählen.</p>
       <div class="grid">
         <div class="fwrap">${fieldSvg()}</div>
         <div class="side">
@@ -155,6 +244,7 @@ export async function openEditor(o: {
       <p class="note">Gespeichert wird vorerst nur in diesem Browser. Mit Login und Datenbank gilt die Aufstellung dann für die ganze Liga.</p>
     </div>`;
     bind();
+    placeLabels();
   }
 
   // ---------- Platzieren ----------
@@ -192,7 +282,7 @@ export async function openEditor(o: {
 
     const drags = root.querySelectorAll<HTMLElement | SVGElement>('[data-pid], [data-olp], g[data-slot], g[data-ol]');
     drags.forEach(el => el.addEventListener('pointerdown', (ev: Event) => startDrag(ev as PointerEvent, el)));
-    root.querySelectorAll<SVGGElement>('g[data-slot]').forEach(g => g.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') { e.preventDefault(); tapTarget(g); } }));
+    root.querySelectorAll<SVGGElement>('g[data-slot]').forEach(g => g.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') { e.preventDefault(); if (!tapTarget(g)) openPicker(+g.dataset.slot!); } }));
   }
   type Src = { pid: string; from: number | null; ol: boolean; olFrom: number | null };
   function srcOf(el: Element): Src | null {
@@ -212,7 +302,7 @@ export async function openEditor(o: {
   function startDrag(ev: PointerEvent, el: Element) {
     if (ev.button > 0) return;
     const s = srcOf(el);
-    if (!s) { tapTarget(el); return; }
+    if (!s) { if (!tapTarget(el) && (el as HTMLElement).dataset.slot != null) openPicker(+(el as HTMLElement).dataset.slot!); return; }
     if (!s.ol && locked(s.pid)) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; render(); return; }
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY; let ghost: HTMLDivElement | null = null, over: Element | null = null;
@@ -236,6 +326,7 @@ export async function openEditor(o: {
       root.classList.remove('dragging');
       if (!ghost) { // kein Ziehen: antippen = auswählen bzw. Ausgewählten hier einsetzen
         if (sel && tapTarget(el)) return;
+        if (s.from != null) { openPicker(s.from); return; }
         sel = sel === (s.ol ? 'ol:' : '') + s.pid ? null : (s.ol ? 'ol:' : '') + s.pid; msg = sel ? 'Jetzt den Platz antippen.' : ''; render(); return;
       }
       const d = (over as HTMLElement | null)?.dataset;
@@ -255,7 +346,8 @@ export async function openEditor(o: {
     for (const ev of sb.events || []) { const st = ev.status?.type?.state; if (st && st !== 'pre') for (const c of ev.competitions?.[0]?.competitors || []) { const a = c.team?.abbreviation; started.add(a === 'WSH' ? 'WAS' : a); } }
     lockInfo = started.size ? `${started.size / 2 | 0} Spiele laufen oder sind vorbei – deren Spieler sind gesperrt` : 'Noch kein Spiel dieser Woche hat begonnen';
   } catch { lockInfo = 'Spielstatus nicht erreichbar – keine Sperren'; }
-  if (root.isConnected && !root.classList.contains('dragging')) render();
+  // nicht neu zeichnen, solange gezogen wird oder die Auswahl offen ist; dann übernimmt das nächste render() die Sperren
+  if (root.isConnected && !root.classList.contains('dragging') && !root.querySelector('.sheet-bg')) render();
 }
 
 let cssDone = false;
@@ -273,7 +365,7 @@ function injectCss() {
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 @media(min-width:860px){#ffe .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:#f7f8fa;padding-bottom:4px}
-#ffe .fld{width:100%;max-width:520px;max-height:min(560px,52vh);display:block;margin:0 auto;touch-action:none}@media(min-width:860px){#ffe .fld{max-height:calc(100vh - 60px)}}
+#ffe .fld{width:100%;max-width:520px;max-height:min(520px,42vh);display:block;margin:0 auto;touch-action:none}@media(min-width:860px){#ffe .fld{max-height:calc(100vh - 60px)}}
 #ffe .z.s,#ffe .z.ol{cursor:grab}#ffe .z.lk{cursor:not-allowed;opacity:.75}
 #ffe .z.hint circle,#ffe .z.hint rect{stroke-width:3.5}
 #ffe.dragging .z.s:not(.ok),#ffe.dragging .z.ol:not(.ok){opacity:.3}
@@ -294,6 +386,14 @@ function injectCss() {
 #ffe footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 #ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:#e6e9ee;color:#0a0a0c}#ffe footer button[disabled]{opacity:.45;cursor:not-allowed}
 #ffe .lbl{display:grid;gap:6px;margin-top:12px;font-weight:700}
+#ffe .leg{margin:4px 0 0;text-align:center;font-size:11.5px;color:#6b7280}#ffe .leg i{font-weight:800}#ffe .leg b{color:#b3001b}
+#ffe .sheet-bg{position:fixed;inset:0;z-index:5;background:rgba(10,10,12,.4);display:flex;align-items:flex-end;justify-content:center}
+#ffe .sheet{width:min(520px,100%);max-height:78vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media(min-width:700px){#ffe .sheet-bg{align-items:center}#ffe .sheet{border-radius:18px}}
+#ffe .sheet h3{margin:0;font:900 italic 18px Inter,sans-serif}#ffe .sheet h4{margin:12px 0 6px;font:800 12px Inter,sans-serif;color:#6b7280;text-transform:none}
+#ffe .pk{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 12px;margin-bottom:6px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:pointer}
+#ffe .pk small{display:block;font-size:11.5px;color:#6b7280}#ffe .pk .pr{font:900 italic 15px Inter,sans-serif;color:#6b7280}#ffe .pk .pr.act{color:#0a0a0c;font-style:normal}
+#ffe .pk:hover{border-color:#e0142a}#ffe .pkcur .pk{background:#f3f4f6;cursor:default}#ffe .pk.clr{justify-content:center;color:#b4121f;font-weight:800}
 .ffe-ghost{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;margin:-18px 0 0 -40px;padding:8px 12px;border-radius:99px;background:#0a0a0c;color:#fff;font:800 13px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#ffe *{transition:none!important}}`;
   document.head.appendChild(st);

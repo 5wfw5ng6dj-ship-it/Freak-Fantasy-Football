@@ -185,7 +185,7 @@ grant select on leagues, members, lineups, ol_picks, kickoffs, player_team, invi
 grant execute on function save_lineup, save_ol_pick, claim_league, create_invite, redeem_invite, my_status, league_members, remove_member to authenticated;
 revoke execute on function save_lineup, save_ol_pick, claim_league, create_invite, redeem_invite, my_status, league_members, remove_member from anon, public;
 
--- ============ Liga-Einstellungen (z. B. IDP-Faktor je Duellgruppe) ============
+-- ============ Liga-Einstellungen (ligaeigenes IDP-Scoring) ============
 alter table leagues add column if not exists settings jsonb not null default '{}';
 
 create or replace function my_status(l text) returns json
@@ -202,6 +202,17 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_commish(l) then raise exception 'Nur der Kommissar kann Liga-Einstellungen ändern'; end if;
   if jsonb_typeof(s) <> 'object' then raise exception 'Ungültige Einstellungen'; end if;
+  -- IDP-Scoring: {all|DL|LB|DB: {idp_…: Zahl}}, nur Schritte von 0,5 zwischen −10 und 20
+  if s ? 'idpScoring' and s->'idpScoring' <> 'null'::jsonb then
+    if jsonb_typeof(s->'idpScoring') <> 'object' or exists (
+      select 1 from jsonb_each(s->'idpScoring') g
+      where g.key not in ('all','DL','LB','DB') or jsonb_typeof(g.value) <> 'object' or exists (
+        select 1 from jsonb_each(g.value) w
+        where w.key !~ '^idp_[a-z_0-9]+$' or jsonb_typeof(w.value) <> 'number'
+           or (w.value)::text::numeric * 2 <> round((w.value)::text::numeric * 2)
+           or (w.value)::text::numeric not between -10 and 20))
+    then raise exception 'Ungültiges IDP-Scoring (nur IDP-Stats, Werte in Schritten von 0,5)'; end if;
+  end if;
   update leagues set settings = s where league_id = l;
 end $$;
 grant execute on function set_settings to authenticated;

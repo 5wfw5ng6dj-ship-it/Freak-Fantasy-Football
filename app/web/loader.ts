@@ -10,7 +10,8 @@ import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
-import { balanceOf, REF_RATIO, type IdpScale, type Balance } from '../src/balance.js';
+import { suggestIdpScoring, REF_RATIO, TOL, type IdpSuggestion } from '../src/balance.js';
+import type { IdpScoring } from '../src/scoring.js';
 import type { Source } from '../src/source.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
@@ -70,9 +71,10 @@ class StaticSource implements Source {
 }
 const RAWDIR = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('rohdaten') : null;
 
-// IDP-Faktor (Liga-Einstellung): lokal je Liga oder vom Server
+// Liga-Einstellungen (ligaeigenes IDP-Scoring): lokal je Liga oder vom Server
+interface LeagueCfg { idpScoring?: IdpScoring | null; idpDecided?: boolean }
 const cfgKey = () => `ffl-cfg:${leagueId}`;
-const loadCfg = (): { idpScale?: IdpScale } => { try { return JSON.parse(ls.get(cfgKey()) || '{}'); } catch { return {}; } };
+const loadCfg = (): LeagueCfg => { try { return JSON.parse(ls.get(cfgKey()) || '{}'); } catch { return {}; } };
 
 class BrowserSource extends SleeperSource {
   /** Die Liga-Seite liefert die NFL-weiten Fehlschuss-Distanzen in ihrer live_meta.json mit (gleiche Herkunft, kein CORS-Problem). */
@@ -108,7 +110,7 @@ const CSS = `
 #ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
 #ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
 #ffl-acc-p .mem{display:grid;gap:6px}#ffl-acc-p .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p .mr small{display:block;color:#6b7280;font-size:12px;overflow-wrap:anywhere}
-#ffl-acc-p table.bal{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}#ffl-acc-p .bal th,#ffl-acc-p .bal td{padding:6px 4px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}#ffl-acc-p .bal th:first-child,#ffl-acc-p .bal td:first-child{text-align:left}#ffl-acc-p .bal input{width:72px;padding:6px;font-size:15px;text-align:right}#ffl-acc-p .note{font-size:12.5px;color:#6b7280}@media(max-width:520px){#ffl-acc-p .bal th:nth-child(5),#ffl-acc-p .bal td:nth-child(5){display:none}}
+#ffl-acc-p table.bal{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}#ffl-acc-p .bal th,#ffl-acc-p .bal td{padding:6px 4px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}#ffl-acc-p .bal th:first-child,#ffl-acc-p .bal td:first-child{text-align:left}#ffl-acc-p .bal input{width:72px;padding:6px;font-size:15px;text-align:right}#ffl-acc-p .note{font-size:12.5px;color:#6b7280}#ffl-acc-p .scroll{overflow-x:auto;margin:0 -4px}#ffl-acc-p .bal.ed td,#ffl-acc-p .bal.ed th{padding:4px 2px}#ffl-acc-p .bal.ed input{width:52px;padding:7px 4px;font-size:15px;text-align:center}#ffl-acc-p .bal.ed td:first-child{white-space:normal;font-size:12.5px;line-height:1.2}@media(max-width:520px){#ffl-acc-p .bal.sh th:nth-child(5),#ffl-acc-p .bal.sh td:nth-child(5){display:none}}
 #ffl-acc-p .err{color:#5b6270;font-size:13.5px;overflow-wrap:anywhere;min-height:18px}
 #ffl .inst{margin:16px 0 0;font-size:13px;color:#5b6270;text-align:center}.ffl-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,420px);background:#14171c;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}#ffl-bar2 [hidden]{display:none}
 #ffl-bar2{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
@@ -189,15 +191,18 @@ async function run() {
     const L0 = RAWDIR ? await new StaticSource(RAWDIR).json('league') : await new SleeperSource(leagueId).json('league');
     const store = member ? await cloud!.load(String(L0?.season ?? '')) : loadStore();
     const src: Source = RAWDIR ? new StaticSource(RAWDIR, picksToLegacy(store.ol)) : new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
-    const cfgSrc = member && status?.settings?.idpScale ? 'Liga' : loadCfg().idpScale ? 'nur dieser Browser' : '';
-    const idpScale: IdpScale | undefined = (member && status?.settings?.idpScale) || loadCfg().idpScale || undefined;
+    // Liga-Mitglieder nutzen die Einstellungen der Liga, alle anderen ihre eigenen (nur in diesem Browser)
+    const lcfg: LeagueCfg = (member ? status?.settings : loadCfg()) || {};
+    const idpScoring = lcfg.idpScoring && Object.keys(lcfg.idpScoring).length ? lcfg.idpScoring : null;
+    const canEdit = member ? !!status?.commish : true;
+    const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => { if (member) return (await cloud!.setSettings(c as Record<string, unknown>)) || undefined; ls.set(cfgKey(), JSON.stringify(c)); return undefined; };
     step(10, 'Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)');
     const L = await src.json('league');
     if (!L) throw new Error('Diese Liga-ID gibt es bei Sleeper nicht.');
     if (!isIdp(L)) throw new Error(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`);
     await src.json('players');
     step(45, 'Wochen und Prognose berechnen');
-    const data = await buildLeague(src, { lineups: store.lineups, idpScale });
+    const data = await buildLeague(src, { lineups: store.lineups, idpScoring });
     step(75, 'Kader, Profile und Statistiken aufbereiten');
     const extra = await buildExtra(src, data);
     step(100, 'Fertig');
@@ -208,11 +213,14 @@ async function run() {
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
     bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>${cloud ? `<button id="ffl-acc">${cloud.user ? 'Konto' : 'Anmelden'}</button>` : ''}<button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
     if (cloud) bar.querySelector('#ffl-acc')!.addEventListener('click', () => accountPanel(cloud, status, data));
-    const bal = balanceOf(data, idpScale || {}, leagueId);
-    const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'Duell-Balance'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
-    const openBal = () => balancePanel(bal, idpScale || {}, cfgSrc, member && !!status?.commish ? cloud : null, data);
-    sb.addEventListener('click', openBal);
-    if (bal.needed && !idpScale) alertBox('Diese Liga hat deutlich weniger IDP- als Offense-Punkte. Unter „Duell-Balance“ steht ein Vorschlag für einen IDP-Faktor.', openBal);
+    const sug = suggestIdpScoring(data, L.scoring_settings, idpScoring, leagueId);
+    const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'IDP-Scoring'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
+    sb.addEventListener('click', () => scoringPanel(sug, idpScoring, canEdit, member, saveCfg));
+    // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
+    if (!lcfg.idpDecided && canEdit) {
+      if (sug.needed && sug.mode !== 'keine') setupDialog(sug, member, saveCfg);
+      else void saveCfg({ ...lcfg, idpDecided: true });
+    }
     if (notice) alertBox(notice);
     bar.querySelector('#ffl-inst')!.addEventListener('click', install);
     document.body.appendChild(bar);
@@ -300,34 +308,84 @@ async function install() {
 }
 function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }
 
-// ---------- Duell-Balance: IDP-Faktor ansehen, Vorschlag übernehmen ----------
-function balancePanel(b: Balance, cur: IdpScale, src: string, cloud: Cloud | null, data: any) {
-  const box = document.createElement('div'); box.id = 'ffl-acc-p';
-  const nf = (x: number, d = 2) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const rows = [['QB', 'DL', 'QB ↔ DL'], ['RBTE', 'LB', 'RB+TE ↔ LB'], ['WR', 'DB', 'WR ↔ DB']] as const;
-  box.innerHTML = `<div class="box"><div class="hd2"><h2>Duell-Balance</h2><button class="x" aria-label="Schließen">×</button></div>
-    <p>Die Duelle funktionieren, wenn eine IDP-Gruppe etwa so viele Punkte holt wie die Offense-Gruppe, gegen die sie verteidigt. In der Referenzliga „IDP Dynasty“ (3 DL, 3 LB, 4 DB + IDP-Flex) erreichen die IDP-Gruppen 90–98 % der Offense. Ligen mit weniger IDP-Plätzen gleichen das mit einem Faktor auf die IDP-Punkte aus.</p>
-    <table class="bal"><thead><tr><th>Duell</th><th>Ø Offense</th><th>Ø IDP</th><th>Anteil</th><th>Referenz</th><th>Vorschlag</th><th>Faktor</th></tr></thead><tbody>
-    ${rows.map(([o, d, l]) => `<tr><td>${l}</td><td>${nf(b.avg[o])}</td><td>${nf(b.avg[d])}</td><td>${nf(b.ratio[d] * 100, 0)} %</td><td>${nf(REF_RATIO[d] * 100, 0)} %</td><td><b>×${nf(b.suggest[d])}</b></td><td><input type="number" min="0.5" max="5" step="0.05" data-g="${d}" value="${(cur as any)[d] ?? 1}"></td></tr>`).join('')}
-    </tbody></table>
-    <p class="note">Gemessen aus ${esc(b.basis)} (${b.n} Team-Wochen), ohne bereits angewendeten Faktor. ${src ? `Aktuell gilt der Faktor für: ${esc(src)}.` : 'Aktuell gilt kein Faktor.'}</p>
-    <div class="row" style="flex-wrap:wrap"><button class="sec" id="bal-sug">Vorschlag eintragen</button><button class="sec" id="bal-one">Alle auf 1,00</button><button id="bal-save">${cloud ? 'Für die Liga speichern' : 'Für mich speichern'}</button></div>
-    <p class="err" id="bal-err"></p></div>`;
-  document.body.appendChild(box);
-  const q = (s: string) => box.querySelector(s) as HTMLElement;
-  box.querySelector('.x')!.addEventListener('click', () => box.remove());
+// ---------- Ligaeigenes IDP-Scoring: Vorschlag beim Anlegen, später änderbar ----------
+const STAT: Record<string, string> = { idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assist-Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit', idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery' };
+const GL = [['DL', 'QB', 'DL ↔ QB'], ['LB', 'RB+TE', 'LB ↔ RB+TE'], ['DB', 'WR', 'DB ↔ WR']] as const;
+const nf = (x: number, d = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v: number, t: number) => (t > 0 ? Math.round((v / t) * 100) : 0);
+const half = (x: number) => Math.min(20, Math.max(-10, Math.round(x * 2) / 2));
+const WHY = 'In jedem Duell verteidigt eine IDP-Gruppe gegen eine Offense-Gruppe: DL gegen QB, LB gegen RB+TE, DB gegen WR. Ausgeglichen sind die Duelle, wenn beide Seiten im Schnitt etwa gleich viele Punkte holen. Wie viele IDP-Punkte zusammenkommen, hängt davon ab, wie viele IDP-Plätze und Manager eure Liga hat und wie die Stats gewichtet sind.';
+function overlay(html: string) {
+  const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(box);
+  box.querySelector('.x')?.addEventListener('click', () => box.remove());
   box.addEventListener('click', e => { if (e.target === box) box.remove(); });
-  const inputs = [...box.querySelectorAll<HTMLInputElement>('input[data-g]')];
-  q('#bal-sug').addEventListener('click', () => inputs.forEach(i => (i.value = String((b.suggest as any)[i.dataset.g!]))));
-  q('#bal-one').addEventListener('click', () => inputs.forEach(i => (i.value = '1')));
-  q('#bal-save').addEventListener('click', async () => {
-    const s: IdpScale = {}; for (const i of inputs) { const v = Math.min(5, Math.max(0.5, +i.value || 1)); if (Math.abs(v - 1) > 1e-9) (s as any)[i.dataset.g!] = Math.round(v * 100) / 100; }
-    const val = Object.keys(s).length ? { idpScale: s } : {};
-    if (cloud) { const e = await cloud.setSettings(val); if (e) return (q('#bal-err').textContent = e); }
-    else ls.set(cfgKey(), JSON.stringify(val));
+  return { box, q: (s: string) => box.querySelector(s) as HTMLElement };
+}
+/** Tabelle: Ø Offense, Ø IDP vorher/nachher als Anteil der Offense, Ziel. */
+function shareTable(b: IdpSuggestion, cols: [string, Record<string, number>][]) {
+  return `<table class="bal sh"><thead><tr><th>Duell</th><th>Ø Offense</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>Ziel</th></tr></thead><tbody>
+  ${GL.map(([g, , l]) => `<tr><td>${l}</td><td>${nf(b.off[g])}</td>${cols.map(([, v]) => { const p = pct(v[g], b.off[g]), ok = Math.abs(v[g] / b.target[g] - 1) <= TOL; return `<td${ok ? '' : ' style="color:#c2410c"'}>${nf(v[g])} <small>(${p} %)</small></td>`; }).join('')}<td>${Math.round(REF_RATIO[g] * 100)} %</td></tr>`).join('')}
+  </tbody></table>`;
+}
+/** Welche Werte gelten für welche Gruppe (ligaweit und Abweichungen je Position). */
+function valueRows(b: IdpSuggestion, s: IdpScoring) {
+  const keys = Object.keys(b.base), pos = (['DL', 'LB', 'DB'] as const).filter(g => s[g]);
+  return `<div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>${pos.length ? 'Alle' : 'Neu'}</th>${pos.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
+  ${keys.map(k => { const a = s.all?.[k] ?? b.base[k], ch = a !== b.base[k]; return `<tr><td>${STAT[k] || k}</td><td>${nf(b.base[k])}</td><td>${ch ? `<b>${nf(a)}</b>` : nf(a)}</td>${pos.map(g => `<td>${s[g]![k] != null ? `<b>${nf(s[g]![k])}</b>` : '–'}</td>`).join('')}</tr>`; }).join('')}
+  </tbody></table></div>${pos.length ? `<p class="note">Spalten ${pos.join(', ')}: abweichender Wert nur für diese Position, „–“ = wie bei „Alle“.</p>` : ''}`;
+}
+/** Einmal beim ersten Anlegen der Liga (lokal: erster Aufruf, Server: Kommissar nach dem Aktivieren). */
+function setupDialog(b: IdpSuggestion, league: boolean, save: (c: LeagueCfg) => Promise<string | undefined>) {
+  const { q } = overlay(`<div class="hd2"><h2>IDP-Scoring für eure Liga</h2></div>
+    <p>${WHY}</p>
+    <p>Mit dem Sleeper-Scoring eurer Liga holen die IDP-Gruppen deutlich weniger Punkte als die Offense, gegen die sie verteidigen. Die Duelle wären damit meist schon vor dem Kickoff entschieden. Wir schlagen deshalb ein <b>eigenes IDP-Scoring</b> vor: Einzelne Stats zählen mehr${b.mode === 'position' ? ', manche davon je Position unterschiedlich' : ''}. Es bleiben echte Stats eines echten Spieltags – kein Faktor, kein Aufschlag. Alle Werte stehen auf ganzen oder halben Punkten.</p>
+    <h3>So sieht es aus (${esc(b.basis)})</h3>${shareTable(b, [['IDP Sleeper', b.before], ['IDP neu', b.after]])}
+    <h3>Vorgeschlagene Werte</h3>${valueRows(b, b.scoring)}
+    <p class="note">Dieses IDP-Scoring führt zu ausgeglichenen Duellen: Die IDP-Gruppen holen damit etwa so viele Punkte wie in der Referenzliga „IDP Dynasty“. Offense, Kicker und Team-Defense bleiben unverändert. ${league ? 'Es gilt für alle Teams der Liga.' : 'Es gilt in diesem Browser.'} Ihr könnt es jederzeit unter „IDP-Scoring“ ändern oder zurücksetzen.</p>
+    <div class="row" style="flex-wrap:wrap"><button id="su-ok">Übernehmen</button><button class="sec" id="su-no">Sleeper-Scoring behalten</button></div>
+    <p class="err" id="su-err"></p>`);
+  const go = async (c: LeagueCfg) => { const e = await save(c); if (e) { q('#su-err').textContent = e; return; } location.reload(); };
+  q('#su-ok').addEventListener('click', () => go({ idpDecided: true, idpScoring: b.scoring }));
+  q('#su-no').addEventListener('click', () => go({ idpDecided: true, idpScoring: null }));
+}
+/** Jederzeit: Werte ansehen und (Kommissar bzw. lokal) ändern, mit Live-Vorschau der Duell-Anteile. */
+function scoringPanel(b: IdpSuggestion, cur: IdpScoring | null, canEdit: boolean, league: boolean, save: (c: LeagueCfg) => Promise<string | undefined>) {
+  const keys = Object.keys(b.base), G3 = ['DL', 'LB', 'DB'] as const, dis = canEdit ? '' : ' disabled';
+  const inp = (k: string, g: string, v: number | undefined, ph = '') => `<input type="number" step="0.5" min="-10" max="20" inputmode="decimal" data-k="${k}" data-g="${g}" value="${v ?? ''}" placeholder="${ph}"${dis}>`;
+  const { box, q } = overlay(`<div class="hd2"><h2>IDP-Scoring</h2><button class="x" aria-label="Schließen">×</button></div>
+    <p>${WHY} ${cur ? 'Eure Liga nutzt ein eigenes IDP-Scoring für ausgeglichene Duelle.' : 'Eure Liga nutzt das Sleeper-Scoring.'}</p>
+    <div id="sp-share"></div>
+    <h3>Werte je Stat</h3>
+    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>Alle</th>${G3.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
+    ${keys.map(k => `<tr><td>${STAT[k] || k}</td><td>${nf(b.base[k])}</td><td>${inp(k, 'all', cur?.all?.[k] ?? b.base[k])}</td>${G3.map(g => `<td>${inp(k, g, cur?.[g]?.[k], '=')}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    <p class="note">Nur Schritte von 0,5. Leere Felder bei DL, LB oder DB bedeuten: gleicher Wert wie bei „Alle“. Touchdowns, Safeties und Bonusstufen bleiben wie bei Sleeper. ${canEdit ? (league ? 'Änderungen gelten für die ganze Liga, auch rückwirkend für die Auswertung.' : 'Änderungen gelten in diesem Browser.') : 'Nur der Kommissar kann das IDP-Scoring ändern.'}</p>
+    ${canEdit ? `<div class="row" style="flex-wrap:wrap"><button class="sec" id="sp-sug">Ausgeglichenen Vorschlag eintragen</button><button class="sec" id="sp-sl">Sleeper-Werte</button><button id="sp-save">${league ? 'Für die Liga speichern' : 'Speichern'}</button></div>` : ''}
+    <p class="err" id="sp-err"></p>`);
+  box.querySelector('.box')!.setAttribute('style', 'width:min(640px,100%)');
+  const inputs = [...box.querySelectorAll<HTMLInputElement>('input[data-k]')];
+  const read = (): IdpScoring => {
+    const s: IdpScoring = {};
+    for (const i of inputs) {
+      if (i.value.trim() === '') continue;
+      const v = half(+i.value.replace(',', '.')), k = i.dataset.k!, g = i.dataset.g as 'all' | 'DL' | 'LB' | 'DB';
+      const ref = g === 'all' ? b.base[k] : (s.all?.[k] ?? b.base[k]);
+      if (v !== ref) (s[g] ||= {})[k] = v;
+    }
+    return s;
+  };
+  const fill = (s: IdpScoring | null) => { for (const i of inputs) { const k = i.dataset.k!, g = i.dataset.g as keyof IdpScoring; i.value = g === 'all' ? String(s?.all?.[k] ?? b.base[k]) : (s?.[g]?.[k] != null ? String(s[g]![k]) : ''); } upd(); };
+  const upd = () => { q('#sp-share').innerHTML = shareTable(b, [['IDP Sleeper', b.before], ['IDP so', b.evaluate(read())]]); };
+  inputs.forEach(i => { i.addEventListener('input', upd); i.addEventListener('change', () => { if (i.value.trim() !== '') i.value = String(half(+i.value.replace(',', '.'))); upd(); }); });
+  upd();
+  if (!canEdit) return;
+  q('#sp-sug').addEventListener('click', () => fill(b.scoring));
+  q('#sp-sl').addEventListener('click', () => fill(null));
+  q('#sp-save').addEventListener('click', async () => {
+    const s = read(), e = await save({ idpDecided: true, idpScoring: Object.keys(s).length ? s : null });
+    if (e) { q('#sp-err').textContent = e; return; }
     location.reload();
   });
-  void data;
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => (leagueId ? run() : startScreen()));

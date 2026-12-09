@@ -1,21 +1,26 @@
-// Test: IDP-Faktor wirkt auf die IDP-Gruppen, der Vorschlag bleibt nach Anwendung stabil und bringt die Anteile auf Referenzniveau.
+// Test: IDP-Scoring-Vorschlag (nur 0,5-Schritte) bringt die Duelle in den Referenzbereich, wirkt nur auf IDP und bleibt stabil.
 import { buildLeague } from '../src/build.js';
 import { buildExtra } from '../src/extra.js';
 import { FileSource } from '../src/node.js';
-import { balanceOf, REF_RATIO } from '../src/balance.js';
+import { suggestIdpScoring, REF_RATIO, TOL } from '../src/balance.js';
 const ok = (c: boolean, m: string) => { if (!c) { console.error('FEHLER:', m); process.exit(1); } console.log('ok:', m); };
+const grp = (d: any, g: string) => d.weeks.flat(2).reduce((a: number, s: any) => a + s.p.filter((p: any) => p[2] === g).reduce((x: number, p: any) => x + p[3], 0), 0) / d.weeks.flat(2).length;
 for (const dir of process.argv.slice(2)) {
-  const src = new FileSource(dir), d0 = await buildLeague(src), b0 = balanceOf(d0, {}, 'x');
-  const d1 = await buildLeague(src, { idpScale: b0.suggest }), b1 = balanceOf(d1, b0.suggest, 'x'), ex = await buildExtra(src, d1);
-  ok(JSON.stringify(b1.suggest) === JSON.stringify(b0.suggest), `${dir}: Vorschlag stabil nach Anwendung`);
-  const grp = (d: any, g: string) => d.weeks.flat(2).reduce((a: number, s: any) => a + s.p.filter((p: any) => p[2] === g).reduce((x: number, p: any) => x + p[3], 0), 0);
+  console.log('==', dir);
+  const src = new FileSource(dir), L = await src.json('league'), d0 = await buildLeague(src), b0 = suggestIdpScoring(d0, L.scoring_settings, null, 'x');
+  console.log('   Vorschlag', b0.mode, JSON.stringify(b0.scoring));
+  for (const g of ['DL', 'LB', 'DB'] as const) console.log(`   ${g}: Offense ${b0.off[g].toFixed(1)} · Sleeper ${b0.before[g].toFixed(1)} (${(b0.before[g] / b0.off[g] * 100).toFixed(0)} %) → ${b0.after[g].toFixed(1)} (${(b0.after[g] / b0.off[g] * 100).toFixed(0)} %), Ziel ${(REF_RATIO[g] * 100).toFixed(0)} %`);
+  const vals = Object.values(b0.scoring).flatMap(o => Object.values(o as Record<string, number>));
+  ok(vals.every(v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9), 'alle Werte auf ,0 oder ,5');
+  ok(Math.abs(grp(d0, 'DL') - b0.before.DL) < 0.01, 'Messung ohne Vorschlag = gebaute Daten');
+  const d1 = await buildLeague(src, { idpScoring: b0.scoring }), ex = await buildExtra(src, d1);
   for (const g of ['DL', 'LB', 'DB'] as const) {
-    const r = grp(d1, g) / grp(d0, g);
-    ok(Math.abs(r - b0.suggest[g]) < 0.01, `${g}: Punkte ×${r.toFixed(3)} (Faktor ${b0.suggest[g]})`);
-    const share = b0.ratio[g] * b0.suggest[g];
-    ok(Math.abs(share - REF_RATIO[g]) < 0.04, `${g}: Anteil danach ${(share * 100).toFixed(0)} % (Referenz ${(REF_RATIO[g] * 100).toFixed(0)} %)`);
+    const real = grp(d1, g);
+    ok(Math.abs(real - b0.after[g]) / b0.after[g] < 0.03, `${g}: gebaut ${real.toFixed(2)} ≈ vorhergesagt ${b0.after[g].toFixed(2)} (Aufstellung kann sich minimal ändern)`);
+    ok(Math.abs(real / b0.target[g] - 1) <= TOL + 0.02, `${g}: ${(real / b0.off[g] * 100).toFixed(0)} % der Offense (Ziel ${(REF_RATIO[g] * 100).toFixed(0)} % ±10)`);
   }
-  ok(ex.live_meta.idpScale === b0.suggest || JSON.stringify(ex.live_meta.idpScale) === JSON.stringify(b0.suggest), 'Faktor steht in live_meta (für Live-Punkte der Website)');
-  const offSame = ['QB', 'RBTE', 'WR'].every(g => Math.abs(grp(d1, g) - grp(d0, g)) < 1e-6);
-  ok(offSame, 'Offense unverändert');
+  ok(['QB', 'RBTE', 'WR'].every(g => Math.abs(grp(d1, g) - grp(d0, g)) < 1e-6), 'Offense unverändert');
+  ok(JSON.stringify(ex.live_meta.idpScoring) === JSON.stringify(b0.scoring), 'IDP-Scoring steht in live_meta (Live-Punkte der Website)');
+  const b1 = suggestIdpScoring(d1, L.scoring_settings, b0.scoring, 'x');
+  ok(b1.balancedNow, 'nach Übernahme als ausgeglichen erkannt');
 }

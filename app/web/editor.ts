@@ -3,7 +3,7 @@
  * Kaderplätze ziehen, dazu die OL-Wahl als ganze Line oder bis zu fünf einzelne OL-Spieler.
  * Gespeichert wird vorerst nur im Browser; mit Datenbank-Anbindung wandert das in save_lineup/save_ol_pick.
  */
-import { customScoring, normProj, pts, type Sc } from '../src/scoring.js';
+import { normProj, pts, scoringWith, type Sc } from '../src/scoring.js';
 import { slotOk, validateLineup, type Lineups } from '../src/lineup.js';
 import { optimize, type Group, type OptInput } from '../src/optimize.js';
 import { olPlayers, validateOLPick, OL_MAX_PLAYERS, type OLPick, type OLPlayer } from '../src/olpick.js';
@@ -63,16 +63,16 @@ export async function openEditor(o: {
   injectCss();
   if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>Aufstellung</h2><button class="x" aria-label="Schließen">×</button></div><p class="note">Es gibt keine kommende Woche mehr, die Saison ist vorbei.</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
   const week = nxt.week, slots: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
-  const IDS: Record<string, number> = data.idpScale || {};
-  const SC: Sc = customScoring(L.scoring_settings), SKILL: Sc = { ...SC, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
+  const { SC, SCO, SCG } = scoringWith(L.scoring_settings, data.idpScoring);
+  const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const [pj, mn] = await Promise.all([src.json(`proj/proj_w${week}`), src.json(`matchups/w${week}`)]) as any[];
-  const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC) * (IDS[g] || 1); };
+  const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SCG[g] || SC); };
   const ACT = (await src.json(`stats/w${week}`)) || {}, DONE = new Set<string>(nxt.done || []);
-  const scOf = (pid: string) => { const g = GROUP[posOf(pid)]; return g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SC; };
+  const scOf = (pid: string) => { const g = GROUP[posOf(pid)]; return g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SCG[g] || SC; };
   /** Erzielte Punkte, wenn das Spiel vorbei ist, sonst Prognose. DEF zeigt keine Punkte (zählt nur über Stops und Big Plays). */
   const ptsOf = (pid: string): { v: number; act: boolean } | null => {
     if (!pid || pid === '0' || posOf(pid) === 'DEF') return null;
-    if (DONE.has(teamOf(pid))) return { v: ACT[pid] ? pts(ACT[pid], scOf(pid)) * (IDS[GROUP[posOf(pid)]] || 1) : 0, act: true };
+    if (DONE.has(teamOf(pid))) return { v: ACT[pid] ? pts(ACT[pid], scOf(pid)) : 0, act: true };
     const v = proj(pid); return v == null ? null : { v, act: false };
   };
   const playing = new Set<string>(); for (const g of SCH || []) if (g.week === week) { playing.add(g.home); playing.add(g.away); }

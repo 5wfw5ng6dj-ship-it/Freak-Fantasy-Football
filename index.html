@@ -1430,7 +1430,8 @@ function vScoring(){
   ${grp('Quarterback',qb,L('Sacks und unvollständige Pässe kosten nichts, eine geworfene Interception −2. Fumbles zählen nur, wenn der Ball verloren geht.','Sacks and incompletions cost nothing, an interception thrown −2. Fumbles only count when lost.'))}
   ${grp('Running Back · Tight End · Wide Receiver',sk,L('Jedes erlaufene oder erfangene First Down bringt 0,5. Fumbles zählen nur, wenn der Ball verloren geht.','Each rushing or receiving first down is worth 0.5. Fumbles only count when lost.'))}
   ${grp('Kicker',kk)}
-  ${grp('IDP · DL, LB, DB',idp)}
+  ${grp('IDP · DL, LB, DB',idp,LM.idpScoring?L('Ligaeigenes IDP-Scoring für ausgeglichene Duelle: Die Werte sind so gewählt, dass die IDP-Gruppen etwa so viele Punkte holen wie die Offense, gegen die sie verteidigen.','League IDP scoring for balanced duels: values are set so IDP groups score about as much as the offense they defend against.'):'')}
+  ${['DL','LB','DB'].filter(g=>LM.idpScoring&&LM.idpScoring[g]&&Object.keys(LM.idpScoring[g]).length).map(g=>grp(`IDP · ${g} – ${L('abweichend','different')}`,Object.keys(LM.idpScoring[g]).map(k=>row(k,LM.idpScoring[g][k])),L(`Diese Werte gelten nur für ${g}-Spieler, alle anderen Stats wie oben.`,`These values apply to ${g} players only, all other stats as above.`))).join('')}
   ${grp(L('Team-Defense · Turnover &amp; ST','Team defense · Turnover &amp; ST'),tst,L('Zugelassene Punkte, Yards und Team-Sacks zählen nicht – das Stoppen läuft über die IDP-Duelle.','Points and yards allowed and team sacks do not count – stopping drives is handled by the IDP duels.'))}
   ${grp(L('Stopps gegen den Kicker-Boden','Stops against the kicker floor'),[row('pu',-STW.pu,L('Erzwungener Punt (Team-Defense)','Forced punt (team defense)')),row('fd',-STW.fd,L('Gestoppter 4th Down (Team-Defense)','4th-down stop (team defense)'))],L('Abzug vom Kicker des Gegners über alle drei Duelle zusammen, Floor = max(0; (K − Stopps) / 3).','Deducted from the opposing kicker across all three duels combined, floor = max(0; (K − stops) / 3).'))}
   ${grp(L('Strafen (alle Positionen)','Penalties (all positions)'),pen)}
@@ -1834,24 +1835,24 @@ const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
 function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
   const mt=i?g.B.t:g.A.t,ot0=i?g.A.t:g.B.t,me=rnpTot(q,mt),ot=rnpTot(q,ot0);
   return `<div class="lproj${me>ot?' win '+(i?'tb':'ta'):''}">${L('Prognose','Projected')} ${f1(me)}</div>`}
-function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
+function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,SKILL=Object.assign({},LM.SCO||SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
   const M={QB:'QB',RB:'RBTE',FB:'RBTE',TE:'RBTE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB'},OFF=new Set(['QB','RBTE','WR']);
   const BPS={int:2,fum_rec:2,ff:1,safe:4,blk_kick:2,def_td:6,st_td:6};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v},r2=v=>Math.round(v*100)/100;
   const pi=pid=>P[pid]||[pid,'','',[],''];
   const offpos=pid=>{const p=pi(pid);for(const f of [p[1]].concat(p[3]))if(OFF.has(M[f]))return M[f]};
   const group=(slot,pid)=>(slot==='FLEX'||slot==='REC_FLEX'||slot==='SUPER_FLEX'||slot==='WRRB_FLEX')?offpos(pid):slot==='IDP_FLEX'?M[pi(pid)[1]]:({RB:'RBTE',TE:'RBTE'}[slot]||M[slot]||slot);
-  const IDS=LM.idpScale||{};
+  // ligaeigenes IDP-Scoring je Position (ligaweite Werte stecken schon in LM.SC)
+  const IPS=(LM.idpScoring)||{},SCG={},DG={};for(const g of ['DL','LB','DB'])if(IPS[g]&&Object.keys(IPS[g]).length){SCG[g]=Object.assign({},SC,IPS[g]);DG[g]={};for(const k in IPS[g])DG[g][k]=IPS[g][k]-(SC[k]||0)}
   const pp=x.players_points||{},started=t=>DONE.has(t)||LIVE.has(t),pl=[];let dfn=null,qbt='';
   (x.starters||[]).forEach((pid,i)=>{const slot=LM.rp[i];if(!slot||pid==='0')return;if(slot==='DEF'){dfn=pid;return}
     const p=pi(pid),n=p[0],pos=p[1],tm=p[2],on=started(tm),s=on?(STA[pid]||{}):(zero?{}:(PRJ[pid]||{}));if(slot==='QB'&&!qbt)qbt=tm;
-    let gg,v;if(slot==='K'){gg='K';v=pts(s,SC)}else{gg=group(slot,pid);v=OFF.has(gg)?pts(s,gg==='QB'?QBS:SKILL):(on?(pp[pid]||0)+pts(s,SCD):pts(s,SC))}
-    const sc=['K','DL','LB','DB'].includes(gg)?SC:(gg==='QB'?QBS:SKILL);
+    let gg,v;if(slot==='K'){gg='K';v=pts(s,SC)}else{gg=group(slot,pid);v=OFF.has(gg)?pts(s,gg==='QB'?QBS:SKILL):(on?(pp[pid]||0)+pts(s,SCD)+(DG[gg]?pts(s,DG[gg]):0):pts(s,SCG[gg]||SC))}
+    const sc=['DL','LB','DB'].includes(gg)?(SCG[gg]||SC):gg==='K'?SC:(gg==='QB'?QBS:SKILL);
     const sx=Object.keys(sc).filter(k=>sc[k]&&s[k]&&k.indexOf('pts_allow')!==0&&k.indexOf('yds_allow')!==0).map(k=>[k,r2(s[k]),r2(s[k]*sc[k])]);
     if(on){const py=s.penalty_yd||0,pc=s.penalty||0;if(py){sx.push(['penalty_yd',py,r2(-.1*py)]);v-=.1*py}else if(pc&&gg==='K'){sx.push(['penalty_k',pc,r2(-.5*pc)]);v-=.5*pc}}
-    const kf=IDS[gg];if(kf&&kf!==1){v*=kf;for(const q of sx)q[2]=r2(q[2]*kf)}
     const e=[n,pos,gg,r2(v),slot,on?'':p[4],(on||zero)?1:(Object.keys(s).length?1:0),sx];if(on){e.push('fin');if(LIVE.has(tm))e.push('live')}
-    else if(zero){const s2=PRJ[pid]||{};e.pj=r2((slot==='K'?pts(s2,SC):OFF.has(gg)?pts(s2,gg==='QB'?QBS:SKILL):pts(s2,SC))*(kf||1))}pl.push(e)});
+    else if(zero){const s2=PRJ[pid]||{};e.pj=r2(slot==='K'?pts(s2,SC):OFF.has(gg)?pts(s2,gg==='QB'?QBS:SKILL):pts(s2,SCG[gg]||SC))}pl.push(e)});
   const don=!!dfn&&started(dfn),ds=(dfn?(don?STA[dfn]:(zero?null:PRJ[dfn])):null)||{};
   let pu,fd;if(don){pu=ds.def_forced_punts||0;fd=ds.def_4_and_stop||0}else if(zero){pu=0;fd=0}else{const a=(LM.stopAvg||{})[dfn]||[0,0];pu=a[0];fd=a[1]}
   const orig=r2((x.starters||[]).filter(p=>p!=='0').reduce((t,pid)=>{const on=pid===dfn?don:started(pi(pid)[2]);return t+(on?(pp[pid]||0):(zero?0:pts(PRJ[pid]||{},SC0)))},0));
@@ -1889,11 +1890,11 @@ async function liveWaiver(J,B,wk,started){const now=Date.now();if(WAIV&&now-WAIV
   for(const w of [tw+1,tw+2,tw+3])if(w<=18&&!LPRJN.f[w]){try{LPRJN.f[w]=await J(B+'/projections/nfl/regular/'+LM.season+'/'+w)}catch(e){LPRJN.f[w]={}}}
   WAIV=calcWaiver(tw,LPRJN.d,LOCK,LPRJN.f);WAIVT=now}
 let WPF=null;
-function calcWaiver(tw,PRJ,LOCK,FUT){PRJ=normPrj(PRJ);LOCK=LOCK||new Set();FUT=FUT||{};const SC=LM.SC,P=LM.players,SKILL=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
+function calcWaiver(tw,PRJ,LOCK,FUT){PRJ=normPrj(PRJ);LOCK=LOCK||new Set();FUT=FUT||{};const SC=LM.SC,P=LM.players,SKILL=Object.assign({},LM.SCO||SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
   const PG={QB:'QB',RB:'RB',FB:'RB',TE:'TE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB',DEF:'DEF'};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v};
   const OA=oppAll(),rostered=new Set();const ridOf={};for(const r of (LROS||[]))for(const pid of (r.players||[])){rostered.add(pid);ridOf[pid]=r.roster_id}
-  const info=pid=>{const p=P[pid];if(!p)return null;const g=PG[p[1]];if(!g||g==='DEF')return null;const s=PRJ[pid]||{},sc=g==='QB'?QBS:['RB','TE','WR'].includes(g)?SKILL:SC;
+  const info=pid=>{const p=P[pid];if(!p)return null;const g=PG[p[1]];if(!g||g==='DEF')return null;const s=PRJ[pid]||{},sc=g==='QB'?QBS:['RB','TE','WR'].includes(g)?SKILL:Object.assign({},SC,((LM.idpScoring||{})[g])||{});
     const out=/^(Out|IR|PUP|Sus|Doubtful)/i.test(p[4]||''),bye=BYE[p[2]]===tw,o0=OA.get(p[0]),o=o0&&o0.g===g&&(!o0.t||o0.t===p[2])?o0:null;
     let ppg=o?o.ppg:0;if(!o&&ridOf[pid]){for(const r of (ROS[ridOf[pid]]||[]))if(r[0]===p[0]&&r[7])ppg=r[6]/r[7]}
     const rp=pts(s,sc),gp=o?o.gp:0,ppgS=o?ppg*gp/(gp+2):ppg,lc=D.weeks.length;

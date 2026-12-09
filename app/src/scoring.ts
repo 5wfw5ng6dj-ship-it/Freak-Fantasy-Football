@@ -26,6 +26,24 @@ export function normProj(s: Stats | undefined): Stats | undefined {
   return o;
 }
 
+/**
+ * Ligaeigenes IDP-Scoring (Vorschlag beim Anlegen der Liga): ligaweite Stat-Gewichte (all) und,
+ * wo das nicht reicht, positionsabhängige Gewichte (DL, LB, DB). Offense und Kicker bleiben unverändert.
+ */
+export interface IdpScoring { all?: Sc; DL?: Sc; LB?: Sc; DB?: Sc }
+export const IDP_GROUPS = ['DL', 'LB', 'DB'] as const;
+/** Wirksames Scoring: SCO für die Offense (ligaeigene IDP-Werte gelten nicht für Offense-Spieler), SC für IDP/K, SCG je IDP-Gruppe (SC + Positionswerte), DG = Abweichung je Gruppe gegenüber SC. */
+export function scoringWith(sc0: Sc, idp?: IdpScoring | null) {
+  const SCO: Sc = customScoring(sc0), SC: Sc = { ...SCO, ...(idp?.all || {}) };
+  const SCG: Record<string, Sc> = {}, DG: Record<string, Sc> = {};
+  for (const g of IDP_GROUPS) {
+    const o = idp?.[g]; if (!o || !Object.keys(o).length) continue;
+    SCG[g] = { ...SC, ...o }; DG[g] = {};
+    for (const k in o) if (o[k] !== (SC[k] ?? 0)) DG[g][k] = o[k] - (SC[k] ?? 0);
+  }
+  return { SC, SCO, SCG, DG };
+}
+
 export const pts = (st: Stats, sc: Sc): number => { const t = new PySum(); for (const k in sc) t.add(sc[k] * (st[k] ?? 0)); return t.value; };
 
 // ---------- exakte Distanzen verschossener FGs (nflverse stats_player_week) ----------

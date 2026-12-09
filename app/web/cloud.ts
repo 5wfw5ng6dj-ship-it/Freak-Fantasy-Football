@@ -1,3 +1,4 @@
+import type { IdpScoring } from '../src/scoring.js';
 /**
  * Gemeinsames Speichern über Supabase: Login per E-Mail-Link, Liga aktivieren, Einladungen, Aufstellungen und OL-Wahl.
  * Ohne Eintrag in config.json (supabaseUrl, supabaseAnonKey) bleibt die App im lokalen Modus.
@@ -15,7 +16,7 @@ export interface SbLike {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
   from(table: string): { select(cols: string): { eq(c: string, v: unknown): { eq(c: string, v: unknown): PromiseLike<{ data: any[] | null; error: { message: string } | null }> } } };
 }
-export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { idpScale?: Record<string, number> } | null }
+export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { idpScoring?: IdpScoring | null; idpDecided?: boolean } | null }
 export interface Member { roster_id: number; email: string | null; invited: boolean }
 
 const msg = (e: { message: string } | null) => (e ? e.message.replace(/^.*?ERROR:\s*/, '') : null);

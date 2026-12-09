@@ -52,8 +52,12 @@ select * from league_members('L1') order by roster_id;
 
 -- Liga-Einstellungen
 select set_config('request.uid','00000000-0000-0000-0000-000000000001',false);
-select set_settings('L1','{"idpScale":{"DL":1.8,"LB":1.5,"DB":1.4}}');
+select set_settings('L1','{"idpDecided":true,"idpScoring":{"all":{"idp_tkl_solo":1.5,"idp_sack":4},"DB":{"idp_pass_def":2.5}}}');
 select my_status('L1')->'settings' as einstellungen;
+\echo 'ERWARTET FEHLER: Wert nicht auf 0,5'
+select set_settings('L1','{"idpScoring":{"all":{"idp_sack":3.3}}}');
+\echo 'ERWARTET FEHLER: kein IDP-Stat'
+select set_settings('L1','{"idpScoring":{"all":{"pass_td":10}}}');
 select set_config('request.uid','00000000-0000-0000-0000-000000000003',false);
 \echo 'ERWARTET FEHLER: Einstellungen nur Kommissar'
 select set_settings('L1','{}');

@@ -3,7 +3,7 @@
  * 1:1-Portierung von tools/build.py, damit beide Ergebnisse identisch sind.
  */
 import { pyRound, PySum, pySum } from './pyround.js';
-import { BP_CUSTOM, customScoring, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
+import { BP_CUSTOM, scoringWith, type IdpScoring, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
 import { applyLineups, type Lineups } from './lineup.js';
 
@@ -17,7 +17,7 @@ const clampF = (x: number) => Math.min(1.2, Math.max(0.8, x));
 const isAlpha = (s: string) => /^[A-Za-z]+$/.test(s);
 
 export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups;
-  /** IDP-Faktor je Duellgruppe für Ligen mit weniger IDP-Plätzen (1 = unverändert) */ idpScale?: Partial<Record<'DL' | 'LB' | 'DB', number>> }
+  /** ligaeigenes IDP-Scoring (ligaweit und/oder je Position) */ idpScoring?: IdpScoring | null }
 
 export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const log = opt.log ?? (() => {});
@@ -26,16 +26,17 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   if (!L) throw new Error('Liga nicht gefunden – Liga-ID prüfen');
   const rp: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const SC0: Sc = L.scoring_settings;
-  const SC = customScoring(SC0);
+  const { SC, SCO, SCG, DG } = scoringWith(SC0, opt.idpScoring);
   let nfv: NflverseMisses | null = null;
   nfv = await loadMisses(src, L.season);
   log('nflverse-Kicker:', nfv ? nfv.size : 0);
   let CURW = 0;
   const DSC: Sc = {};
-  for (const k in SC) if (['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) && SC[k] !== (SC0[k] ?? 0)) DSC[k] = SC[k] - (SC0[k] ?? 0);
+  // Abweichung vom Sleeper-Scoring für Spieler, deren Punkte aus Sleeper kommen (IDP in abgeschlossenen Wochen)
+  for (const k in SC) if ((['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_')) && SC[k] !== (SC0[k] ?? 0)) DSC[k] = SC[k] - (SC0[k] ?? 0);
   const U: Record<string, any> = Object.fromEntries((users as any[]).map(u => [u.user_id, u]));
   const BP = BP_CUSTOM;
-  const SKILL: Sc = { ...SC, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
   const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const offpos = (pid: string) => { for (const f of [P[pid].position, ...(P[pid].fantasy_positions || [])]) if (OFF.has(M[f])) return M[f]; return undefined; };
   const group = (slot: string, pid: string): string | undefined => {
@@ -72,9 +73,9 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
         if (mx) v += mx[0];
       } else {
         gg = group(slot, pid);
-        v = OFF.has(gg!) ? pts(s, gg === 'QB' ? QBS : SKILL) : (proj ? pts(s, SC) : (x.players_points[pid] ?? 0) + pts(s, DSC));
+        v = OFF.has(gg!) ? pts(s, gg === 'QB' ? QBS : SKILL) : (proj ? pts(s, SCG[gg!] || SC) : (x.players_points[pid] ?? 0) + pts(s, DSC) + (DG[gg!] ? pts(s, DG[gg!]) : 0));
       }
-      const sc = ['K', 'DL', 'LB', 'DB'].includes(gg!) ? SC : (gg === 'QB' ? QBS : SKILL);
+      const sc = ['DL', 'LB', 'DB'].includes(gg!) ? (SCG[gg!] || SC) : gg === 'K' ? SC : (gg === 'QB' ? QBS : SKILL);
       let sx: any[] = [];
       for (const k in sc) { const w = sc[k]; if (w && s[k] && !k.startsWith('pts_allow') && !k.startsWith('yds_allow')) sx.push([k, pyRound(s[k], 2), pyRound(s[k] * w, 2)]); }
       if (slot === 'K' && mx) sx = sx.filter(e => !e[0].startsWith('fgmiss')).concat(mx[1]);
@@ -83,8 +84,6 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
         if (py) { sx.push(['penalty_yd', py, pyRound(-0.1 * py, 2)]); v += -0.1 * py; }
         else if (pc && gg === 'K') { sx.push(['penalty_k', pc, pyRound(-0.5 * pc, 2)]); v += -0.5 * pc; }
       }
-      const k = opt.idpScale?.[gg as 'DL' | 'LB' | 'DB'];
-      if (k != null && k !== 1) { v *= k; sx = sx.map(e => [e[0], e[1], pyRound(e[2] * k, 2), ...e.slice(3)]); }
       pl.push([n, pos, gg, pyRound(v, 2), slot, proj ? (pinfo.injury_status || '') : '', proj ? (Object.keys(s).length ? 1 : 0) : 1, sx]);
     }
     let ds: Stats = dfn ? (st[dfn] || {}) : {};
@@ -208,7 +207,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     if (DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
   }
   const data = {
-    scoring: SC, rp, ...(opt.idpScale ? { idpScale: opt.idpScale } : {}), olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
+    scoring: SC, rp, ...(opt.idpScoring ? { idpScoring: opt.idpScoring } : {}), olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
     playoffTeams: L.settings.playoff_teams, teams, weeks, next: nxt, fut, regEnd: (L.settings.playoff_week_start ?? 15) - 1,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));

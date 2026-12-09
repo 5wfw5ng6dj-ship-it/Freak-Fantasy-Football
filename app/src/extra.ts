@@ -3,7 +3,7 @@
  * 1:1-Portierung von tools/build_extra.py.
  */
 import { pyRound, PySum, pySum } from './pyround.js';
-import { customScoring, missRows, pts, type Sc, type Stats } from './scoring.js';
+import { scoringWith, missRows, pts, type Sc, type Stats } from './scoring.js';
 import { loadMisses } from './build.js';
 import type { Source } from './source.js';
 
@@ -30,13 +30,13 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   const log = opt.log ?? (() => {});
   const [P, L, R, SCH0] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p)));
   const SCH: any[] = SCH0 || [];
-  const SC0: Sc = L.scoring_settings, SC = customScoring(SC0);
+  const SC0: Sc = L.scoring_settings, { SC, SCO, SCG } = scoringWith(SC0, D.idpScoring);
   const NW: number = D.weeks.length;
   const ST: Record<number, Record<string, Stats>> = {};
   await Promise.all(Array.from({ length: NW }, (_, i) => i + 1).map(async w => { ST[w] = (await src.json(`stats/w${w}`)) || {}; }));
   const SEAS: Record<number, Record<string, Stats>> = {};
   await Promise.all([2023, 2024, 2025, 2026].map(async y => { SEAS[y] = (await src.json(`season_${y}`)) || {}; }));
-  const SKILL: Sc = { ...SC, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
   const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const spts = (s: Stats) => { const t = new PySum(); for (const k in s) { const v = s[k]; if (k in SC && isNum(v)) t.add(v * SC[k]); } return pyRound(t.value, 1); };
   const sxOf = (s: Stats, sc: Sc) => { const o: any[] = []; for (const k in sc) { const wt = sc[k]; if (wt && s[k] && !k.startsWith('pts_allow') && !k.startsWith('yds_allow')) o.push([k, pyRound(s[k], 2), pyRound(s[k] * wt, 2)]); } return o; };
@@ -95,14 +95,12 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
       if (started[w - 1].has(n)) continue;
       const s = ST[w][pid];
       if (!s || !(s.gp || s.off_snp || s.def_snp)) continue;
-      const sc = ['K', 'DL', 'LB', 'DB'].includes(gg) ? SC : (gg === 'QB' ? QBS : SKILL);
+      const sc = ['DL', 'LB', 'DB'].includes(gg) ? (SCG[gg] || SC) : gg === 'K' ? SC : (gg === 'QB' ? QBS : SKILL);
       let v = pts(s, sc);
       const sx = sxOf(s, sc);
       const py = s.penalty_yd || 0, pc = s.penalty || 0;
       if (py) { sx.push(['penalty_yd', py, pyRound(-0.1 * py, 2)]); v += -0.1 * py; }
       else if (pc && gg === 'K') { sx.push(['penalty_k', pc, pyRound(-0.5 * pc, 2)]); v += -0.5 * pc; }
-      const k = D.idpScale?.[gg];
-      if (k != null && k !== 1) { v *= k; for (const e of sx) e[2] = pyRound(e[2] * k, 2); }
       ent[w] = [pyRound(v, 2), sx];
     }
     extra[n] = { pos, g: gg, t: r.roster_id, w: ent };
@@ -153,7 +151,7 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
       const off = ['QB', 'RB', 'WR', 'TE'].includes(g);
       const [sn, tm] = off ? [s.off_snp ?? 0, s.tm_off_snp ?? 0] : [s.def_snp ?? 0, s.tm_def_snp ?? 0];
       if (!sn) continue;
-      const sc = g === 'QB' ? QBS : (off ? SKILL : SC);
+      const sc = g === 'QB' ? QBS : (off ? SKILL : SCG[g] || SC);
       const pt = pyRound(pts(s, sc), 1);
       const G = (k: string) => pyRound(s[k] || 0, 1);
       if (off) rows.push([w, pt, sn, tm, G('rush_att') + G('rec_tgt'), tplays(w, t), G('rush_rz_att'), G('rec_rz_tgt'), G('rec_tgt'), G('rush_td'), G('rec_td'), G('pass_att') + G('pass_sack'), G('pass_td'), G('pass_rz_att')]);
@@ -165,7 +163,7 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
         const xs: Record<number, any[]> = {};
         for (let w = 1; w <= NW; w++) {
           const s = ST[w][pid]; if (!s || !s.gp) continue;
-          const sc = g === 'QB' ? QBS : (['RB', 'WR', 'TE'].includes(g) ? SKILL : SC);
+          const sc = g === 'QB' ? QBS : (['RB', 'WR', 'TE'].includes(g) ? SKILL : SCG[g] || SC);
           const sx = sxOf(s, sc); if (sx.length) xs[w] = sx;
         }
         if (Object.keys(xs).length) oppo[n].x = xs;
@@ -184,10 +182,10 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   for (const pid in lpl) { const p = P[pid]; if (p && (p.injury_status || p.injury_body_part)) linj[pid] = [p.injury_status || '', p.injury_body_part || '', p.injury_start_date || '', (p.injury_notes || '').slice(0, 160), p.practice_participation || '', p.news_updated || 0]; }
   const sto: Record<string, [number, number][]> = {};
   for (let w = 1; w <= NW; w++) for (const tm in ST[w]) { const s = ST[w][tm]; if (isAlpha(tm) && tm.length <= 3 && s.gp) (sto[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]); }
-  const SCD: Sc = {}; for (const k of ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td']) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
+  const SCD: Sc = {}; for (const k of Object.keys(SC).filter(k => ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_'))) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
   const stopAvg: Record<string, number[]> = {}; for (const k in sto) { const v = sto[k]; if (v.length) stopAvg[k] = [pyRound(pySum(v.map(x => x[0])) / v.length, 2), pyRound(pySum(v.map(x => x[1])) / v.length, 2)]; }
   const nfv = await loadMisses(src, L.season);
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], ...(D.idpScale ? { idpScale: D.idpScale } : {}) };
+  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], ...(D.idpScoring ? { idpScoring: D.idpScoring, SCO } : {}) };
 
   // --- hist (Transaktionen je Spieler) ---
   const hist: Record<string, any[]> = {};

@@ -202,16 +202,17 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_commish(l) then raise exception 'Nur der Kommissar kann Liga-Einstellungen ändern'; end if;
   if jsonb_typeof(s) <> 'object' then raise exception 'Ungültige Einstellungen'; end if;
-  -- IDP-Scoring: {all|DL|LB|DB: {idp_…: Zahl}}, nur Schritte von 0,5 zwischen −10 und 20
-  if s ? 'idpScoring' and s->'idpScoring' <> 'null'::jsonb then
-    if jsonb_typeof(s->'idpScoring') <> 'object' or exists (
-      select 1 from jsonb_each(s->'idpScoring') g
+  -- Ligaeigenes Scoring: {all: {Stat: Zahl}, DL|LB|DB: {idp_…: Zahl}} zwischen −50 und 50;
+  -- IDP-Stats (außer Yards) nur in Schritten von 0,5
+  if s ? 'scoringOverride' and s->'scoringOverride' <> 'null'::jsonb then
+    if jsonb_typeof(s->'scoringOverride') <> 'object' or exists (
+      select 1 from jsonb_each(s->'scoringOverride') g
       where g.key not in ('all','DL','LB','DB') or jsonb_typeof(g.value) <> 'object' or exists (
         select 1 from jsonb_each(g.value) w
-        where w.key !~ '^idp_[a-z_0-9]+$' or jsonb_typeof(w.value) <> 'number'
-           or (w.value)::text::numeric * 2 <> round((w.value)::text::numeric * 2)
-           or (w.value)::text::numeric not between -10 and 20))
-    then raise exception 'Ungültiges IDP-Scoring (nur IDP-Stats, Werte in Schritten von 0,5)'; end if;
+        where w.key !~ '^[a-z][a-z_0-9]*$' or (g.key <> 'all' and w.key !~ '^idp_') or jsonb_typeof(w.value) <> 'number'
+           or (w.value)::text::numeric not between -50 and 50
+           or (w.key ~ '^idp_' and w.key !~ '_yd$' and (w.value)::text::numeric * 2 <> round((w.value)::text::numeric * 2))))
+    then raise exception 'Ungültiges Scoring (IDP-Werte nur in Schritten von 0,5, Positionswerte nur für IDP-Stats)'; end if;
   end if;
   update leagues set settings = s where league_id = l;
 end $$;

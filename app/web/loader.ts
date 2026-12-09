@@ -10,8 +10,10 @@ import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
-import { suggestIdpScoring, REF_RATIO, TOL, type IdpSuggestion } from '../src/balance.js';
-import type { IdpScoring } from '../src/scoring.js';
+import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
+import { customScoring, type ScoringOverride, type Sc } from '../src/scoring.js';
+import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
+import { idpStarters } from '../src/duels.js';
 import type { Source } from '../src/source.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
@@ -72,7 +74,7 @@ class StaticSource implements Source {
 const RAWDIR = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('rohdaten') : null;
 
 // Liga-Einstellungen (ligaeigenes IDP-Scoring): lokal je Liga oder vom Server
-interface LeagueCfg { idpScoring?: IdpScoring | null; idpDecided?: boolean }
+interface LeagueCfg { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean }
 const cfgKey = () => `ffl-cfg:${leagueId}`;
 const loadCfg = (): LeagueCfg => { try { return JSON.parse(ls.get(cfgKey()) || '{}'); } catch { return {}; } };
 
@@ -110,7 +112,7 @@ const CSS = `
 #ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
 #ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
 #ffl-acc-p .mem{display:grid;gap:6px}#ffl-acc-p .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p .mr small{display:block;color:#6b7280;font-size:12px;overflow-wrap:anywhere}
-#ffl-acc-p table.bal{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}#ffl-acc-p .bal th,#ffl-acc-p .bal td{padding:6px 4px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}#ffl-acc-p .bal th:first-child,#ffl-acc-p .bal td:first-child{text-align:left}#ffl-acc-p .bal input{width:72px;padding:6px;font-size:15px;text-align:right}#ffl-acc-p .note{font-size:12.5px;color:#6b7280}#ffl-acc-p .scroll{overflow-x:auto;margin:0 -4px}#ffl-acc-p .bal.ed td,#ffl-acc-p .bal.ed th{padding:4px 2px}#ffl-acc-p .bal.ed input{width:52px;padding:7px 4px;font-size:15px;text-align:center}#ffl-acc-p .bal.ed td:first-child{white-space:normal;font-size:12.5px;line-height:1.2}@media(max-width:520px){#ffl-acc-p .bal.sh th:nth-child(5),#ffl-acc-p .bal.sh td:nth-child(5){display:none}}
+#ffl-acc-p table.bal{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}#ffl-acc-p .bal th,#ffl-acc-p .bal td{padding:6px 4px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}#ffl-acc-p .bal th:first-child,#ffl-acc-p .bal td:first-child{text-align:left}#ffl-acc-p .bal input{width:72px;padding:6px;font-size:15px;text-align:right}#ffl-acc-p .note{font-size:12.5px;color:#6b7280}#ffl-acc-p .scroll{overflow-x:auto;margin:0 -4px}#ffl-acc-p td.sub{font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;padding-top:10px}#ffl-acc-p .bal.sh td{vertical-align:top}#ffl-acc-p .bal.sh small{color:#6b7280}#ffl-acc-p ul.chg{list-style:none;padding:0;margin:6px 0}#ffl-acc-p ul.chg li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p ul.chg small{color:#6b7280;font-weight:700}#ffl-acc-p .bal.ed td,#ffl-acc-p .bal.ed th{padding:4px 2px}#ffl-acc-p .bal.ed input{width:52px;padding:7px 4px;font-size:15px;text-align:center}#ffl-acc-p .bal.ed td:first-child{white-space:normal;font-size:12.5px;line-height:1.2}@media(max-width:520px){#ffl-acc-p .bal.sh th:nth-child(5),#ffl-acc-p .bal.sh td:nth-child(5){display:none}}
 #ffl-acc-p .err{color:#5b6270;font-size:13.5px;overflow-wrap:anywhere;min-height:18px}
 #ffl .inst{margin:16px 0 0;font-size:13px;color:#5b6270;text-align:center}.ffl-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,420px);background:#14171c;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}#ffl-bar2 [hidden]{display:none}
 #ffl-bar2{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
@@ -193,7 +195,7 @@ async function run() {
     const src: Source = RAWDIR ? new StaticSource(RAWDIR, picksToLegacy(store.ol)) : new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
     // Liga-Mitglieder nutzen die Einstellungen der Liga, alle anderen ihre eigenen (nur in diesem Browser)
     const lcfg: LeagueCfg = (member ? status?.settings : loadCfg()) || {};
-    const idpScoring = lcfg.idpScoring && Object.keys(lcfg.idpScoring).length ? lcfg.idpScoring : null;
+    const scoringOverride = lcfg.scoringOverride && Object.keys(lcfg.scoringOverride).length ? lcfg.scoringOverride : null;
     const canEdit = member ? !!status?.commish : true;
     const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => { if (member) return (await cloud!.setSettings(c as Record<string, unknown>)) || undefined; ls.set(cfgKey(), JSON.stringify(c)); return undefined; };
     step(10, 'Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)');
@@ -202,7 +204,7 @@ async function run() {
     if (!isIdp(L)) throw new Error(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`);
     await src.json('players');
     step(45, 'Wochen und Prognose berechnen');
-    const data = await buildLeague(src, { lineups: store.lineups, idpScoring });
+    const data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
     step(75, 'Kader, Profile und Statistiken aufbereiten');
     const extra = await buildExtra(src, data);
     step(100, 'Fertig');
@@ -213,13 +215,14 @@ async function run() {
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
     bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>${cloud ? `<button id="ffl-acc">${cloud.user ? 'Konto' : 'Anmelden'}</button>` : ''}<button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
     if (cloud) bar.querySelector('#ffl-acc')!.addEventListener('click', () => accountPanel(cloud, status, data));
-    const sug = suggestIdpScoring(data, L.scoring_settings, idpScoring, leagueId);
-    const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'IDP-Scoring'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
-    sb.addEventListener('click', () => scoringPanel(sug, idpScoring, canEdit, member, saveCfg));
+    const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId);
+    const sb = document.createElement('button'); sb.id = 'ffl-sc'; sb.textContent = 'Scoring'; bar.insertBefore(sb, bar.querySelector('#ffl-sw'));
+    const ctx: Ctx = { b: sug, sc0: L.scoring_settings, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
+    sb.addEventListener('click', () => scoringPanel(ctx, scoringOverride, canEdit));
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
-    if (!lcfg.idpDecided && canEdit) {
-      if (sug.needed && sug.mode !== 'keine') setupDialog(sug, member, saveCfg);
-      else void saveCfg({ ...lcfg, idpDecided: true });
+    if (!lcfg.scoringDecided && canEdit) {
+      if (sug.needed && sug.changes.length) setupDialog(ctx);
+      else void saveCfg({ ...lcfg, scoringDecided: true });
     }
     if (notice) alertBox(notice);
     bar.querySelector('#ffl-inst')!.addEventListener('click', install);
@@ -308,81 +311,104 @@ async function install() {
 }
 function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }
 
-// ---------- Ligaeigenes IDP-Scoring: Vorschlag beim Anlegen, später änderbar ----------
-const STAT: Record<string, string> = { idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assist-Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit', idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery' };
-const GL = [['DL', 'QB', 'DL ↔ QB'], ['LB', 'RB+TE', 'LB ↔ RB+TE'], ['DB', 'WR', 'DB ↔ WR']] as const;
+// ---------- Ligaeigenes Scoring: Vorschlag beim Anlegen, später änderbar ----------
+interface Ctx { b: Suggestion; sc0: Sc; idpN: number; league: boolean; save: (c: LeagueCfg) => Promise<string | undefined> }
 const nf = (x: number, d = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
-const pct = (v: number, t: number) => (t > 0 ? Math.round((v / t) * 100) : 0);
-const half = (x: number) => Math.min(20, Math.max(-10, Math.round(x * 2) / 2));
-const WHY = 'In jedem Duell verteidigt eine IDP-Gruppe gegen eine Offense-Gruppe: DL gegen QB, LB gegen RB+TE, DB gegen WR. Ausgeglichen sind die Duelle, wenn beide Seiten im Schnitt etwa gleich viele Punkte holen. Wie viele IDP-Punkte zusammenkommen, hängt davon ab, wie viele IDP-Plätze und Manager eure Liga hat und wie die Stats gewichtet sind.';
-function overlay(html: string) {
-  const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(box);
+const half = (x: number) => Math.min(30, Math.max(-10, Math.round(x * 2) / 2));
+const lab = (k: string) => STAT_LABEL[k] || k;
+const WHY = 'In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in unserer Referenzliga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.';
+function modeText(c: Ctx) {
+  const n = c.b.count;
+  return n === 3 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit drei Duellen: QB gegen DL, RB+TE gegen LB, WR gegen DB.`
+    : n === 2 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit zwei Duellen: RB+TE gegen DL+LB, WR gegen DB. Der QB punktet direkt (volle Punkte und OL-Boost).`
+    : `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit einem Duell: RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).`;
+}
+function overlay(html: string, wide = false) {
+  const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.innerHTML = `<div class="box"${wide ? ' style="width:min(640px,100%)"' : ''}>${html}</div>`; document.body.appendChild(box);
   box.querySelector('.x')?.addEventListener('click', () => box.remove());
-  box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+  box.addEventListener('click', e => { if (e.target === box && box.querySelector('.x')) box.remove(); });
   return { box, q: (s: string) => box.querySelector(s) as HTMLElement };
 }
-/** Tabelle: Ø Offense, Ø IDP vorher/nachher als Anteil der Offense, Ziel. */
-function shareTable(b: IdpSuggestion, cols: [string, Record<string, number>][]) {
-  return `<table class="bal sh"><thead><tr><th>Duell</th><th>Ø Offense</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>Ziel</th></tr></thead><tbody>
-  ${GL.map(([g, , l]) => `<tr><td>${l}</td><td>${nf(b.off[g])}</td>${cols.map(([, v]) => { const p = pct(v[g], b.off[g]), ok = Math.abs(v[g] / b.target[g] - 1) <= TOL; return `<td${ok ? '' : ' style="color:#c2410c"'}>${nf(v[g])} <small>(${p} %)</small></td>`; }).join('')}<td>${Math.round(REF_RATIO[g] * 100)} %</td></tr>`).join('')}
-  </tbody></table>`;
+/** Je Duell Ø Offense : Ø IDP und Anteil am Ziel, für mehrere Scorings nebeneinander. */
+function shareTable(b: Suggestion, cols: [string, DuelVal[]][]) {
+  return `<table class="bal sh"><thead><tr><th>Duell</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>Ziel</th></tr></thead><tbody>
+  ${b.duels.map((d, i) => `<tr><td>${d.label}</td>${cols.map(([, v]) => { const e = b.errors(v)[i], ok = Math.abs(e) <= TOL; return `<td${ok ? '' : ' style="color:#c2410c"'}>${nf(v[i].O)} : ${nf(v[i].I)}<br><small>IDP ${Math.round((v[i].I / v[i].O) * 100)} %</small></td>`; }).join('')}<td>${Math.round(d.ratio * 100)} %</td></tr>`).join('')}
+  </tbody></table><p class="note">Ø Punkte je Team und Woche: Offense : IDP (${esc(b.basis)}). Ziel = IDP-Anteil an der Offense wie in der Referenzliga, ±10 % gelten als fair.</p>`;
 }
-/** Welche Werte gelten für welche Gruppe (ligaweit und Abweichungen je Position). */
-function valueRows(b: IdpSuggestion, s: IdpScoring) {
-  const keys = Object.keys(b.base), pos = (['DL', 'LB', 'DB'] as const).filter(g => s[g]);
-  return `<div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>${pos.length ? 'Alle' : 'Neu'}</th>${pos.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
-  ${keys.map(k => { const a = s.all?.[k] ?? b.base[k], ch = a !== b.base[k]; return `<tr><td>${STAT[k] || k}</td><td>${nf(b.base[k])}</td><td>${ch ? `<b>${nf(a)}</b>` : nf(a)}</td>${pos.map(g => `<td>${s[g]![k] != null ? `<b>${nf(s[g]![k])}</b>` : '–'}</td>`).join('')}</tr>`; }).join('')}
-  </tbody></table></div>${pos.length ? `<p class="note">Spalten ${pos.join(', ')}: abweichender Wert nur für diese Position, „–“ = wie bei „Alle“.</p>` : ''}`;
+function changeList(c: Ctx, ov: ScoringOverride) {
+  const rows = c.b.changes.length ? c.b.changes : [];
+  if (ov !== c.b.scoring) return '';
+  return `<ul class="chg">${rows.map(x => `<li><span>${lab(x.key)}${x.scope === 'all' ? '' : ` <small>nur ${x.scope}</small>`}</span><b>${nf(x.from)} → ${nf(x.to)}</b></li>`).join('')}</ul>`;
 }
 /** Einmal beim ersten Anlegen der Liga (lokal: erster Aufruf, Server: Kommissar nach dem Aktivieren). */
-function setupDialog(b: IdpSuggestion, league: boolean, save: (c: LeagueCfg) => Promise<string | undefined>) {
-  const { q } = overlay(`<div class="hd2"><h2>IDP-Scoring für eure Liga</h2></div>
-    <p>${WHY}</p>
-    <p>Mit dem Sleeper-Scoring eurer Liga holen die IDP-Gruppen deutlich weniger Punkte als die Offense, gegen die sie verteidigen. Die Duelle wären damit meist schon vor dem Kickoff entschieden. Wir schlagen deshalb ein <b>eigenes IDP-Scoring</b> vor: Einzelne Stats zählen mehr${b.mode === 'position' ? ', manche davon je Position unterschiedlich' : ''}. Es bleiben echte Stats eines echten Spieltags – kein Faktor, kein Aufschlag. Alle Werte stehen auf ganzen oder halben Punkten.</p>
-    <h3>So sieht es aus (${esc(b.basis)})</h3>${shareTable(b, [['IDP Sleeper', b.before], ['IDP neu', b.after]])}
-    <h3>Vorgeschlagene Werte</h3>${valueRows(b, b.scoring)}
-    <p class="note">Dieses IDP-Scoring führt zu ausgeglichenen Duellen: Die IDP-Gruppen holen damit etwa so viele Punkte wie in der Referenzliga „IDP Dynasty“. Offense, Kicker und Team-Defense bleiben unverändert. ${league ? 'Es gilt für alle Teams der Liga.' : 'Es gilt in diesem Browser.'} Ihr könnt es jederzeit unter „IDP-Scoring“ ändern oder zurücksetzen.</p>
-    <div class="row" style="flex-wrap:wrap"><button id="su-ok">Übernehmen</button><button class="sec" id="su-no">Sleeper-Scoring behalten</button></div>
+function setupDialog(c: Ctx) {
+  const b = c.b, nch = b.changes.length;
+  const { q } = overlay(`<div class="hd2"><h2>Scoring für eure Liga</h2></div>
+    <p>${WHY}</p><p>${modeText(c)}</p>
+    <p>Mit eurem bisherigen Scoring wären die Duelle unausgeglichen. Wir schlagen deshalb vor, <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b> eures Scorings anzupassen – nur in Schritten von 0,5, alles andere bleibt wie bei euch. Es bleiben echte Stats eines echten Spieltags, kein Faktor, kein Aufschlag.</p>
+    <h3>Was sich ändert</h3>${changeList(c, b.scoring)}
+    <h3>So wirkt es</h3>${shareTable(b, [['Bisher', b.before], ['Vorschlag', b.after]])}
+    <p class="note">Dieses Scoring führt zu ausgeglichenen Duellen. ${c.league ? 'Es gilt für alle Teams der Liga.' : 'Es gilt in diesem Browser.'} Ihr könnt es jederzeit unter „Scoring“ ändern oder zurücksetzen.</p>
+    <div class="row" style="flex-wrap:wrap"><button id="su-ok">Übernehmen</button><button class="sec" id="su-no">Bisheriges Scoring behalten</button><button class="sec" id="su-fr">Default Freak Scoring</button></div>
     <p class="err" id="su-err"></p>`);
-  const go = async (c: LeagueCfg) => { const e = await save(c); if (e) { q('#su-err').textContent = e; return; } location.reload(); };
-  q('#su-ok').addEventListener('click', () => go({ idpDecided: true, idpScoring: b.scoring }));
-  q('#su-no').addEventListener('click', () => go({ idpDecided: true, idpScoring: null }));
+  const go = async (cfg: LeagueCfg) => { const e = await c.save(cfg); if (e) { q('#su-err').textContent = e; return; } location.reload(); };
+  q('#su-ok').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: b.scoring }));
+  q('#su-no').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: null }));
+  q('#su-fr').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: freakOverride(c.sc0) }));
 }
-/** Jederzeit: Werte ansehen und (Kommissar bzw. lokal) ändern, mit Live-Vorschau der Duell-Anteile. */
-function scoringPanel(b: IdpSuggestion, cur: IdpScoring | null, canEdit: boolean, league: boolean, save: (c: LeagueCfg) => Promise<string | undefined>) {
-  const keys = Object.keys(b.base), G3 = ['DL', 'LB', 'DB'] as const, dis = canEdit ? '' : ' disabled';
-  const inp = (k: string, g: string, v: number | undefined, ph = '') => `<input type="number" step="0.5" min="-10" max="20" inputmode="decimal" data-k="${k}" data-g="${g}" value="${v ?? ''}" placeholder="${ph}"${dis}>`;
-  const { box, q } = overlay(`<div class="hd2"><h2>IDP-Scoring</h2><button class="x" aria-label="Schließen">×</button></div>
-    <p>${WHY} ${cur ? 'Eure Liga nutzt ein eigenes IDP-Scoring für ausgeglichene Duelle.' : 'Eure Liga nutzt das Sleeper-Scoring.'}</p>
+/** Jederzeit: Werte ansehen und (Kommissar bzw. lokal) ändern, mit Live-Vorschau der Duelle. */
+function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
+  const b = c.b, G3 = ['DL', 'LB', 'DB'] as const, dis = canEdit ? '' : ' disabled';
+  const lv = customScoring(c.sc0), leagueVal = (k: string) => lv[k] ?? 0;
+  const keys = [...ADJ_IDP, ...ADJ_OFF].filter(k => leagueVal(k) || cur?.all?.[k] != null || G3.some(g => cur?.[g]?.[k] != null));
+  const editable = new Set(keys);
+  // Werte außerhalb der Tabelle (z. B. aus dem Default Freak Scoring) bleiben beim Speichern erhalten
+  let extra: Sc = Object.fromEntries(Object.entries(cur?.all || {}).filter(([k]) => !editable.has(k)));
+  const inp = (k: string, g: string, v: number | undefined, ph = '') => `<input type="number" step="0.5" inputmode="decimal" data-k="${k}" data-g="${g}" value="${v ?? ''}" placeholder="${ph}"${dis}>`;
+  const row = (k: string) => { const idp = k.startsWith('idp_'); return `<tr><td>${lab(k)}</td><td>${nf(leagueVal(k))}</td><td>${inp(k, 'all', cur?.all?.[k] ?? leagueVal(k))}</td>${G3.map(g => `<td>${idp ? inp(k, g, cur?.[g]?.[k], '=') : ''}</td>`).join('')}</tr>`; };
+  const { box, q } = overlay(`<div class="hd2"><h2>Scoring</h2><button class="x" aria-label="Schließen">×</button></div>
+    <p>${WHY}</p><p>${modeText(c)}</p>
     <div id="sp-share"></div>
     <h3>Werte je Stat</h3>
-    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>Alle</th>${G3.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
-    ${keys.map(k => `<tr><td>${STAT[k] || k}</td><td>${nf(b.base[k])}</td><td>${inp(k, 'all', cur?.all?.[k] ?? b.base[k])}</td>${G3.map(g => `<td>${inp(k, g, cur?.[g]?.[k], '=')}</td>`).join('')}</tr>`).join('')}
+    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Liga</th><th>Alle</th>${G3.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
+    <tr><td colspan="6" class="sub">IDP</td></tr>${keys.filter(k => k.startsWith('idp_')).map(row).join('')}
+    <tr><td colspan="6" class="sub">Offense</td></tr>${keys.filter(k => !k.startsWith('idp_')).map(row).join('')}
     </tbody></table></div>
-    <p class="note">Nur Schritte von 0,5. Leere Felder bei DL, LB oder DB bedeuten: gleicher Wert wie bei „Alle“. Touchdowns, Safeties und Bonusstufen bleiben wie bei Sleeper. ${canEdit ? (league ? 'Änderungen gelten für die ganze Liga, auch rückwirkend für die Auswertung.' : 'Änderungen gelten in diesem Browser.') : 'Nur der Kommissar kann das IDP-Scoring ändern.'}</p>
-    ${canEdit ? `<div class="row" style="flex-wrap:wrap"><button class="sec" id="sp-sug">Ausgeglichenen Vorschlag eintragen</button><button class="sec" id="sp-sl">Sleeper-Werte</button><button id="sp-save">${league ? 'Für die Liga speichern' : 'Speichern'}</button></div>` : ''}
-    <p class="err" id="sp-err"></p>`);
-  box.querySelector('.box')!.setAttribute('style', 'width:min(640px,100%)');
+    <p class="note" id="sp-extra"></p>
+    <p class="note">„Liga“ = euer Sleeper-Scoring. Nur Schritte von 0,5. Leere Felder bei DL, LB oder DB bedeuten: gleicher Wert wie bei „Alle“. ${canEdit ? (c.league ? 'Änderungen gelten für die ganze Liga, auch rückwirkend für die Auswertung.' : 'Änderungen gelten in diesem Browser.') : 'Nur der Kommissar kann das Scoring ändern.'}</p>
+    ${canEdit ? `<div class="row" style="flex-wrap:wrap"><button class="sec" id="sp-sug">Fairer Vorschlag</button><button class="sec" id="sp-sl">Scoring der Liga</button><button class="sec" id="sp-fr">Default Freak Scoring</button><button id="sp-save">${c.league ? 'Für die Liga speichern' : 'Speichern'}</button></div>` : ''}
+    <p class="err" id="sp-err"></p>`, true);
   const inputs = [...box.querySelectorAll<HTMLInputElement>('input[data-k]')];
-  const read = (): IdpScoring => {
-    const s: IdpScoring = {};
-    for (const i of inputs) {
-      if (i.value.trim() === '') continue;
-      const v = half(+i.value.replace(',', '.')), k = i.dataset.k!, g = i.dataset.g as 'all' | 'DL' | 'LB' | 'DB';
-      const ref = g === 'all' ? b.base[k] : (s.all?.[k] ?? b.base[k]);
-      if (v !== ref) (s[g] ||= {})[k] = v;
+  const read = (): ScoringOverride => {
+    const s: ScoringOverride = Object.keys(extra).length ? { all: { ...extra } } : {};
+    for (const i of inputs) if (i.dataset.g === 'all' && i.value.trim() !== '') { const v = half(+i.value.replace(',', '.')), k = i.dataset.k!; if (v !== leagueVal(k)) (s.all ||= {})[k] = v; }
+    for (const i of inputs) if (i.dataset.g !== 'all' && i.value.trim() !== '') {
+      const v = half(+i.value.replace(',', '.')), k = i.dataset.k!, g = i.dataset.g as 'DL' | 'LB' | 'DB';
+      if (v !== (s.all?.[k] ?? leagueVal(k))) (s[g] ||= {})[k] = v;
     }
     return s;
   };
-  const fill = (s: IdpScoring | null) => { for (const i of inputs) { const k = i.dataset.k!, g = i.dataset.g as keyof IdpScoring; i.value = g === 'all' ? String(s?.all?.[k] ?? b.base[k]) : (s?.[g]?.[k] != null ? String(s[g]![k]) : ''); } upd(); };
-  const upd = () => { q('#sp-share').innerHTML = shareTable(b, [['IDP Sleeper', b.before], ['IDP so', b.evaluate(read())]]); };
+  const upd = () => {
+    q('#sp-share').innerHTML = shareTable(b, [['Liga', b.before], ['So', b.evaluate(read())]]);
+    const n = Object.keys(extra).length;
+    q('#sp-extra').textContent = n ? `Dazu ${n} weitere Werte aus dem Default Freak Scoring (Yards, Boni, Kicker, Team-Defense …), die hier nicht einzeln aufgeführt sind.` : '';
+  };
+  const fill = (s: ScoringOverride | null) => {
+    for (const i of inputs) { const k = i.dataset.k!, g = i.dataset.g as keyof ScoringOverride; i.value = g === 'all' ? String(s?.all?.[k] ?? leagueVal(k)) : (s?.[g]?.[k] != null ? String(s[g]![k]) : ''); }
+    upd();
+  };
   inputs.forEach(i => { i.addEventListener('input', upd); i.addEventListener('change', () => { if (i.value.trim() !== '') i.value = String(half(+i.value.replace(',', '.'))); upd(); }); });
   upd();
   if (!canEdit) return;
-  q('#sp-sug').addEventListener('click', () => fill(b.scoring));
-  q('#sp-sl').addEventListener('click', () => fill(null));
+  q('#sp-sug').addEventListener('click', () => { extra = {}; fill(b.scoring); });
+  q('#sp-sl').addEventListener('click', () => { extra = {}; fill(null); });
+  q('#sp-fr').addEventListener('click', () => {
+    const fo = freakOverride(c.sc0);
+    extra = Object.fromEntries(Object.entries(fo.all || {}).filter(([k]) => !editable.has(k)));
+    fill({ all: Object.fromEntries([...editable].map(k => [k, FREAK_DEFAULT[k] ?? 0])) });
+  });
   q('#sp-save').addEventListener('click', async () => {
-    const s = read(), e = await save({ idpDecided: true, idpScoring: Object.keys(s).length ? s : null });
+    const s = read(), e = await c.save({ scoringDecided: true, scoringOverride: Object.keys(s).length ? s : null });
     if (e) { q('#sp-err').textContent = e; return; }
     location.reload();
   });

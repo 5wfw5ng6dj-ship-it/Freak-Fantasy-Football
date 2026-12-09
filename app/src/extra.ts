@@ -30,7 +30,7 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   const log = opt.log ?? (() => {});
   const [P, L, R, SCH0] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p)));
   const SCH: any[] = SCH0 || [];
-  const SC0: Sc = L.scoring_settings, { SC, SCO, SCG } = scoringWith(SC0, D.idpScoring);
+  const SC0: Sc = L.scoring_settings, { SC, SCO, SCG, extraKeys } = scoringWith(SC0, D.scoringOverride);
   const NW: number = D.weeks.length;
   const ST: Record<number, Record<string, Stats>> = {};
   await Promise.all(Array.from({ length: NW }, (_, i) => i + 1).map(async w => { ST[w] = (await src.json(`stats/w${w}`)) || {}; }));
@@ -182,10 +182,10 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   for (const pid in lpl) { const p = P[pid]; if (p && (p.injury_status || p.injury_body_part)) linj[pid] = [p.injury_status || '', p.injury_body_part || '', p.injury_start_date || '', (p.injury_notes || '').slice(0, 160), p.practice_participation || '', p.news_updated || 0]; }
   const sto: Record<string, [number, number][]> = {};
   for (let w = 1; w <= NW; w++) for (const tm in ST[w]) { const s = ST[w][tm]; if (isAlpha(tm) && tm.length <= 3 && s.gp) (sto[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]); }
-  const SCD: Sc = {}; for (const k of Object.keys(SC).filter(k => ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_'))) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
+  const SCD: Sc = {}; for (const k of Object.keys(SC).filter(k => ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_') || extraKeys.includes(k))) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
   const stopAvg: Record<string, number[]> = {}; for (const k in sto) { const v = sto[k]; if (v.length) stopAvg[k] = [pyRound(pySum(v.map(x => x[0])) / v.length, 2), pyRound(pySum(v.map(x => x[1])) / v.length, 2)]; }
   const nfv = await loadMisses(src, L.season);
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], ...(D.idpScoring ? { idpScoring: D.idpScoring, SCO } : {}) };
+  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], ...(D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {}) };
 
   // --- hist (Transaktionen je Spieler) ---
   const hist: Record<string, any[]> = {};

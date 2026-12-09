@@ -1,120 +1,197 @@
 /**
- * Ausgeglichene Duelle für jede Liga: In jedem Duell verteidigt eine IDP-Gruppe gegen eine Offense-Gruppe
- * (DL ↔ QB, LB ↔ RB+TE, DB ↔ WR). Ausgeglichen ist es, wenn die IDP-Gruppe etwa so viele Punkte holt
- * wie die Offense, gegen die sie verteidigt. Weniger IDP-Plätze, weniger Manager oder ein sparsames
- * IDP-Scoring verschieben dieses Verhältnis. Statt eines Faktors schlägt die App deshalb beim Anlegen
- * der Liga ein IDP-Scoring vor: einzelne Stats werden höher (oder niedriger) gewichtet, nur in Schritten
- * von 0,5. Reicht ein ligaweites Scoring nicht, kommen positionsabhängige Werte hinzu.
+ * Faire Duelle für jede Liga. In jedem Duell verteidigen IDP-Gruppen gegen Offense-Gruppen. Fair ist es, wenn die
+ * IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in der Referenzliga „IDP Dynasty“.
+ *
+ * Ausgangspunkt ist immer das Scoring der Liga selbst. Der Vorschlag ändert so wenige Werte wie möglich
+ * (Offense- oder IDP-Stats, immer in Schritten von 0,5), bis alle Duelle im Zielbereich liegen. Erst wenn
+ * ligaweite Änderungen nicht reichen, kommen Werte nur für eine IDP-Position hinzu.
  *
  * Gemessen wird an den Stats der tatsächlich aufgestellten Spieler; dadurch ist automatisch berücksichtigt,
- * dass bei weniger Plätzen oder weniger Teams bessere Spieler starten.
+ * dass bei weniger Plätzen oder weniger Teams bessere Spieler starten. Die Punkte jeder Gruppe sind linear in den
+ * Gewichten (Σ Stat × Gewicht), deshalb lässt sich jeder Vorschlag ohne Neuberechnung der Liga bewerten.
  *
  * Referenz „IDP Dynasty“ (16 Teams; 3 DL, 3 LB, 4 DB + IDP-Flex), Wochen 1–13 der Saison 2026:
  *   Ø DL 27,50 / Ø QB 28,16 = 0,976 · Ø LB 40,35 / Ø RB+TE 44,81 = 0,901 · Ø DB 36,47 / Ø WR 38,26 = 0,953
+ *   alle IDP / alle Offense = 104,32 / 111,23 = 0,938 (Ziel für zusammengelegte Duelle)
  */
-import { customScoring, type IdpScoring, type Sc } from './scoring.js';
+import { DUEL_MODES, type DuelCount } from './duels.js';
+import { scoringWith, type ScoringOverride, type Sc } from './scoring.js';
 
 export const REF_LEAGUE = '1389959398931070976';
 export const REF_RATIO = { DL: 0.976, LB: 0.901, DB: 0.953 } as const;
-export const DUELS = [['QB', 'DL'], ['RBTE', 'LB'], ['WR', 'DB']] as const;
+export const REF_ALL = 0.938;
+export const TOL = 0.10;          // ±10 % um das Referenzverhältnis gilt als fair
 type G = 'DL' | 'LB' | 'DB';
-const GS: G[] = ['DL', 'LB', 'DB'];
-/** Stats, deren Gewicht angepasst werden darf (gewöhnliche IDP-Stats, keine Touchdowns oder Bonusstufen). */
-export const ADJ = ['idp_tkl_solo', 'idp_tkl_ast', 'idp_tkl_loss', 'idp_sack', 'idp_qb_hit', 'idp_pass_def', 'idp_int', 'idp_ff', 'idp_fum_rec'];
-export const TOL = 0.10;      // ±10 % um das Referenzverhältnis gilt als ausgeglichen
-const LAMBDA = 0.02;          // wie stark das Scoring seine Form verlieren darf (Verhältnis der Stats zueinander)
+type OG = 'QB' | 'RBTE' | 'WR';
+const IDPG: G[] = ['DL', 'LB', 'DB'], OFFG: OG[] = ['QB', 'RBTE', 'WR'];
+/** IDP-Stats, die der Vorschlag ändern darf (gewöhnliche Stats, keine TDs oder Bonusstufen). */
+export const ADJ_IDP = ['idp_tkl_solo', 'idp_tkl_ast', 'idp_tkl_loss', 'idp_sack', 'idp_qb_hit', 'idp_pass_def', 'idp_int', 'idp_ff', 'idp_fum_rec'];
+/** Offense-Stats, die der Vorschlag ändern darf (PPR und Touchdowns; Yards und First Downs bleiben). */
+export const ADJ_OFF = ['rec', 'rec_td', 'rush_td', 'pass_td'];
+export const STAT_LABEL: Record<string, string> = {
+  idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assist-Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit',
+  idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery',
+  rec: 'Reception (PPR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD',
+};
+const LAB: Record<string, string> = { QB: 'QB', RBTE: 'RB+TE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' };
 
-export interface IdpSuggestion {
-  basis: string; n: number;
-  off: Record<G, number>;               // Ø Punkte der Offense-Gegengruppe je Team-Woche
-  target: Record<G, number>;            // Ziel-Ø der IDP-Gruppe
-  before: Record<G, number>;            // Ø mit Sleeper-Scoring (ohne ligaeigene IDP-Werte)
-  after: Record<G, number>;             // Ø mit Vorschlag
-  current: Record<G, number>;           // Ø mit dem aktuell eingestellten Scoring
-  base: Sc;                             // Sleeper-Werte der anpassbaren Stats
-  scoring: IdpScoring;                  // Vorschlag (nur geänderte Werte)
-  mode: 'keine' | 'liga' | 'position';
-  needed: boolean;                      // Sleeper-Scoring liegt außerhalb ±10 %
-  balancedNow: boolean;                 // aktuelles Scoring liegt innerhalb ±10 %
-  /** Ø je IDP-Gruppe für ein beliebiges IDP-Scoring (für die Live-Vorschau beim Bearbeiten) */
-  evaluate: (s: IdpScoring | null) => Record<G, number>;
+export interface DuelDef { off: OG[]; def: G[]; label: string; ratio: number }
+export interface DuelVal { O: number; I: number }
+export interface Change { key: string; scope: 'all' | G; from: number; to: number }
+export interface Suggestion {
+  basis: string; n: number; count: DuelCount;
+  duels: DuelDef[];                      // nur Duelle mit IDP-Gegner
+  base: Sc;                              // Werte der Liga (Sleeper + Freak-Regeln) für die anpassbaren Stats
+  before: DuelVal[]; after: DuelVal[]; current: DuelVal[];
+  scoring: ScoringOverride;              // Vorschlag (nur geänderte Werte)
+  changes: Change[];
+  needed: boolean;                       // Scoring der Liga liegt außerhalb ±10 %
+  balancedNow: boolean;                  // aktuell eingestelltes Scoring liegt innerhalb ±10 %
+  evaluate: (ov: ScoringOverride | null) => DuelVal[];
+  errors: (v: DuelVal[]) => number[];    // relative Abweichung je Duell vom Ziel
 }
 
 const snap = (x: number) => Math.round(x * 2) / 2;
 
-/** Koordinatensuche auf dem 0,5-Raster: ändert immer den einen Wert, der das Ziel am meisten verbessert. */
-function descend(start: Sc, keys: string[], J: (x: Sc) => number, lo: (k: string) => number, hi: (k: string) => number) {
-  const w: Sc = { ...start }; let cur = J(w);
-  for (let it = 0; it < 400; it++) {
-    let best: [string, number, number] | null = null;
-    for (const k of keys) for (const d of [-0.5, 0.5]) {
-      const v = Math.min(hi(k), Math.max(lo(k), snap(w[k]) + d)); if (v === w[k]) continue;
-      const j = J({ ...w, [k]: v });
-      if (j < cur - 1e-12 && (!best || j < best[2])) best = [k, v, j];
-    }
-    if (!best) break;
-    w[best[0]] = best[1]; cur = best[2];
-  }
-  return w;
+export function duelDefs(count: DuelCount): DuelDef[] {
+  return DUEL_MODES[count].filter(([, d]) => d.length).map(([o, d]) => ({
+    off: o as OG[], def: d as G[], label: `${o.map(x => LAB[x]).join('+')} ↔ ${d.map(x => LAB[x]).join('+')}`,
+    ratio: count === 3 ? REF_RATIO[d[0] as G] : REF_ALL,
+  }));
 }
 
-/** Misst je IDP-Gruppe die Stats der Aufgestellten und rechnet einen Scoring-Vorschlag. */
-export function suggestIdpScoring(data: any, sc0: Sc, current: IdpScoring | null = null, leagueId = ''): IdpSuggestion {
+/** Gewichte je Gruppe so, wie build.ts sie anwendet (Offense mit den festen Duell-Regeln). */
+function weights(sc0: Sc, ov: ScoringOverride | null): Record<string, Sc> {
+  const { SC, SCO, SCG } = scoringWith(sc0, ov);
+  const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
+  return { QB: QBS, RBTE: SKILL, WR: SKILL, DL: SCG.DL || SC, LB: SCG.LB || SC, DB: SCG.DB || SC };
+}
+
+interface Param { key: string; scope: 'all' | G; groups: string[]; lo: number; hi: number; b: number }
+
+export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | null = null, leagueId = ''): Suggestion {
+  const count: DuelCount = data.duels || 3, duels = duelDefs(count);
   let sides: any[] = (data.weeks || []).flat(2), basis = `Wochen 1–${(data.weeks || []).length}`;
   if (!sides.length && data.next) { sides = data.next.games.flat(); basis = `Prognose Woche ${data.next.week}`; }
   const n = sides.length || 1;
-  const base0 = customScoring(sc0);
-  const keys = ADJ.filter(k => (base0[k] ?? 0) > 0);
-  const A: Record<G, Record<string, number>> = { DL: {}, LB: {}, DB: {} }, rest: Record<G, number> = { DL: 0, LB: 0, DB: 0 };
-  const offSum: Record<string, number> = { QB: 0, RBTE: 0, WR: 0 };
+  // Ø Stats je Gruppe und Team-Woche; rest = Punkte, die nicht aus einzelnen Stats stammen
+  const GR: string[] = [...OFFG, ...IDPG];
+  const C: Record<string, Record<string, number>> = Object.fromEntries(GR.map(g => [g, {}]));
+  const rest: Record<string, number> = Object.fromEntries(GR.map(g => [g, 0]));
   for (const s of sides) for (const p of s.p) {
-    if (p[2] in offSum) { offSum[p[2]] += p[3]; continue; }
-    const g = p[2] as G; if (!GS.includes(g)) continue;
-    let adj = 0;
-    for (const [k, st, pt] of p[7] || []) if (keys.includes(k)) { A[g][k] = (A[g][k] || 0) + st; adj += pt; }
-    rest[g] += p[3] - adj;
+    const g = p[2]; if (!(g in C)) continue;
+    let sum = 0;
+    for (const [k, st, pt] of p[7] || []) { C[g][k] = (C[g][k] || 0) + st; sum += pt; }
+    rest[g] += p[3] - sum;
   }
-  for (const g of GS) { rest[g] /= n; for (const k in A[g]) A[g][k] /= n; }
-  const off = { DL: offSum.QB / n, LB: offSum.RBTE / n, DB: offSum.WR / n };
-  const target = { DL: REF_RATIO.DL * off.DL, LB: REF_RATIO.LB * off.LB, DB: REF_RATIO.DB * off.DB };
-  const base: Sc = Object.fromEntries(keys.map(k => [k, base0[k]]));
-  const tot = (g: G, w: Sc) => rest[g] + keys.reduce((t, k) => t + (A[g][k] || 0) * w[k], 0);
-  const err = (g: G, w: Sc) => (target[g] > 0 ? (tot(g, w) - target[g]) / target[g] : 0);
-  // quadratischer Abstand zum Ziel
-  const pen = (e: number) => Math.max(0, Math.abs(e) - 0) ** 2;
-  const lo = (k: string) => Math.max(0.5, snap(base[k] * 0.5)), hi = (k: string) => Math.max(1, snap(base[k] * 3));
-  // Form erhalten: alle Stats sollen möglichst um denselben Faktor steigen, damit z. B. ein Sack weiterhin
-  // mehr zählt als ein Tackle. Bestraft wird die Streuung der log-Verhältnisse, nicht die Höhe.
-  const reg = (w: Sc, ref: Sc, ks = keys) => {
-    const l = ks.map(k => Math.log(w[k] / ref[k])), m = l.reduce((a, b) => a + b, 0) / (l.length || 1);
-    return l.reduce((t, x) => t + (x - m) ** 2, 0) + 0.05 * m * m;
+  for (const g of GR) { rest[g] /= n; for (const k in C[g]) C[g][k] /= n; }
+  const totals = (ov: ScoringOverride | null) => {
+    const W = weights(sc0, ov), t: Record<string, number> = {};
+    for (const g of GR) { let v = rest[g]; for (const k in C[g]) v += C[g][k] * (W[g][k] ?? 0); t[g] = v; }
+    return t;
   };
-  // Startpunkt: ein gemeinsamer Faktor auf alle Stats, auf 0,5 gerundet (Suche über das Raster)
-  const scaled = (x: number): Sc => Object.fromEntries(keys.map(k => [k, Math.min(hi(k), Math.max(lo(k), snap(base[k] * x)))]));
+  const toDuels = (t: Record<string, number>): DuelVal[] => duels.map(d => ({ O: d.off.reduce((a, g) => a + t[g], 0), I: d.def.reduce((a, g) => a + t[g], 0) }));
+  const evaluate = (ov: ScoringOverride | null) => toDuels(totals(ov));
+  const errors = (v: DuelVal[]) => v.map((x, i) => (x.O > 0 ? x.I / (duels[i].ratio * x.O) - 1 : 0));
 
-  // 1) ligaweit
-  const J0 = (x: Sc) => GS.reduce((t, g) => t + pen(err(g, x)), 0) + LAMBDA * reg(x, base);
-  let start = base;
-  for (let x = 1; x <= 3.001; x += 0.05) if (J0(scaled(x)) < J0(start)) start = scaled(x);
-  const w = descend(start, keys, J0, lo, hi);
-  const sug: IdpScoring = {};
-  const allDiff = Object.fromEntries(keys.filter(k => w[k] !== base[k]).map(k => [k, w[k]]));
-  if (Object.keys(allDiff).length) sug.all = allDiff;
-  // 2) positionsabhängig, wo ligaweit nicht reicht
-  let mode: IdpSuggestion['mode'] = sug.all ? 'liga' : 'keine';
-  for (const g of GS) {
-    if (Math.abs(err(g, w)) <= TOL) continue;
-    const rel = keys.filter(k => (A[g][k] || 0) > 0);
-    const wg = descend(w, rel, x => pen(err(g, x)) + LAMBDA * reg(x, w, rel), lo, hi);
-    const diff = Object.fromEntries(rel.filter(k => wg[k] !== w[k]).map(k => [k, wg[k]]));
-    if (Object.keys(diff).length) { sug[g] = diff; mode = 'position'; }
+  // ---- Suche im linearen Modell um das Scoring der Liga ----
+  const W0 = weights(sc0, null), T0 = totals(null);
+  const base: Sc = {};
+  const params: Param[] = [], posParams: Param[] = [];
+  for (const k of ADJ_IDP) {
+    const b = W0.DL[k] ?? 0; if (!(b > 0)) continue;
+    base[k] = b;
+    const lo = Math.max(0.5, snap(b / 2)), hi = Math.max(1, snap(b * 3));
+    if (IDPG.some(g => C[g][k])) params.push({ key: k, scope: 'all', groups: IDPG, lo, hi, b });
+    for (const g of IDPG) if (C[g][k]) posParams.push({ key: k, scope: g, groups: [g], lo, hi, b });
   }
-  const eff = (s: IdpScoring | null, g: G): Sc => ({ ...base, ...(s?.all || {}), ...(s?.[g] || {}) });
-  const per = (s: IdpScoring | null) => Object.fromEntries(GS.map(g => [g, tot(g, eff(s, g))])) as Record<G, number>;
-  const outside = (t: Record<G, number>) => GS.some(g => target[g] > 0 && Math.abs(t[g] / target[g] - 1) > TOL);
-  const before = per(null), currentT = per(current);
+  for (const k of ADJ_OFF) {
+    const b = W0.RBTE[k] ?? 0; if (!(b > 0)) continue;
+    base[k] = b;
+    const gs = OFFG.filter(g => C[g][k]); if (!gs.length) continue;
+    params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b / 2)), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : snap(b * 1.5), b });
+  }
+  // Wert eines Stats je Gruppe: Positionswert vor ligaweitem Wert vor Liga-Wert
+  const pts = (vals: Map<Param, number>) => {
+    const eff: Record<string, Record<string, number>> = {};
+    for (const [p, v] of vals) if (p.scope === 'all') for (const g of p.groups) (eff[g] ||= {})[p.key] = v;
+    for (const [p, v] of vals) if (p.scope !== 'all') (eff[p.scope] ||= {})[p.key] = v;
+    const t = { ...T0 };
+    for (const g in eff) for (const k in eff[g]) t[g] += (C[g][k] || 0) * (eff[g][k] - (W0[g][k] ?? 0));
+    return t;
+  };
+  const errOf = (vals: Map<Param, number>) => errors(toDuels(pts(vals)));
+  const J = (vals: Map<Param, number>) => {
+    let j = errOf(vals).reduce((a, x) => a + x * x, 0);
+    for (const [p, v] of vals) j += 0.002 * ((v - p.b) / Math.max(p.b, 1)) ** 2;
+    return j;
+  };
+  const maxErr = (vals: Map<Param, number>) => Math.max(0, ...errOf(vals).map(Math.abs));
+  const descend = (vals: Map<Param, number>) => {
+    let cur = J(vals);
+    for (let it = 0; it < 300; it++) {
+      let best: [Param, number, number] | null = null;
+      for (const [p, v] of vals) for (const d of [-0.5, 0.5]) {
+        const nv = Math.min(p.hi, Math.max(p.lo, v + d)); if (nv === v) continue;
+        vals.set(p, nv); const j = J(vals); vals.set(p, v);
+        if (j < cur - 1e-12 && (!best || j < best[2])) best = [p, nv, j];
+      }
+      if (!best) break;
+      vals.set(best[0], best[1]); cur = best[2];
+    }
+    return cur;
+  };
+  // Kleinste Menge an Änderungen: alle Kombinationen aus 1, 2, 3 … Werten durchprobieren und die erste Größe
+  // nehmen, mit der alle Duelle im Zielbereich liegen (innerhalb einer Größe gewinnt die genaueste).
+  const subsets = function* (arr: Param[], k: number, from = 0, acc: Param[] = []): Generator<Param[]> {
+    if (acc.length === k) { yield acc; return; }
+    for (let i = from; i <= arr.length - (k - acc.length); i++) yield* subsets(arr, k, i + 1, [...acc, arr[i]]);
+  };
+  const bestOf = (cands: Param[], k: number, start: Map<Param, number>) => {
+    let best: { m: Map<Param, number>; j: number } | null = null;
+    for (const sub of subsets(cands.filter(c => !start.has(c)), k)) {
+      const m = new Map(start); for (const p of sub) m.set(p, p.b);
+      const j = descend(m);
+      if (!best || j < best.j) best = { m, j };
+    }
+    return best;
+  };
+  const needed = leagueId !== REF_LEAGUE && Math.max(0, ...errors(toDuels(T0)).map(Math.abs)) > TOL;
+  let vals = new Map<Param, number>();
+  if (needed) {
+    // je Anzahl ligaweiter Änderungen die beste Kombination; Positionswerte zählen als 1,5 Änderungen
+    const tops: Map<Param, number>[] = [new Map()];
+    type Found = { m: Map<Param, number>; cost: number; j: number };
+    const box: { f: Found | null } = { f: null };
+    const consider = (m: Map<Param, number>, cost: number) => {
+      if (maxErr(m) > TOL) return;
+      const j = J(m), f = box.f;
+      if (!f || cost < f.cost - 1e-9 || (Math.abs(cost - f.cost) < 1e-9 && j < f.j)) box.f = { m, cost, j };
+    };
+    for (let k = 1; k <= Math.min(4, params.length); k++) {
+      if (box.f && k >= box.f.cost) break;
+      const b = bestOf(params, k, new Map()); if (!b) break;
+      tops.push(b.m); consider(b.m, k);
+    }
+    if (!box.f) for (const [k, t] of tops.entries()) for (let q = 1; q <= 2; q++) {
+      const b = bestOf(posParams, q, t); if (b) consider(b.m, k + 1.5 * q);
+    }
+    vals = box.f ? box.f.m : tops.reduce((a, m) => (J(m) < J(a) ? m : a));
+    for (const [p, v] of [...vals]) if (v === p.b) vals.delete(p);
+  }
+  const scoring: ScoringOverride = {};
+  const changes: Change[] = [];
+  const order = [...vals].sort((a, b) => (a[0].scope === 'all' ? 0 : 1) - (b[0].scope === 'all' ? 0 : 1));
+  for (const [p, v] of order) {
+    const from = p.scope === 'all' ? p.b : (scoring.all?.[p.key] ?? p.b);
+    if (v === from) continue;
+    (scoring[p.scope] ||= {})[p.key] = v;
+    changes.push({ key: p.key, scope: p.scope, from, to: v });
+  }
+  const before = toDuels(T0), cur = evaluate(current);
   return {
-    basis, n: sides.length, off, target, before, after: per(sug), current: currentT, base, scoring: sug, mode,
-    needed: leagueId !== REF_LEAGUE && outside(before), balancedNow: !outside(currentT), evaluate: per,
+    basis, n: sides.length, count, duels, base, before, after: evaluate(scoring), current: cur, scoring, changes,
+    needed, balancedNow: errors(cur).every(e => Math.abs(e) <= TOL), evaluate, errors,
   };
 }

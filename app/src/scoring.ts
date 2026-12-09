@@ -27,21 +27,31 @@ export function normProj(s: Stats | undefined): Stats | undefined {
 }
 
 /**
- * Ligaeigenes IDP-Scoring (Vorschlag beim Anlegen der Liga): ligaweite Stat-Gewichte (all) und,
- * wo das nicht reicht, positionsabhängige Gewichte (DL, LB, DB). Offense und Kicker bleiben unverändert.
+ * Ligaeigenes Scoring (Vorschlag beim Anlegen der Liga oder „Default Freak Scoring“): Änderungen gegenüber dem
+ * Sleeper-Scoring der Liga. all = für alle Positionen (Offense- und IDP-Stats), DL/LB/DB = abweichende IDP-Werte
+ * nur für diese Gruppe. Die Freak-Regeln (customScoring: FG nach Distanz, TDs, Return Yards …) gelten immer obendrauf.
  */
-export interface IdpScoring { all?: Sc; DL?: Sc; LB?: Sc; DB?: Sc }
+export interface ScoringOverride { all?: Sc; DL?: Sc; LB?: Sc; DB?: Sc }
 export const IDP_GROUPS = ['DL', 'LB', 'DB'] as const;
-/** Wirksames Scoring: SCO für die Offense (ligaeigene IDP-Werte gelten nicht für Offense-Spieler), SC für IDP/K, SCG je IDP-Gruppe (SC + Positionswerte), DG = Abweichung je Gruppe gegenüber SC. */
-export function scoringWith(sc0: Sc, idp?: IdpScoring | null) {
-  const SCO: Sc = customScoring(sc0), SC: Sc = { ...SCO, ...(idp?.all || {}) };
+const isIdpKey = (k: string) => k.startsWith('idp_');
+/**
+ * Wirksames Scoring:
+ *  SCO = Offense (IDP-Änderungen gelten nicht für Offense-Spieler, z. B. Tackles nach einer Interception)
+ *  SC  = IDP und Kicker, SCG = SC je IDP-Gruppe, DG = Abweichung je Gruppe gegenüber SC
+ */
+export function scoringWith(sc0: Sc, ov?: ScoringOverride | null) {
+  const all = ov?.all || {}, off: Sc = {}, idp: Sc = {};
+  for (const k in all) (isIdpKey(k) ? idp : off)[k] = all[k];
+  const SCO: Sc = customScoring({ ...sc0, ...off }), SC: Sc = { ...SCO, ...idp };
   const SCG: Record<string, Sc> = {}, DG: Record<string, Sc> = {};
   for (const g of IDP_GROUPS) {
-    const o = idp?.[g]; if (!o || !Object.keys(o).length) continue;
+    const o = ov?.[g]; if (!o || !Object.keys(o).length) continue;
     SCG[g] = { ...SC, ...o }; DG[g] = {};
     for (const k in o) if (o[k] !== (SC[k] ?? 0)) DG[g][k] = o[k] - (SC[k] ?? 0);
   }
-  return { SC, SCO, SCG, DG };
+  /** Stats, deren Abweichung auf Sleeper-Punkte (IDP, K) aufgeschlagen wird – FG/PAT regelt customScoring selbst. */
+  const extraKeys = Object.keys(all).filter(k => !/^(fg|xp)/.test(k));
+  return { SC, SCO, SCG, DG, extraKeys };
 }
 
 export const pts = (st: Stats, sc: Sc): number => { const t = new PySum(); for (const k in sc) t.add(sc[k] * (st[k] ?? 0)); return t.value; };

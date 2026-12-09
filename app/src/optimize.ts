@@ -8,6 +8,7 @@
  * Suche: Start aus aktueller und aus gieriger Aufstellung, dann Tausch-Verbesserung bis nichts mehr hilft.
  */
 export type Group = 'QB' | 'RBTE' | 'WR' | 'DL' | 'LB' | 'DB' | 'K';
+import { DUEL_MODES, type DuelCount } from './duels.js';
 export const DUELS: [Group, Group][] = [['QB', 'DL'], ['RBTE', 'LB'], ['WR', 'DB']];
 
 export interface OptInput {
@@ -25,6 +26,7 @@ export interface OptInput {
   opp: { g: Record<Group, number>; st: number; bp: number };
   ol: { team: string; fp: number; fr: number }[]; // wählbare ganze Lines (leer = OL nicht optimieren)
   olFixed?: { fp: number; fr: number } | null;   // feste OL (z. B. Einzelspieler-Wahl)
+  duels?: DuelCount;                             // Anzahl Duelle der Liga (Standard 3)
 }
 export interface OptResult { starters: string[]; ol: string | null; margin: number; mine: number; theirs: number; before: { margin: number; mine: number; theirs: number; ol: string | null } }
 
@@ -40,9 +42,14 @@ export function evaluate(inp: OptInput, st: string[], ol: { fp: number; fr: numb
     else if (gg === 'RBTE') g.RBTE += (ol.fr - 1) * inp.rushPts(pid);
   });
   const myStops = def ? inp.defStops(def) : 0, myBp = def ? inp.defBp(def) : 0;
-  const myFloor = Math.max(0, g.K / 3 - inp.opp.st / 3), opFloor = Math.max(0, inp.opp.g.K / 3 - myStops / 3);
+  const M = DUEL_MODES[inp.duels || 3], n = M.filter(x => x[1].length).length;
+  const myFloor = Math.max(0, g.K / n - inp.opp.st / n), opFloor = Math.max(0, inp.opp.g.K / n - myStops / n);
+  const sum = (r: Record<string, number>, gs: string[]) => gs.reduce((t, x) => t + (r[x] || 0), 0);
   let mine = myBp, theirs = inp.opp.bp;
-  for (const [o, d] of DUELS) { mine += Math.max(g[o] - inp.opp.g[d], myFloor); theirs += Math.max(inp.opp.g[o] - g[d], opFloor); }
+  for (const [o, d] of M) {
+    if (!d.length) { mine += sum(g, o); theirs += sum(inp.opp.g, o); continue; }
+    mine += Math.max(sum(g, o) - sum(inp.opp.g, d), myFloor); theirs += Math.max(sum(inp.opp.g, o) - sum(g, d), opFloor);
+  }
   return { margin: mine - theirs, mine, theirs };
 }
 

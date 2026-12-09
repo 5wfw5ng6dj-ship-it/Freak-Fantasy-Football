@@ -63,7 +63,7 @@ export async function openEditor(o: {
   injectCss();
   if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>Aufstellung</h2><button class="x" aria-label="Schließen">×</button></div><p class="note">Es gibt keine kommende Woche mehr, die Saison ist vorbei.</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
   const week = nxt.week, slots: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
-  const { SC, SCO, SCG } = scoringWith(L.scoring_settings, data.idpScoring);
+  const { SC, SCO, SCG } = scoringWith(L.scoring_settings, data.scoringOverride);
   const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const [pj, mn] = await Promise.all([src.json(`proj/proj_w${week}`), src.json(`matchups/w${week}`)]) as any[];
   const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SCG[g] || SC); };
@@ -217,7 +217,7 @@ export async function openEditor(o: {
       defBp: d => { const s = pj?.[d] || {}; let t = 0; for (const k in BPW) t += BPW[k] * (s[k] || 0); return t; },
       opp: { g: og, st: op.st || 0, bp: op.bp || 0 },
       ol: ol.kind === 'team' ? Object.entries(data.olp || {}).map(([team, g]: [string, any]) => ({ team, fp: g.fp, fr: g.fr })) : [],
-      olFixed: ol.kind === 'players' ? { fp: 1, fr: 1 } : null,
+      olFixed: ol.kind === 'players' ? { fp: 1, fr: 1 } : null, duels: data.duels || 3,
     };
     const r = optimize(inp, curOl);
     const ch = slots.map((sl, i) => [sl, starters[i], r.starters[i]] as [string, string, string]).filter(([, a, b]) => a !== b);

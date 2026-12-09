@@ -12,6 +12,11 @@ export const VARIANTS: Record<string, string[]> = {
   'superflex-einzel': ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX', 'K', 'DE', 'DT', 'LB', 'LB', 'CB', 'S', 'IDP_FLEX', 'DEF'],
   'ohne-k-def': ['QB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'FLEX', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB'],
   '2te-wrrb': ['QB', 'RB', 'WR', 'WR', 'TE', 'TE', 'WRRB_FLEX', 'REC_FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DB', 'IDP_FLEX', 'IDP_FLEX', 'DEF'],
+  'std-2duelle': ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DEF'],
+};
+/** Ligen mit eigenem (üblichem Sleeper-) Scoring statt des Scorings der Referenzliga */
+const SCORING: Record<string, Record<string, number>> = {
+  'std-2duelle': { pass_td: 4, pass_int: -2, pass_yd: 0.04, rec: 1, rec_td: 6, rush_td: 6, idp_tkl_solo: 1, idp_tkl_ast: 0.5, idp_tkl_loss: 1, idp_sack: 3, idp_qb_hit: 0.5, idp_pass_def: 1, idp_int: 3, idp_ff: 3, idp_fum_rec: 2, bonus_tkl_10p: 0, bonus_sack_2p: 0, idp_pass_def_3p: 0 },
 };
 const FLEXY = (s: string) => /FLEX/.test(s);
 
@@ -22,10 +27,14 @@ for (const [name, rp] of Object.entries(VARIANTS)) {
   const d = resolve(outDir, name, 'raw'); rmSync(resolve(outDir, name), { recursive: true, force: true }); mkdirSync(join(d, 'matchups'), { recursive: true });
   for (const f of readdirSync(raw)) if (f !== 'league.json' && f !== 'matchups') symlinkSync(join(resolve(raw), f), join(d, f));
   const bench = Array(Math.max(0, L0.roster_positions.length - rp.length + 6)).fill('BN');
-  writeFileSync(join(d, 'league.json'), JSON.stringify({ ...L0, league_id: 'TEST-' + name, name: `Test ${name}`, roster_positions: [...rp, ...bench] }));
+  const sc = { ...L0.scoring_settings, ...(SCORING[name] || {}) };
+  writeFileSync(join(d, 'league.json'), JSON.stringify({ ...L0, league_id: 'TEST-' + name, name: `Test ${name}`, roster_positions: [...rp, ...bench], scoring_settings: sc }));
+  // Sleeper-Punkte zum geänderten Scoring passend umrechnen
+  const delta = Object.fromEntries(Object.keys(sc).filter(k => sc[k] !== (L0.scoring_settings[k] ?? 0)).map(k => [k, sc[k] - (L0.scoring_settings[k] ?? 0)]));
   const oldRp: string[] = L0.roster_positions.filter((x: string) => x !== 'BN');
   for (const f of readdirSync(join(raw, 'matchups'))) {
-    const m = J('matchups/' + f);
+    const m = J('matchups/' + f), st = Object.keys(delta).length ? J('stats/' + f) : {};
+    if (Object.keys(delta).length) for (const x of m || []) for (const p in x.players_points || {}) { const s = st[p] || {}; let v = 0; for (const k in delta) v += (s[k] || 0) * delta[k]; x.players_points[p] = Math.round((x.players_points[p] + v) * 100) / 100; }
     const out = (m || []).map((x: any) => {
       const pp = x.players_points || {}, starters = x.starters || [];
       // erst bisherige Starter (nach Punkten), dann Bank (nach Punkten)

@@ -100,6 +100,8 @@ language plpgsql security definer set search_path = public as $$
 declare r int := my_roster(l);
 begin
   if r is null then raise exception 'Kein Team in dieser Liga'; end if;
+  -- Einzel-OL vorerst abgeschaltet (keine Blocking-Daten je Spieler)
+  if p->>'kind' = 'players' then raise exception 'Einzel-OL ist derzeit nicht verfügbar'; end if;
   -- Einzel-OL: höchstens drei Spieler, je einer auf T, G und C
   if p->>'kind' = 'players' and (jsonb_array_length(p->'players') > 3
      or exists (select 1 from jsonb_array_elements(p->'players') x where x->>'role' not in ('T','G','C'))

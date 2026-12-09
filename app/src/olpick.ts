@@ -15,6 +15,8 @@ export type OLPick =
   | { kind: 'players'; players: { id: string; role: OLRole }[] };
 
 export const OL_MAX_PLAYERS = 3;
+/** Einzel-OL vorerst abgeschaltet: Es gibt keine öffentlichen Blocking-Daten je Spieler (nur Team-Werte). */
+export const OL_PLAYERS_ENABLED = false;
 const OLPOS = new Set(['OL', 'OT', 'OG', 'G', 'T', 'C']);
 const ROLE: Record<string, OLRole> = { OT: 'T', T: 'T', OG: 'G', G: 'G', C: 'C', OL: 'OL' };
 

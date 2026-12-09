@@ -6,7 +6,7 @@
 import { normProj, pts, scoringWith, type Sc } from '../src/scoring.js';
 import { slotOk, validateLineup, type Lineups } from '../src/lineup.js';
 import { optimize, type Group, type OptInput } from '../src/optimize.js';
-import { olPlayers, validateOLPick, OL_SLOTS, OL_SLOT_NAME, type OLPick, type OLPlayer } from '../src/olpick.js';
+import { olPlayers, validateOLPick, OL_SLOTS, OL_SLOT_NAME, OL_PLAYERS_ENABLED, type OLPick, type OLPlayer } from '../src/olpick.js';
 import type { Source } from '../src/source.js';
 
 export interface LocalStore { lineups: Lineups; ol: Record<string, Record<string, OLPick>> }
@@ -91,6 +91,7 @@ export async function openEditor(o: {
     starters = (saved || x?.starters || slots.map(() => '0')).slice();
     while (starters.length < slots.length) starters.push('0');
     ol = o.store.ol[String(week)]?.[String(rid)] || (data.picks?.[String(week)]?.[String(rid)] ? { kind: 'team', team: data.picks[String(week)][String(rid)] } : { kind: 'team', team: '' });
+    if (!OL_PLAYERS_ENABLED && ol.kind === 'players') ol = { kind: 'team', team: '' };
     sel = null; msg = '';
   };
   init();
@@ -113,7 +114,7 @@ export async function openEditor(o: {
     const area = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     // OL-Plätze an der Line
     const olSel = ol.kind === 'players' ? ol.players : [];
-    for (let i = 0; i < OL_SLOTS.length; i++) {
+    for (let i = 0; i < (OL_PLAYERS_ENABLED ? OL_SLOTS.length : 0); i++) {
       const x = 136 + i * 22, y = S + 12, pl = olSel.find(p => p.role === OL_SLOTS[i]), who = pl ? P[pl.id] : null;
       obst.push([x - 11, y - 10, x + 11, y + 10]);
       s += `<g class="z ol" data-ol="${i}"><rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="4" fill="${who ? '#3a3f49' : '#fff'}" stroke="#3a3f49" ${who ? '' : 'stroke-dasharray="3 2"'}/>`
@@ -302,7 +303,7 @@ export async function openEditor(o: {
         <div class="side">
           <div class="bench z" data-bench="1"><h3>Bank</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || '<p class="note">Alle Spieler stehen auf dem Feld.</p>'}${roster().ex.length ? `<p class="note">Taxi Squad und IR (nicht startberechtigt): ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
           <div class="olbox"><h3>Offensive Line</h3>
-            <div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">Ganze Line</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">Einzelne Spieler</button></div>
+            ${OL_PLAYERS_ENABLED ? `<div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">Ganze Line</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">Einzelne Spieler</button></div>` : ''}
             ${ol.kind === 'team'
               ? `<select id="ffe-olt"><option value="">automatisch (OL des eigenen QB)</option>${olTeams.map(([t, g]) => `<option value="${t}"${ol.kind === 'team' && ol.team === t ? ' selected' : ''}>${t} · Pass ${f1(g.gp)} · Lauf ${f1(g.gr)}</option>`).join('')}</select>`
               : `<p class="note">Je einen Tackle (T), Guard (G) und Center (C) aus beliebigen Teams auf die drei Plätze an der Line ziehen. Die Wertung dafür ist noch offen, bis dahin zählt die Wahl neutral.</p>

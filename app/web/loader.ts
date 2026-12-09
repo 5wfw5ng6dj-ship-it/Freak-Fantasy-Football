@@ -211,6 +211,8 @@ async function run() {
     await src.json('players');
     step(45, 'Wochen und Prognose berechnen');
     const data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
+    // dieselben Aufstellungen gelten auch für die Live-Punkte der Seite
+    (window as any).fflAppLineups = { lineups: store.lineups || {}, ol: store.ol || {} };
     step(75, 'Kader, Profile und Statistiken aufbereiten');
     const extra = await buildExtra(src, data);
     step(100, 'Fertig');

@@ -227,3 +227,13 @@ revoke execute on function set_settings from anon, public;
 -- Hilfsfunktionen nur für eingeloggte Nutzer (sonst ohnehin immer „nein“)
 revoke execute on function my_roster, is_commish, is_member from anon, public;
 grant execute on function my_roster, is_commish, is_member to authenticated;
+
+-- ============ Öffentliche Aufstellungen (Website-Aktualisierung und Live-Anzeige; wie bei Sleeper für alle sichtbar) ============
+create or replace function public_lineups(l text, s text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'lineups', coalesce((select json_object_agg(week::text, x) from (select week, json_object_agg(roster_id::text, starters) x from lineups where league_id = l and season = s group by week) q), '{}'::json),
+    'ol', coalesce((select json_object_agg(week::text, x) from (select week, json_object_agg(roster_id::text, pick) x from ol_picks where league_id = l and season = s group by week) q), '{}'::json))
+$$;
+revoke execute on function public_lineups(text, text) from public;
+grant execute on function public_lineups(text, text) to anon, authenticated;

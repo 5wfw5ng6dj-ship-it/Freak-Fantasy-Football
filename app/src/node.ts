@@ -22,6 +22,10 @@ export class FileSource implements Source {
     const f = join(this.dir, 'nflverse_week.csv.gz');
     return existsSync(f) ? gunzipSync(readFileSync(f)).toString('utf8') : null;
   }
+  async appLineups() {
+    const f = join(this.dir, 'app_lineups.json');
+    return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+  }
   async nflverseRosterCsv() {
     const f = join(this.dir, 'nflverse_roster.csv.gz');
     return existsSync(f) ? gunzipSync(readFileSync(f)).toString('utf8') : null;

@@ -18,6 +18,43 @@ def group(slot,pid):
 def load(path):
     try: return json.load(open(path))
     except Exception: return None
+# ---------- Aufstellungen aus der App (Server) ersetzen die Sleeper-Aufstellung; ohne App-Aufstellung bleibt Sleeper ----------
+ELIG={'QB':['QB'],'RB':['RB'],'WR':['WR'],'TE':['TE'],'K':['K'],'DEF':['DEF'],'FLEX':['RB','WR','TE'],'REC_FLEX':['WR','TE'],'WRRB_FLEX':['WR','RB'],'SUPER_FLEX':['QB','RB','WR','TE'],
+ 'DL':['DL','DE','DT','NT'],'LB':['LB','ILB','OLB'],'DB':['DB','CB','S','SS','FS'],'IDP_FLEX':['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS'],
+ 'DE':['DE'],'DT':['DT','NT'],'NT':['NT','DT'],'ILB':['ILB','LB'],'OLB':['OLB','LB'],'CB':['CB'],'S':['S','SS','FS'],'SS':['SS','S'],'FS':['FS','S']}
+def slot_ok(slot,p):
+    if not p or slot not in ELIG: return False
+    return any(x in ELIG[slot] for x in [p.get('position')]+(p.get('fantasy_positions') or []))
+def app_data():
+    pth=os.path.join(d,'app_lineups.json')
+    try:
+        import urllib.request as _u
+        cfg=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','app','config.json')))
+        rq=_u.Request(cfg['supabaseUrl'].rstrip('/')+'/rest/v1/rpc/public_lineups',data=json.dumps({'l':L['league_id'],'s':str(L['season'])}).encode(),
+                      headers={'apikey':cfg['supabaseAnonKey'],'Content-Type':'application/json'},method='POST')
+        x=json.loads(_u.urlopen(rq,timeout=30).read())
+        if isinstance(x,dict): json.dump(x,open(pth,'w'))
+    except Exception as e: print('App-Aufstellungen nicht neu geladen:',str(e)[:120])
+    return load(pth) or {}
+APP=app_data();LU=APP.get('lineups') or {};RM={r['roster_id']:r for r in R}
+print('App-Aufstellungen:',{w:sorted(v) for w,v in LU.items()})
+def apply_lu(w,m):
+    lw=LU.get(str(w))
+    if not lw or not m: return m
+    out=[]
+    for x in m:
+        st=lw.get(str(x['roster_id']))
+        if not st: out.append(x);continue
+        own=set(x['players'] if x.get('players') is not None else (RM.get(x['roster_id'],{}).get('players') or []))
+        ok=len(st)==len(rp);seen=set()
+        for pid,slot in zip(st,rp):
+            if pid=='0': continue
+            p={'position':'DEF'} if slot=='DEF' else P.get(pid)
+            if pid not in own or pid in seen or not slot_ok(slot,p): ok=False
+            seen.add(pid)
+        if ok: out.append(dict(x,starters=st))
+        else: print(f'App-Aufstellung Woche {w}, Team {x["roster_id"]} ungültig – Sleeper-Aufstellung bleibt');out.append(x)
+    return out
 teams=[]
 for r in R:
     u=U[r['owner_id']];teams.append({'id':r['roster_id'],'mgr':u['display_name'],'name':(u.get('metadata') or {}).get('team_name') or '','div':r['settings']['division']})
@@ -86,14 +123,14 @@ import math as _m
 NPO=max(1,_m.ceil(_m.log2(max(2,L['settings'].get('playoff_teams',8)))))   # Playoff-Runden (je eine Woche)
 weeks=[];stops=collections.defaultdict(list)
 for w in range(1,min(REG,done)+1):
-    st=load(f'{d}/stats/w{w}.json');m=load(f'{d}/matchups/w{w}.json')
+    st=load(f'{d}/stats/w{w}.json');m=apply_lu(w,load(f'{d}/matchups/w{w}.json'))
     if not st or not m or not any(x.get('points') for x in m): break
     for tm,s in st.items():
         if tm.isalpha() and len(tm)<=3 and s.get('gp'): stops[tm].append((s.get('def_forced_punts',0),s.get('def_4_and_stop',0)))
     CURW=w
     weeks.append([[side_of(x,st,False) for x in pr] for pr in pairs(m)])
 nxt=None;nw=len(weeks)+1
-pj=load(f'{d}/proj/proj_w{nw}.json');mn=load(f'{d}/matchups/w{nw}.json')
+pj=load(f'{d}/proj/proj_w{nw}.json');mn=apply_lu(nw,load(f'{d}/matchups/w{nw}.json'))
 SCH0=load(f'{d}/schedule.json') or []
 DONE|={t for g in SCH0 if g.get('week')==nw and g.get('status')=='complete' for t in (g['home'],g['away'])}
 ACT.update(load(f'{d}/stats/w{nw}.json') or {})
@@ -108,7 +145,7 @@ fut=[]
 if nxt:
     _D,_A=set(DONE),dict(ACT);DONE.clear();ACT.clear()
     for w in range(nw+1,L['settings'].get('playoff_week_start',15)):
-        pjw=load(f'{d}/proj/proj_w{w}.json');mnw=load(f'{d}/matchups/w{w}.json')
+        pjw=load(f'{d}/proj/proj_w{w}.json');mnw=apply_lu(w,load(f'{d}/matchups/w{w}.json'))
         if not pjw or not mnw: break
         gw=[[side_of(x,pjw,True,avg) for x in pr] for pr in pairs(mnw)]
         if gw: fut.append({'week':w,'games':gw,'asof':nxt['asof'],'done':[]})
@@ -117,7 +154,7 @@ if nxt:
 po=[]
 _D,_A,_C=set(DONE),dict(ACT),CURW;DONE.clear();ACT.clear()
 for w in range(REG+1,REG+NPO+1):
-    mw=load(f'{d}/matchups/w{w}.json');stw=load(f'{d}/stats/w{w}.json')
+    mw=apply_lu(w,load(f'{d}/matchups/w{w}.json'));stw=load(f'{d}/stats/w{w}.json')
     if not mw: break
     mw=sorted(mw,key=lambda x:x['roster_id'])
     played=bool(stw) and any(x.get('points') for x in mw)
@@ -179,5 +216,8 @@ if nxt:
         for t in DONE:
             if t in cur: olproj[t]=dict(cur[t],fin=1)
 picks=load(f'{d}/picks.json') or {}
+for w_,v_ in (APP.get('ol') or {}).items():
+    for rid_,pk_ in v_.items():
+        if isinstance(pk_,dict) and pk_.get('kind')=='team' and pk_.get('team'): picks.setdefault(w_,{})[rid_]=pk_['team']
 data={'scoring':SC,'rp':rp,'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'po':po,'regEnd':REG}
 open(out,'w').write(json.dumps(data,ensure_ascii=False,separators=(',',':')));print(len(weeks),'Wochen; Prognose',nxt and nxt['week'],'weitere',[f['week'] for f in fut],len(json.dumps(data))//1024,'KB')

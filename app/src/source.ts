@@ -15,6 +15,8 @@ export interface Source {
   nflverseRosterCsv?(season: string | number): Promise<string | null>;
   /** Alternative ohne CSV: fertige Zuordnung Sleeper-ID → T/G/C, z. B. aus live_meta.json der Liga-Seite. */
   olPositions?(season: string | number): Promise<Record<string, string> | null>;
+  /** In der App gespeicherte Aufstellungen und OL-Wahl ({lineups, ol}), z. B. vom Server zwischengespeichert. */
+  appLineups?(): Promise<{ lineups?: any; ol?: any } | null>;
 }
 
 export class SleeperSource implements Source {

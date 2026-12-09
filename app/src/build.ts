@@ -25,6 +25,11 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const log = opt.log ?? (() => {});
   const now = opt.now ?? new Date();
   const [P, L, users, R, state, picksRaw] = await Promise.all(['players', 'league', 'users', 'rosters', 'state', 'picks'].map(p => src.json(p)));
+  // Aufstellungen aus der App: übergeben (App) oder vom Server zwischengespeichert (Daten-Aktualisierung); sonst Sleeper
+  const appData: any = opt.lineups === undefined && src.appLineups ? await src.appLineups() : null;
+  const LU = opt.lineups ?? appData?.lineups ?? undefined;
+  const picksAll: any = JSON.parse(JSON.stringify(picksRaw || {}));
+  for (const [w, v] of Object.entries((appData?.ol || {}) as Record<string, Record<string, any>>)) for (const [rid, pk] of Object.entries(v)) if (pk && pk.kind === 'team' && pk.team) (picksAll[w] ||= {})[rid] = pk.team;
   if (!L) throw new Error('Liga nicht gefunden – Liga-ID prüfen');
   const rp: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const SC0: Sc = L.scoring_settings;
@@ -136,7 +141,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const weeks: any[] = []; const stops: Record<string, [number, number][]> = {};
   for (let w = 1; w <= Math.min(REG, done); w++) {
     const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
-    const m = m0 && applyLineups(w, m0, opt.lineups, rp, R, P, log);
+    const m = m0 && applyLineups(w, m0, LU, rp, R, P, log);
     if (!st || !m || !(m as any[]).some(x => x.points)) break;
     for (const [tm, s] of Object.entries(st as Record<string, Stats>)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
     CURW = w;
@@ -145,7 +150,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
 
   let nxt: any = null; const nw = weeks.length + 1;
   const [pj, mn0, SCH0, actNw] = await Promise.all([src.json(`proj/proj_w${nw}`), src.json(`matchups/w${nw}`), src.json('schedule'), src.json(`stats/w${nw}`)]);
-  const mn = mn0 && applyLineups(nw, mn0, opt.lineups, rp, R, P, log);
+  const mn = mn0 && applyLineups(nw, mn0, LU, rp, R, P, log);
   for (const g of (SCH0 || []) as any[]) if (g.week === nw && g.status === 'complete') { DONE.add(g.home); DONE.add(g.away); }
   Object.assign(ACT, actNw || {});
   if (!Object.keys(ACT).length) DONE.clear();
@@ -162,7 +167,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     const _D = new Set(DONE), _A = { ...ACT }; DONE.clear(); for (const k of Object.keys(ACT)) delete ACT[k];
     for (let w = nw + 1; w < (L.settings.playoff_week_start ?? 15); w++) {
       const [pjw, mnw0] = await Promise.all([src.json(`proj/proj_w${w}`), src.json(`matchups/w${w}`)]);
-      const mnw = mnw0 && applyLineups(w, mnw0, opt.lineups, rp, R, P, log);
+      const mnw = mnw0 && applyLineups(w, mnw0, LU, rp, R, P, log);
       if (!pjw || !mnw) break;
       const gw = pairs(mnw).map(pr => pr.map(x => sideOf(x, pjw, true, avg)));
       if (gw.length) fut.push({ week: w, games: gw, asof: nxt.asof, done: [] });
@@ -176,7 +181,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     for (let w = REG + 1; w <= REG + NPO; w++) {
       const [mw0, stw] = await Promise.all([src.json(`matchups/w${w}`), src.json(`stats/w${w}`)]);
       if (!mw0) break;
-      const mw = (applyLineups(w, mw0, opt.lineups, rp, R, P, log) as any[]).slice().sort((a, b) => a.roster_id - b.roster_id);
+      const mw = (applyLineups(w, mw0, LU, rp, R, P, log) as any[]).slice().sort((a, b) => a.roster_id - b.roster_id);
       const played = !!stw && mw.some(x => x.points);
       if (played) { CURW = w; po.push({ week: w, done: true, sides: mw.map(x => sideOf(x, stw, false)) }); }
       else {
@@ -235,7 +240,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     if (DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
   }
   const data = {
-    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), olp: olproj, ol, picks: picksRaw || {}, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
+    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), olp: olproj, ol, picks: picksAll, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
     playoffTeams: L.settings.playoff_teams, teams, weeks, next: nxt, fut, po, regEnd: REG,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));

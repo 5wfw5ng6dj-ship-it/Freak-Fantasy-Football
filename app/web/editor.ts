@@ -168,7 +168,9 @@ export async function openEditor(o: {
       const pid = starters[i]; if (!pid || pid === '0' || slot === 'DEF') return;
       const [x, y] = PT[i], off = OFFSLOTS.has(slot), nm = short(nameOf(pid)).slice(0, 14), pt = ptsOf(pid);
       lab += `<g class="lb" data-x="${x}" data-y="${y}" data-off="${off ? 1 : 0}" data-s="${esc(nm.replace(/^.\. /, '').slice(0, 10))}"><text x="0" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0a0a0c">${esc(nm)}</text>`
-        + (pt ? `<text x="0" y="21" text-anchor="middle" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" fill="${pt.act ? (off ? '#b3001b' : '#0b6f63') : '#6b7280'}">${f1(pt.v)}${pt.act ? ' ✓' : ''}</text>` : '') + `</g>`;
+        // zweite Zeile klein: Position · NFL-Team, daneben die Punkte
+        + `<text x="0" y="21" text-anchor="middle"><tspan font-size="7.5" font-weight="700" fill="#6b7280">${esc(posOf(pid))}${teamOf(pid) ? ' · ' + esc(teamOf(pid)) : ''}</tspan>`
+        + (pt ? `<tspan dx="4" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" fill="${pt.act ? (off ? '#b3001b' : '#0b6f63') : '#6b7280'}">${f1(pt.v)}${pt.act ? ' ✓' : ''}</tspan>` : '') + `</text></g>`;
     });
     s += `<g class="labs" pointer-events="none" style="paint-order:stroke;stroke:#eef1f4;stroke-width:2.5px;stroke-linejoin:round">${lab}</g>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="Aufstellung als Spielzug">${s}</svg><p class="leg"><i>12,3</i> Prognose · <b>12,3 ✓</b> erzielt (Spiel beendet) · Spieler antippen für Alternativen</p>`;

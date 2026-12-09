@@ -325,10 +325,10 @@ const lab = (k: string) => STAT_LABEL[k] || k;
 const WHY = 'In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in unserer Referenzliga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.';
 function modeText(c: Ctx) { return modeCore(c); }
 function modeCore(c: Ctx) {
-  const n = c.b.count;
+  const n = c.b.count, few = c.idpN >= 5 && n === 1;
   return n === 3 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit drei Duellen: QB gegen DL, RB+TE gegen LB, WR gegen DB.`
     : n === 2 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit zwei Duellen: RB+TE gegen DL+LB, WR gegen DB. Der QB punktet direkt (volle Punkte und OL-Boost).`
-    : `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit einem Duell: RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).`;
+    : `Eure Liga hat ${c.idpN} IDP-Starter${few ? `, aber weniger als drei DB-Plätze,` : ''} und spielt deshalb mit einem Duell: RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).${few ? ' Ein eigenes Duell WR gegen DB wäre mit so wenigen DB nur mit extremen Werten fair.' : ''}`;
 }
 function overlay(html: string, wide = false) {
   const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.innerHTML = `<div class="box"${wide ? ' style="width:min(640px,100%)"' : ''}>${html}</div>`; document.body.appendChild(box);

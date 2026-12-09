@@ -12,10 +12,12 @@ export const VARIANTS: Record<string, string[]> = {
   'superflex-einzel': ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX', 'K', 'DE', 'DT', 'LB', 'LB', 'CB', 'S', 'IDP_FLEX', 'DEF'],
   'ohne-k-def': ['QB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'FLEX', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB'],
   '2te-wrrb': ['QB', 'RB', 'WR', 'WR', 'TE', 'TE', 'WRRB_FLEX', 'REC_FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DB', 'IDP_FLEX', 'IDP_FLEX', 'DEF'],
+  'std-3db': ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DB', 'DEF'],
   'std-2duelle': ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DEF'],
 };
 /** Ligen mit eigenem (üblichem Sleeper-) Scoring statt des Scorings der Referenzliga */
 const SCORING: Record<string, Record<string, number>> = {
+  'std-3db': { pass_td: 4, pass_int: -2, pass_yd: 0.04, rec: 1, rec_td: 6, rush_td: 6, idp_tkl_solo: 1, idp_tkl_ast: 0.5, idp_tkl_loss: 1, idp_sack: 3, idp_qb_hit: 0.5, idp_pass_def: 1, idp_int: 3, idp_ff: 3, idp_fum_rec: 2, bonus_tkl_10p: 0, bonus_sack_2p: 0, idp_pass_def_3p: 0 },
   'std-2duelle': { pass_td: 4, pass_int: -2, pass_yd: 0.04, rec: 1, rec_td: 6, rush_td: 6, idp_tkl_solo: 1, idp_tkl_ast: 0.5, idp_tkl_loss: 1, idp_sack: 3, idp_qb_hit: 0.5, idp_pass_def: 1, idp_int: 3, idp_ff: 3, idp_fum_rec: 2, bonus_tkl_10p: 0, bonus_sack_2p: 0, idp_pass_def_3p: 0 },
 };
 const FLEXY = (s: string) => /FLEX/.test(s);

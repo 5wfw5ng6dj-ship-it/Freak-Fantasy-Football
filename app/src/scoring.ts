@@ -1,0 +1,84 @@
+// Ligaeigene Scoring-Regeln (Standard der App). Entspricht tools/scoring.py.
+import { pyRound, PySum, pySum } from './pyround.js';
+
+export type Sc = Record<string, number>;
+export type Stats = Record<string, number>;
+
+export const MISS_D: Record<string, number> = { fgmiss_0_19: 18, fgmiss_20_29: 25, fgmiss_30_39: 35, fgmiss_40_49: 45, fgmiss_50_59: 54.5, fgmiss_60p: 62 };
+export const BP_CUSTOM: Sc = { int: 2, fum_rec: 2, ff: 1, safe: 4, blk_kick: 2, def_td: 6, st_td: 6 };
+
+/** Liga-Scoring von Sleeper + eigene Regeln (FG nach Distanz, D/ST-TD 6, Punt-Return 0,1/Yd). */
+export function customScoring(sc0: Sc): Sc {
+  const sc: Sc = { ...sc0 };
+  for (const k of Object.keys(sc)) if (k.startsWith('fgm_') || k.startsWith('fgmiss')) sc[k] = 0;
+  Object.assign(sc, { fgm: 3.0, fgm_yds_over_30: 0.2, fgm_yds: 0.0 });
+  for (const [k, d] of Object.entries(MISS_D)) sc[k] = pyRound(-8 + 0.1 * d, 2);
+  Object.assign(sc, { idp_def_td: 6.0, def_td: 6.0, st_td: 6.0, def_st_td: 6.0, pr_yd: 0.1 });
+  return sc;
+}
+
+/** Projektionen haben weder fgm_yds_over_30 noch fgmiss_50_59 → aus den Bereichen schätzen. */
+export function normProj(s: Stats | undefined): Stats | undefined {
+  if (!s || !Object.keys(s).length) return s;
+  const o: Stats = { ...s };
+  if (!('fgm_yds_over_30' in o) && o.fgm) o.fgm_yds_over_30 = 4.5 * (o.fgm_30_39 || 0) + 14.5 * (o.fgm_40_49 || 0) + 24 * (o.fgm_50p || 0);
+  if (o.fgmiss_50p && !o.fgmiss_50_59 && !o.fgmiss_60p) o.fgmiss_50_59 = o.fgmiss_50p;
+  return o;
+}
+
+export const pts = (st: Stats, sc: Sc): number => { const t = new PySum(); for (const k in sc) t.add(sc[k] * (st[k] ?? 0)); return t.value; };
+
+// ---------- exakte Distanzen verschossener FGs (nflverse stats_player_week) ----------
+export type NflverseMisses = Map<string, number[]>; // Schlüssel: `${woche}|${team}|${name}`
+const nk = (n: string) => (n || '').toLowerCase().replace(/\s+(jr|sr|ii|iii|iv|v)\.?$/, '').replace(/[^a-z]/g, '');
+const pyStr = (s: string | undefined) => (s ?? '').trim();
+
+/** CSV (RFC 4180) → Zeilen-Objekte. */
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = []; let row: string[] = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const h = rows.shift() || [];
+  return rows.filter(r => r.length > 1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i] ?? ''])));
+}
+
+export function nflverseMisses(csvText: string): NflverseMisses {
+  const m: NflverseMisses = new Map();
+  for (const r of parseCsv(csvText)) {
+    if (r.season_type !== 'REG' || !pyStr(r.fg_att) || r.fg_att === '0' || r.fg_att === '0.0') continue;
+    const ds: number[] = [];
+    for (const k of ['fg_missed_list', 'fg_blocked_list']) for (const x of (r[k] || '').split(';')) if (x.trim()) ds.push(Math.trunc(parseFloat(x)));
+    const tm = r.team === 'LA' ? 'LAR' : r.team;
+    m.set(`${parseInt(r.week)}|${tm}|${nk(r.player_display_name)}`, ds);
+  }
+  return m;
+}
+
+/** Ersetzt die Bereichs-Schätzung verschossener FGs durch die exakte Distanz. */
+export function missExact(nfv: NflverseMisses | null, s: Stats, w: number, team: string | undefined, name: string, sc: Sc): [number, any[]] | null {
+  const n = s.fgmiss || 0;
+  if (!n || !nfv || !nfv.size) return null;
+  const key = nk(name);
+  let ds = nfv.get(`${w}|${team}|${key}`);
+  if (ds === undefined) {
+    const c = [...nfv.entries()].filter(([k]) => { const [ww, , kk] = k.split('|'); return +ww === w && kk === key; });
+    ds = c.length === 1 ? c[0][1] : undefined;
+  }
+  if (ds === undefined) {
+    const last = key.slice(-6);
+    const c = [...nfv.entries()].filter(([k]) => { const [ww, tt, kk] = k.split('|'); return +ww === w && tt === team && kk.endsWith(last); });
+    ds = c.length === 1 ? c[0][1] : undefined;
+  }
+  if (ds === undefined || ds.length !== pyRound(n)) return null;
+  const e = new PySum(); for (const k in sc) if (k.startsWith('fgmiss')) e.add((s[k] || 0) * sc[k]);
+  const est = e.value;
+  const ex = pyRound(pySum(ds.map(d => -8 + 0.1 * d)), 2);
+  return [ex - est, [['fgmiss', ds.length, ex, ds]]];
+}

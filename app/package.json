@@ -1,0 +1,16 @@
+{
+  "name": "freak-fantasy-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rechenkern von Freak Fantasy Football: berechnet die Duell-Liga aus einer Sleeper-Liga-ID",
+  "scripts": {
+    "build": "tsc -p .",
+    "compare": "npm run build && node dist/test/compare.js",
+    "league": "npm run build && node dist/src/cli.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

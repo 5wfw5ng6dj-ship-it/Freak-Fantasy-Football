@@ -148,37 +148,53 @@ export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | nu
     if (acc.length === k) { yield acc; return; }
     for (let i = from; i <= arr.length - (k - acc.length); i++) yield* subsets(arr, k, i + 1, [...acc, arr[i]]);
   };
-  const bestOf = (cands: Param[], k: number, start: Map<Param, number>) => {
-    let best: { m: Map<Param, number>; j: number } | null = null;
+  /**
+   * Kosten einer Lösung: Bevorzugt werden IDP-Stats, die steigen. Offense-Änderungen kosten mehr, Senkungen
+   * (z. B. PPR auf 0) zusätzlich, Werte nur für eine Position ebenfalls. Gewählt wird die günstigste Lösung,
+   * mit der alle Duelle im Zielbereich liegen; bei gleichen Kosten die genaueste.
+   */
+  const costOf = (m: Map<Param, number>) => {
+    let c = 0;
+    for (const [p, v] of m) if (v !== p.b) c += (p.key.startsWith('idp_') ? 1 : 1.5) + (v < p.b ? 1 : 0) + (p.scope === 'all' ? 0 : 0.5);
+    return c;
+  };
+  type Found = { m: Map<Param, number>; cost: number; j: number };
+  const evalAll = (cands: Param[], k: number, start: Map<Param, number>, keep: (f: Found) => void) => {
+    let best: Found | null = null;
     for (const sub of subsets(cands.filter(c => !start.has(c)), k)) {
       const m = new Map(start); for (const p of sub) m.set(p, p.b);
       const j = descend(m);
-      if (!best || j < best.j) best = { m, j };
+      for (const [p, v] of [...m]) if (v === p.b) m.delete(p);
+      const f = { m, cost: costOf(m), j };
+      if (maxErr(m) <= TOL) keep(f);
+      if (!best || j < best.j) best = f;
     }
     return best;
   };
   const needed = leagueId !== REF_LEAGUE && Math.max(0, ...errors(toDuels(T0)).map(Math.abs)) > TOL;
   let vals = new Map<Param, number>();
   if (needed) {
-    // je Anzahl ligaweiter Änderungen die beste Kombination; Positionswerte zählen als 1,5 Änderungen
-    const tops: Map<Param, number>[] = [new Map()];
-    type Found = { m: Map<Param, number>; cost: number; j: number };
     const box: { f: Found | null } = { f: null };
-    const consider = (m: Map<Param, number>, cost: number) => {
-      if (maxErr(m) > TOL) return;
-      const j = J(m), f = box.f;
-      if (!f || cost < f.cost - 1e-9 || (Math.abs(cost - f.cost) < 1e-9 && j < f.j)) box.f = { m, cost, j };
-    };
+    const keep = (f: Found) => { const b = box.f; if (!b || f.cost < b.cost - 1e-9 || (Math.abs(f.cost - b.cost) < 1e-9 && f.j < b.j)) box.f = f; };
+    const tops: Map<Param, number>[] = [new Map()];
     for (let k = 1; k <= Math.min(4, params.length); k++) {
-      if (box.f && k >= box.f.cost) break;
-      const b = bestOf(params, k, new Map()); if (!b) break;
-      tops.push(b.m); consider(b.m, k);
+      if (box.f && k >= box.f.cost) break;            // jede Änderung kostet mindestens 1
+      const b = evalAll(params, k, new Map(), keep); if (!b) break;
+      tops.push(b.m);
     }
-    if (!box.f) for (const [k, t] of tops.entries()) for (let q = 1; q <= 2; q++) {
-      const b = bestOf(posParams, q, t); if (b) consider(b.m, k + 1.5 * q);
+    // ligaweit nicht erreichbar: zusätzlich Werte nur für einzelne IDP-Positionen
+    // Startpunkte: beste ligaweite Kombinationen, zusätzlich die besten nur aus steigenden IDP-Stats
+    if (!box.f) {
+      const idpOnly = params.filter(p => p.key.startsWith('idp_'));
+      for (let k = 1; k <= Math.min(3, idpOnly.length); k++) { const b = evalAll(idpOnly, k, new Map(), keep); if (b) tops.push(b.m); }
+      // nur Positionen der Duelle, die mit dem Liga-Scoring außerhalb des Zielbereichs liegen
+      const e0 = errors(toDuels(T0)), bad = new Set(duels.flatMap((d, i) => (Math.abs(e0[i]) > TOL ? d.def : [])));
+      const pc = posParams.filter(p => bad.has(p.scope as G));
+      // günstigste Kombinationen zuerst; was nicht mehr billiger werden kann, wird übersprungen
+      const runs = tops.flatMap(t => Array.from({ length: t.size ? 2 : (pc.length <= 12 ? 4 : 3) }, (_, i) => ({ t, q: i + 1, lb: costOf(t) + 1.5 * (i + 1) }))).sort((x, y) => x.lb - y.lb);
+      for (const r of runs) { const bf = box.f as Found | null; if (bf && r.lb >= bf.cost - 1e-9) continue; evalAll(pc, r.q, r.t, keep); }
     }
     vals = box.f ? box.f.m : tops.reduce((a, m) => (J(m) < J(a) ? m : a));
-    for (const [p, v] of [...vals]) if (v === p.b) vals.delete(p);
   }
   const scoring: ScoringOverride = {};
   const changes: Change[] = [];

@@ -72,30 +72,26 @@ function weights(sc0: Sc, ov: ScoringOverride | null): Record<string, Sc> {
 
 interface Param { key: string; scope: 'all' | G; groups: string[]; lo: number; hi: number; b: number }
 
-/** Höchstens so viele Änderungspunkte gelten noch als „einfach“ (je Wert 1, Positionswert 1,5). */
-export const MAX_COST = 3;
+/** Stufen für die größte erlaubte Änderung je Wert: erst höchstens 1,5-fach, nur wenn nötig mehr. */
+export const CAPS = [1.5, 2, 2.5, 3];
 
 /**
- * Vorschlag für eine Liga: Die IDP-Plätze bestimmen die höchstmögliche Zahl an Duellen (maxCount). Die App nimmt
- * die meisten Duelle, die sich mit höchstens MAX_COST moderaten Änderungen fair machen lassen; sonst ein Duell weniger.
+ * Vorschlag für eine Liga. Die Zahl der Duelle steht fest (aus den IDP-Plätzen: ≥ 9 → 3, 5–8 → 2, ≤ 4 → 1).
+ * Gesucht wird die Lösung mit den wenigsten geänderten Werten; dabei darf jeder Wert zuerst höchstens auf das
+ * 1,5-Fache steigen. Reicht das nicht, wird die Grenze stufenweise gelockert – nur so weit wie nötig.
  */
-export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | null = null, leagueId = '', maxCount?: DuelCount): Suggestion {
-  const cur = (data.duels || 3) as DuelCount, max = maxCount ?? cur;
-  if (leagueId === REF_LEAGUE) return solveFor(data, sc0, current, leagueId, cur);
-  const tried: Suggestion[] = [];
-  for (let c = max; c >= 1; c--) {
-    const s = solveFor(data, sc0, current, leagueId, c as DuelCount);
-    if (!s.needed || (s.feasible && s.cost <= MAX_COST)) return s;
-    tried.push(s);
+export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | null = null, leagueId = ''): Suggestion {
+  const count = (data.duels || 3) as DuelCount;
+  let last: Suggestion | null = null;
+  for (const cap of CAPS) {
+    const s = solveFor(data, sc0, current, leagueId, count, cap);
+    if (!s.needed || s.feasible) return s;
+    last = s;
   }
-  // nichts einfach erreichbar: die günstigste faire Lösung, sonst die genaueste
-  const fair = tried.filter(s => s.feasible).sort((a, b) => a.cost - b.cost || b.count - a.count);
-  if (fair.length) return fair[0];
-  const mx = (s: Suggestion) => Math.max(...s.errors(s.after).map(Math.abs));
-  return tried.sort((a, b) => mx(a) - mx(b))[0];
+  return last!;
 }
 
-function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId: string, count: DuelCount): Suggestion {
+function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId: string, count: DuelCount, cap: number): Suggestion {
   const duels = duelDefs(count);
   let sides: any[] = (data.weeks || []).flat(2), basis = `Wochen 1–${(data.weeks || []).length}`;
   if (!sides.length && data.next) { sides = data.next.games.flat(); basis = `Prognose Woche ${data.next.week}`; }
@@ -127,8 +123,8 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
   for (const k of ADJ_IDP) {
     const b = W0.DL[k] ?? 0; if (!(b > 0)) continue;
     base[k] = b;
-    // höchstens das 1,5-Fache (mindestens +0,5), damit sich kein Stat fremd anfühlt (Sack 6,5 → max. 10)
-    const lo = Math.max(0.5, snap(b / 2)), hi = Math.max(b + 0.5, snap(b * 1.5));
+    // höchstens das cap-Fache (mindestens +0,5), damit sich kein Stat fremd anfühlt (Stufe 1: Sack 6,5 → max. 10)
+    const lo = Math.max(0.5, snap(b / 2)), hi = Math.max(b + 0.5, snap(b * cap));
     if (IDPG.some(g => C[g][k])) params.push({ key: k, scope: 'all', groups: IDPG, lo, hi, b });
     for (const g of IDPG) if (C[g][k]) posParams.push({ key: k, scope: g, groups: [g], lo, hi, b });
   }
@@ -136,8 +132,9 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     const b = W0.RBTE[k] ?? 0; if (!(b > 0)) continue;
     base[k] = b;
     const gs = OFFG.filter(g => C[g][k]); if (!gs.length) continue;
-    // Offense: PPR darf auf 0, Touchdowns nur moderat (±25 %)
-    params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b * 0.75)), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : Math.max(b + 0.5, snap(b * 1.25)), b });
+    // Offense: PPR darf auf 0, Touchdowns höchstens ±25 % (gelockert wird nur bei IDP)
+    const td = 0.25;
+    params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b * (1 - td))), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : Math.max(b + 0.5, snap(b * (1 + td))), b });
   }
   // Wert eines Stats je Gruppe: Positionswert vor ligaweitem Wert vor Liga-Wert
   const pts = (vals: Map<Param, number>) => {

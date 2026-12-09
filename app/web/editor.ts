@@ -41,6 +41,8 @@ function layout(slots: string[]): [number, number][] {
 export async function openEditor(o: {
   src: Source; data: any; leagueId: string; store: LocalStore; me: string | null;
   saveStore: (s: LocalStore) => void; onSaved: () => void;
+  /** Gemeinsames Speichern: eigenes Team steht fest, Speichern geht an den Server (Rückgabe: Fehlermeldung oder null) */
+  cloud?: { rid: number; save: (week: number, starters: string[], ol: OLPick) => Promise<string | null> };
 }) {
   const { src, data } = o;
   const [P, L, R, SCH] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p))) as any[];
@@ -66,7 +68,7 @@ export async function openEditor(o: {
   // Spielstatus von ESPN (wie die Live-Ansicht der Website); ohne Antwort gibt es keine Sperren
   const started = new Set<string>(); let lockInfo = 'Sperren: Spielstatus wird geladen …';
   const teams = data.teams as any[];
-  let rid: number | null = teams.find(t => t.mgr === o.me)?.id ?? null;
+  let rid: number | null = o.cloud ? o.cloud.rid : teams.find(t => t.mgr === o.me)?.id ?? null;
 
   let starters: string[] = [], ol: OLPick = { kind: 'team', team: '' }, sel: string | null = null, msg = '', olq = '';
   const OLALL: OLPlayer[] = olPlayers(P);
@@ -241,7 +243,7 @@ export async function openEditor(o: {
       </div>
       <div class="err">${esc([...errs, ...olErr].slice(0, 4).join(' · ') || msg)}</div>
       <footer><button class="sec" id="ffe-reset">Sleeper-Aufstellung übernehmen</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>Speichern</button></footer>
-      <p class="note">Gespeichert wird vorerst nur in diesem Browser. Mit Login und Datenbank gilt die Aufstellung dann für die ganze Liga.</p>
+      <p class="note">${o.cloud ? 'Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.' : 'Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.'}</p>
     </div>`;
     bind();
     placeLabels();
@@ -269,7 +271,13 @@ export async function openEditor(o: {
   function bind() {
     root.querySelector('.x')!.addEventListener('click', close);
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = 'Sleeper-Aufstellung übernommen (noch nicht gespeichert).'; render(); });
-    root.querySelector('#ffe-save')!.addEventListener('click', () => {
+    root.querySelector('#ffe-save')!.addEventListener('click', async () => {
+      if (o.cloud) {
+        const b = root.querySelector<HTMLButtonElement>('#ffe-save')!; b.disabled = true; b.textContent = 'Speichert …';
+        const err = await o.cloud.save(week, starters.slice(), ol);
+        if (err) { msg = `Nicht gespeichert: ${err.replace(/Spieler (\S+)/, (_m, id) => nameOf(id))}`; render(); return; }
+        return o.onSaved();
+      }
       const w = String(week), r = String(rid);
       (o.store.lineups[w] ||= {})[r] = starters.slice();
       if (ol.kind === 'team' && !ol.team) { if (o.store.ol[w]) delete o.store.ol[w][r]; } else (o.store.ol[w] ||= {})[r] = ol;

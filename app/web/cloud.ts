@@ -1,0 +1,72 @@
+/**
+ * Gemeinsames Speichern über Supabase: Login per E-Mail-Link, Liga aktivieren, Einladungen, Aufstellungen und OL-Wahl.
+ * Ohne Eintrag in config.json (supabaseUrl, supabaseAnonKey) bleibt die App im lokalen Modus.
+ * Der Client wird über ein schmales Interface angesprochen, damit Tests ihn ersetzen können.
+ */
+import type { Lineups } from '../src/lineup.js';
+import type { OLPick } from '../src/olpick.js';
+
+export interface SbLike {
+  auth: {
+    getSession(): Promise<{ data: { session: { user: { id: string; email?: string } } | null } }>;
+    signInWithOtp(a: { email: string; options?: { emailRedirectTo?: string } }): Promise<{ error: { message: string } | null }>;
+    signOut(): Promise<unknown>;
+  };
+  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
+  from(table: string): { select(cols: string): { eq(c: string, v: unknown): { eq(c: string, v: unknown): PromiseLike<{ data: any[] | null; error: { message: string } | null }> } } };
+}
+export interface Status { claimed: boolean; roster_id: number | null; commish: boolean }
+export interface Member { roster_id: number; email: string | null; invited: boolean }
+
+const msg = (e: { message: string } | null) => (e ? e.message.replace(/^.*?ERROR:\s*/, '') : null);
+
+export class Cloud {
+  user: { id: string; email?: string } | null = null;
+  constructor(readonly sb: SbLike, readonly leagueId: string) {}
+
+  /** Erstellt den echten Supabase-Client (nur wenn konfiguriert). Tests setzen window.__FFL_SB. */
+  static async create(leagueId: string, cfg: { supabaseUrl?: string; supabaseAnonKey?: string } | null): Promise<Cloud | null> {
+    const fake = (globalThis as any).__FFL_SB as SbLike | undefined;
+    if (fake) return new Cloud(fake, leagueId).init();
+    if (!cfg?.supabaseUrl || !cfg?.supabaseAnonKey) return null;
+    const { createClient } = await import('@supabase/supabase-js');
+    const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' } }) as unknown as SbLike;
+    return new Cloud(sb, leagueId).init();
+  }
+  async init() { const { data } = await this.sb.auth.getSession(); this.user = data.session?.user ?? null; return this; }
+
+  async signIn(email: string) {
+    const u = new URL(location.href); u.hash = '';
+    const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: u.toString() } });
+    return msg(error);
+  }
+  async signOut() { await this.sb.auth.signOut(); this.user = null; }
+
+  private async call<T>(fn: string, args: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
+    const { data, error } = await this.sb.rpc(fn, args);
+    return { data: data as T, error: msg(error) };
+  }
+  async status(): Promise<Status> {
+    const r = await this.call<Status>('my_status', { l: this.leagueId });
+    return r.data ?? { claimed: false, roster_id: null, commish: false };
+  }
+  claim(name: string, rosterId: number) { return this.call('claim_league', { l: this.leagueId, n: name, my_roster_id: rosterId }).then(r => r.error); }
+  redeem(token: string) { return this.call<{ league_id: string; roster_id: number }>('redeem_invite', { t: token }); }
+  createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }
+  members() { return this.call<Member[]>('league_members', { l: this.leagueId }).then(r => ({ data: r.data || [], error: r.error })); }
+  removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
+  saveLineup(season: string, week: number, starters: string[]) { return this.call('save_lineup', { l: this.leagueId, s: season, w: week, st: starters }).then(r => r.error); }
+  saveOl(season: string, week: number, pick: OLPick) { return this.call('save_ol_pick', { l: this.leagueId, s: season, w: week, p: pick }).then(r => r.error); }
+
+  /** Alle Aufstellungen und OL-Wahlen der Liga für eine Saison (sichtbar nur für Mitglieder). */
+  async load(season: string): Promise<{ lineups: Lineups; ol: Record<string, Record<string, OLPick>> }> {
+    const [a, b] = await Promise.all([
+      this.sb.from('lineups').select('week,roster_id,starters').eq('league_id', this.leagueId).eq('season', season),
+      this.sb.from('ol_picks').select('week,roster_id,pick').eq('league_id', this.leagueId).eq('season', season),
+    ]);
+    const lineups: Lineups = {}, ol: Record<string, Record<string, OLPick>> = {};
+    for (const r of a.data || []) (lineups[String(r.week)] ||= {})[String(r.roster_id)] = r.starters;
+    for (const r of b.data || []) (ol[String(r.week)] ||= {})[String(r.roster_id)] = r.pick;
+    return { lineups, ol };
+  }
+}

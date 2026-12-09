@@ -2,6 +2,8 @@
 -- Einmal im SQL-Editor des Supabase-Projekts ausführen.
 -- Login: Supabase Auth per E-Mail-Link. Der Kommissar einer Liga ordnet Konten den Sleeper-Teams zu.
 
+create extension if not exists pgcrypto;
+
 create table if not exists leagues (
   league_id   text primary key,                    -- Sleeper-Liga-ID
   name        text not null,
@@ -102,3 +104,83 @@ begin
   insert into ol_picks(league_id, season, week, roster_id, pick) values (l, s, w, r, p)
   on conflict (league_id, season, week, roster_id) do update set pick = excluded.pick, updated_by = auth.uid(), updated_at = now();
 end $$;
+
+-- ============ Liga aktivieren, Einladungen, Kommissar-Übersicht ============
+
+-- Einladung je Team: der Kommissar erzeugt einen Link, wer ihn eingeloggt öffnet, wird diesem Team zugeordnet
+create table if not exists invites (
+  token      text primary key default encode(gen_random_bytes(18), 'hex'),
+  league_id  text not null references leagues(league_id) on delete cascade,
+  roster_id  int  not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '14 days'
+);
+alter table invites enable row level security;
+create policy iv_read on invites for select using (is_commish(league_id));
+
+-- Liga aktivieren: wer zuerst aktiviert, wird Kommissar und bekommt sein eigenes Team
+create or replace function claim_league(l text, n text, my_roster_id int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  if exists (select 1 from leagues where league_id = l) then raise exception 'Liga ist schon aktiviert'; end if;
+  insert into leagues(league_id, name, commissioner) values (l, n, auth.uid());
+  insert into members(league_id, user_id, roster_id) values (l, auth.uid(), my_roster_id);
+end $$;
+
+create or replace function create_invite(l text, r int) returns text
+language plpgsql security definer set search_path = public as $$
+declare t text;
+begin
+  if not is_commish(l) then raise exception 'Nur der Kommissar kann einladen'; end if;
+  delete from invites where league_id = l and roster_id = r;
+  insert into invites(league_id, roster_id) values (l, r) returning token into t;
+  return t;
+end $$;
+
+create or replace function redeem_invite(t text) returns json
+language plpgsql security definer set search_path = public as $$
+declare i invites;
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  select * into i from invites where token = t and expires_at > now();
+  if i is null then raise exception 'Einladung ungültig oder abgelaufen'; end if;
+  if exists (select 1 from members where league_id = i.league_id and roster_id = i.roster_id and user_id <> auth.uid()) then
+    raise exception 'Dieses Team ist schon einem anderen Konto zugeordnet'; end if;
+  delete from members where league_id = i.league_id and user_id = auth.uid();
+  insert into members(league_id, user_id, roster_id) values (i.league_id, auth.uid(), i.roster_id);
+  delete from invites where token = t;
+  return json_build_object('league_id', i.league_id, 'roster_id', i.roster_id);
+end $$;
+
+-- Eigener Status in einer Liga: aktiviert? Mitglied mit welchem Team? Kommissar?
+create or replace function my_status(l text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'claimed', exists(select 1 from leagues where league_id = l),
+    'roster_id', (select roster_id from members where league_id = l and user_id = auth.uid()),
+    'commish', is_commish(l))
+$$;
+
+-- Kommissar-Übersicht: welches Team gehört zu welchem Konto (E-Mail), offene Einladungen
+create or replace function league_members(l text) returns table(roster_id int, email text, invited boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_commish(l) then raise exception 'Nur für den Kommissar'; end if;
+  return query
+    select r.rid, (select u.email::text from members m join auth.users u on u.id = m.user_id where m.league_id = l and m.roster_id = r.rid),
+           exists(select 1 from invites i where i.league_id = l and i.roster_id = r.rid and i.expires_at > now())
+    from (select mm.roster_id as rid from members mm where mm.league_id = l union select ii.roster_id from invites ii where ii.league_id = l) r;
+end $$;
+
+create or replace function remove_member(l text, r int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_commish(l) then raise exception 'Nur für den Kommissar'; end if;
+  delete from members where league_id = l and roster_id = r and user_id <> auth.uid();
+end $$;
+
+-- Rechte für eingeloggte Nutzer (Supabase-Rolle "authenticated"): lesen per RLS, schreiben nur über die Funktionen
+grant select on leagues, members, lineups, ol_picks, kickoffs, player_team, invites to authenticated;
+grant execute on function save_lineup, save_ol_pick, claim_league, create_invite, redeem_invite, my_status, league_members, remove_member to authenticated;
+revoke execute on function save_lineup, save_ol_pick, claim_league, create_invite, redeem_invite, my_status, league_members, remove_member from anon, public;

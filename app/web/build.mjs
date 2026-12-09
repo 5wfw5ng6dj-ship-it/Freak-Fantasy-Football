@@ -26,4 +26,6 @@ writeFileSync(join(out, 'index.html'), html);
 const fonts = join(dirname(site), 'fonts');
 if (existsSync(fonts)) cpSync(fonts, join(out, 'fonts'), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');
+// Vorlage für die Server-Anbindung; die echte config.json wird beim Einrichten angelegt und nie überschrieben
+writeFileSync(join(out, 'config.example.json'), JSON.stringify({ supabaseUrl: 'https://<projekt>.supabase.co', supabaseAnonKey: '<anon-key>' }, null, 2) + '\n');
 console.log('Liga-App gebaut →', out);

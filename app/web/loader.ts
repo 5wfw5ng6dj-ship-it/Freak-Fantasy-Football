@@ -9,6 +9,7 @@ import { buildExtra } from '../src/extra.js';
 import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, type LocalStore } from './editor.js';
+import { Cloud, type Status } from './cloud.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -85,6 +86,15 @@ const CSS = `
 #ffl .err{color:#b4121f;font-weight:600;font-size:14px;margin-top:10px}
 #ffl .bar{height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;margin:16px 0 8px}#ffl .bar i{display:block;height:100%;width:8%;background:#e0142a;transition:width .3s}
 #ffl .st{font-size:14px;color:#5b6270}
+#ffl-acc-p{position:fixed;inset:0;z-index:99997;background:rgba(10,10,12,.45);display:grid;place-items:center;padding:16px;font:15px/1.5 Inter,system-ui,sans-serif;color:#14171c}
+#ffl-acc-p .box{width:min(520px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:18px 18px 12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#ffl-acc-p .hd2{display:flex;justify-content:space-between;align-items:center}#ffl-acc-p h2{margin:0;font:900 italic 24px Anton,Inter,sans-serif}#ffl-acc-p h3{margin:14px 0 6px;font:800 italic 15px Inter,sans-serif}
+#ffl-acc-p .x{width:40px;height:40px;border-radius:50%;border:0;background:#e6e9ee;font-size:22px;cursor:pointer}
+#ffl-acc-p label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}#ffl-acc-p input,#ffl-acc-p select{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid #cfd4dc;border-radius:10px;background:#fff}
+#ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
+#ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
+#ffl-acc-p .mem{display:grid;gap:6px}#ffl-acc-p .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p .mr small{display:block;color:#6b7280;font-size:12px;overflow-wrap:anywhere}
+#ffl-acc-p .err{color:#5b6270;font-size:13.5px;overflow-wrap:anywhere;min-height:18px}
 #ffl .inst{margin:16px 0 0;font-size:13px;color:#5b6270;text-align:center}.ffl-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,420px);background:#14171c;color:#fff;padding:12px 16px;border-radius:12px;font:600 14px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}#ffl-bar2 [hidden]{display:none}
 #ffl-bar2{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:9999;display:flex;gap:6px}#ffl-bar2 button{font:700 12.5px Inter,sans-serif;padding:9px 13px;min-height:38px;border-radius:99px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.94);color:#14171c;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1)}#ffl-bar2 #ffl-lu{background:#e0142a;color:#fff;border-color:#e0142a}
 @media (prefers-reduced-motion:reduce){#ffl .bar i{transition:none}}`;
@@ -147,7 +157,22 @@ async function run() {
   const el = shell(`<p>Liga wird berechnet …</p><div class="bar"><i id="ffl-bar"></i></div><div class="st" id="ffl-st">Liga laden</div>`);
   const step = (pct: number, t: string) => { (el.querySelector('#ffl-bar') as HTMLElement).style.width = pct + '%'; el.querySelector('#ffl-st')!.textContent = t; };
   try {
-    const store = loadStore();
+    step(5, 'Anmeldung prüfen');
+    const cfg = await nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const cloud = await Cloud.create(leagueId, cfg).catch(() => null);
+    let status: Status | null = null, notice = '';
+    if (cloud?.user) {
+      const tok = new URLSearchParams(location.search).get('einladung');
+      if (tok) {
+        const r = await cloud.redeem(tok);
+        notice = r.error ? `Einladung: ${r.error}` : 'Einladung angenommen – du bist jetzt deinem Team zugeordnet.';
+        const u = new URL(location.href); u.searchParams.delete('einladung'); history.replaceState(null, '', u.toString());
+      }
+      status = await cloud.status();
+    }
+    const member = !!(cloud && status?.roster_id);
+    const L0 = await new SleeperSource(leagueId).json('league');
+    const store = member ? await cloud!.load(String(L0?.season ?? '')) : loadStore();
     const src = new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
     step(10, 'Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)');
     const L = await src.json('league');
@@ -164,18 +189,77 @@ async function run() {
     resolveFiles({ data, ...extra });
     el.remove();
     const bar = document.createElement('div'); bar.id = 'ffl-bar2';
-    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button><button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
+    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>${cloud ? `<button id="ffl-acc">${cloud.user ? 'Konto' : 'Anmelden'}</button>` : ''}<button id="ffl-sw">Liga wechseln</button><button id="ffl-inst"${installEvt || (isIos && !standalone()) ? '' : ' hidden'}>App installieren</button>`;
+    if (cloud) bar.querySelector('#ffl-acc')!.addEventListener('click', () => accountPanel(cloud, status, data));
+    if (notice) alertBox(notice);
     bar.querySelector('#ffl-inst')!.addEventListener('click', install);
     document.body.appendChild(bar);
     bar.querySelector('#ffl-sw')!.addEventListener('click', () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); });
     bar.querySelector('#ffl-lu')!.addEventListener('click', () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
-      openEditor({ src, data, leagueId, store: loadStore(), me, saveStore: s => ls.set(storeKey(), JSON.stringify(s)), onSaved: () => location.reload() });
+      if (member) {
+        const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) me = me2.mgr;
+        openEditor({ src, data, leagueId, store, me, saveStore: () => {}, onSaved: () => location.reload(),
+          cloud: { rid: status!.roster_id!, save: async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (await cloud!.saveOl(String(data.season), week, ol)) } });
+      } else openEditor({ src, data, leagueId, store: loadStore(), me, saveStore: s => ls.set(storeKey(), JSON.stringify(s)), onSaved: () => location.reload() });
     });
   } catch (e: any) {
     ls.del(KEY);
     startScreen(e?.message || 'Die Liga konnte nicht berechnet werden.');
   }
+}
+
+// ---------- Konto: Anmelden, Liga aktivieren, Mitglieder verwalten ----------
+async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
+  const box = document.createElement('div'); box.id = 'ffl-acc-p';
+  const teams: any[] = data.teams, tname = (id: number | null) => teams.find(t => t.id === id)?.mgr || '–';
+  const close = () => box.remove();
+  const paint = async (note = '') => {
+    let body = '';
+    if (!cloud.user) {
+      body = `<p>Mit Anmeldung gilt deine Aufstellung für die ganze Liga. Du bekommst einen Anmeldelink per E-Mail, ein Passwort gibt es nicht.</p>
+        <form id="acc-login"><label for="acc-mail">E-Mail</label><div class="row"><input id="acc-mail" type="email" autocomplete="email" required><button>Link senden</button></div></form>`;
+    } else if (!status?.claimed) {
+      body = `<p>Angemeldet als <b>${esc(cloud.user.email || '')}</b>.</p><p>„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.</p>
+        <label for="acc-team">Dein Team</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
+        <div class="row"><button id="acc-claim">Liga aktivieren</button></div>`;
+    } else if (!status.roster_id) {
+      body = `<p>Angemeldet als <b>${esc(cloud.user.email || '')}</b>.</p><p>Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Bitte den Kommissar um deinen Einladungslink.</p>`;
+    } else {
+      body = `<p>Angemeldet als <b>${esc(cloud.user.email || '')}</b> · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? ' · Kommissar' : ''}</p>`;
+      if (status.commish) {
+        const m = await cloud.members(), by = new Map(m.data.map(x => [x.roster_id, x]));
+        body += `<h3>Mitglieder</h3><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? 'eingeladen, noch nicht angenommen' : 'noch niemand'}</small></span>${x?.email ? (t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">Entfernen</button>`) : `<button data-inv="${t.id}">Einladungslink</button>`}</div>`; }).join('')}</div>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
+      }
+    }
+    if (cloud.user) body += `<div class="row"><button class="sec" id="acc-out">Abmelden</button></div>`;
+    box.innerHTML = `<div class="box"><div class="hd2"><h2>Konto</h2><button class="x" aria-label="Schließen">×</button></div>${body}<p class="err" id="acc-err">${esc(note)}</p></div>`;
+    box.querySelector('.x')!.addEventListener('click', close);
+    box.addEventListener('click', e => { if (e.target === box) close(); });
+    const err = (t: string) => { box.querySelector('#acc-err')!.textContent = t; };
+    box.querySelector('#acc-login')?.addEventListener('submit', async e => {
+      e.preventDefault(); const m = (box.querySelector('#acc-mail') as HTMLInputElement).value.trim();
+      const r = await cloud.signIn(m); err(r ? `Fehler: ${r}` : `Link an ${m} gesendet. Öffne ihn auf diesem Gerät, dann bist du angemeldet.`);
+    });
+    box.querySelector('#acc-claim')?.addEventListener('click', async () => {
+      const r = await cloud.claim(data.league, +(box.querySelector('#acc-team') as HTMLSelectElement).value);
+      if (r) return err(r);
+      location.reload();
+    });
+    box.querySelector('#acc-out')?.addEventListener('click', async () => { await cloud.signOut(); location.reload(); });
+    box.querySelectorAll<HTMLButtonElement>('[data-inv]').forEach(b => b.addEventListener('click', async () => {
+      const r = await cloud.createInvite(+b.dataset.inv!);
+      if (r.error || !r.data) return err(r.error || 'Kein Link erhalten');
+      const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', leagueId); u.searchParams.set('einladung', String(r.data));
+      const link = u.toString();
+      try { await navigator.clipboard.writeText(link); err(`Link für ${tname(+b.dataset.inv!)} kopiert (14 Tage gültig): ${link}`); } catch { err(`Link für ${tname(+b.dataset.inv!)} (14 Tage gültig): ${link}`); }
+    }));
+    box.querySelectorAll<HTMLButtonElement>('[data-rm]').forEach(b => b.addEventListener('click', async () => {
+      const r = await cloud.removeMember(+b.dataset.rm!); await paint(r || `${tname(+b.dataset.rm!)} entfernt.`);
+    }));
+  };
+  document.body.appendChild(box);
+  await paint();
 }
 
 // ---------- Installierbare App ----------

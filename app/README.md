@@ -16,7 +16,9 @@ Die Website auf `main` bleibt davon unberührt, bis der Kern vollständig ist un
 | `src/lineup.ts` – eigene Aufstellungen ersetzen die Sleeper-Starter (mit Prüfung gegen Kader der Woche und Kaderplätze) | fertig, getestet |
 | `backend/schema.sql` – Supabase: Logins, Mitglieder, Aufstellungen, OL-Wahl, Sperre je Spieler zum Kickoff | fertig, gegen Postgres 16 getestet |
 | `web/editor.ts` – Aufstellungs-Editor im Playbook-Look: Drag & Drop (Maus, Finger) oder Antippen, OL als ganze Line oder 5 Einzelspieler, Sperren nach ESPN-Spielstatus | fertig, speichert vorerst im Browser |
-| Supabase-Projekt anlegen, Login-Oberfläche, Speichern über save_lineup/save_ol_pick, Import von Kickoffs/Spieler-Teams | offen (braucht ein Supabase-Konto) |
+| `web/cloud.ts` + Kontofenster – Login per E-Mail-Link, Liga aktivieren (Kommissar), Einladungslinks je Team, Mitglieder entfernen, gemeinsames Speichern | fertig, Ablauf gegen Postgres getestet (`test/cloud/`); aktiv sobald `app/config.json` existiert |
+| PWA – Manifest, Icons, Service Worker, Installationshinweis | fertig |
+| Supabase-Projekt anlegen (`backend/EINRICHTEN.md`), Import von Kickoffs/Spieler-Teams | offen (braucht ein Supabase-Konto) |
 
 ## Befehle
 
@@ -49,6 +51,6 @@ Hinweis: Sleeper führt die meisten OL-Spieler nur als „OL“ ohne Tiefenposit
 
 ## Bekannte Grenzen der Liga-App
 
-- **FG-Distanzen:** GitHub gibt die nflverse-Datei im Browser nicht frei (CORS). Im Browser gilt für Fehlschüsse deshalb die Bereichsmitte; die Liga-Seite auf `main` rechnet exakt. Lösung später: die Distanzen als kleine JSON-Datei mit der App ausliefern.
-- **OL-Wahl:** ohne Datenbank gibt es noch keine gespeicherte Wahl; die Website nimmt automatisch die OL des eigenen QB.
+- **FG-Distanzen:** kommen im Browser aus `../live_meta.json` der Liga-Seite (`fgmiss`), damit exakt wie auf der Liga-Seite.
+- **Ohne `config.json`** speichert die App Aufstellung und OL-Wahl nur im Browser.
 - **Spielerdatenbank:** 15 MB beim ersten Laden, danach 20 Stunden im Browser-Cache.

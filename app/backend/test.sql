@@ -1,24 +1,51 @@
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant execute on all functions in schema public to authenticated;
--- Daten als Admin
-insert into leagues values ('L1','Test','00000000-0000-0000-0000-000000000001');
-insert into members values ('L1','00000000-0000-0000-0000-000000000001',1),('L1','00000000-0000-0000-0000-000000000002',2);
+-- Ablauf-Test: psql -d <db> -f test_stub.sql -f schema.sql -f test.sql
+-- Erwartete Fehler sind mit "ERWARTET FEHLER" angekündigt; alles andere muss durchlaufen.
+\set ON_ERROR_STOP 0
 insert into player_team values ('p1','BUF'),('p2','KC'),('p3','BUF'),('p4','KC');
 insert into kickoffs values ('2026',14,'BUF',now()-interval '1 hour'),('2026',14,'KC',now()+interval '2 days');
 set role authenticated;
+
+-- Kommissar aktiviert die Liga mit Team 1
+select set_config('request.uid','00000000-0000-0000-0000-000000000001',false);
+select my_status('L1') as vorher;
+select claim_league('L1','Test-Liga',1);
+select my_status('L1') as kommissar;
+\echo 'ERWARTET FEHLER: zweites Aktivieren'
+select claim_league('L1','Test-Liga',1);
+select create_invite('L1',2) is not null as einladung_erzeugt;
+select set_config('test.token', (select token from invites where roster_id = 2), false);
+
+-- Spieler ohne Einladung: kein Team, sieht nichts, darf nicht speichern
 select set_config('request.uid','00000000-0000-0000-0000-000000000002',false);
-select save_lineup('L1','2026',14,array['p2','p4']);                       -- KC noch offen: ok
-\echo 'Erwartet Fehler (BUF-Spieler gesperrt):'
-select save_lineup('L1','2026',14,array['p1','p4']);
-select save_lineup('L1','2026',14,array['p4','p2']);                       -- Tausch zweier offener: ok
-select save_ol_pick('L1','2026',14,'{"kind":"players","players":[{"id":"a","role":"T"}]}');
-\echo 'Erwartet Fehler (6 OL):'
-select save_ol_pick('L1','2026',14,'{"kind":"players","players":[{},{},{},{},{},{}]}');
-\echo 'Erwartet Fehler (direktes Schreiben):'
-insert into lineups values ('L1','2026',14,1,array['x']);
-select roster_id, starters from lineups;
-select set_config('request.uid','00000000-0000-0000-0000-000000000003',false);
-\echo 'Nichtmitglied sieht nichts:'
-select count(*) from lineups;
-\echo 'Erwartet Fehler (kein Team):'
+select my_status('L1') as ohne_einladung;
+\echo 'ERWARTET FEHLER: speichern ohne Team'
 select save_lineup('L1','2026',14,array['p2']);
+\echo 'ERWARTET FEHLER: Einladungen lesen ist nur für den Kommissar'
+select count(*) as sichtbare_einladungen from invites;
+
+-- Einladung einlösen → Team 2
+select redeem_invite(current_setting('test.token')) as eingeloest;
+select my_status('L1') as spieler;
+\echo 'ERWARTET FEHLER: Token ist verbraucht'
+select redeem_invite(current_setting('test.token'));
+select save_lineup('L1','2026',14,array['p2','p4']);
+\echo 'ERWARTET FEHLER: gesperrter BUF-Spieler'
+select save_lineup('L1','2026',14,array['p1','p4']);
+select save_ol_pick('L1','2026',14,'{"kind":"team","team":"BUF"}');
+\echo 'ERWARTET FEHLER: Kommissar-Übersicht für Spieler'
+select * from league_members('L1');
+
+-- Fremder sieht nichts
+select set_config('request.uid','00000000-0000-0000-0000-000000000003',false);
+select count(*) as fremd_sieht from lineups;
+\echo 'ERWARTET FEHLER: fremde Einladung erzeugen'
+select create_invite('L1',3);
+
+-- Kommissar-Übersicht
+select set_config('request.uid','00000000-0000-0000-0000-000000000001',false);
+select create_invite('L1',3) is not null as einladung_team3;
+select * from league_members('L1') order by roster_id;
+select roster_id, starters from lineups order by roster_id;
+select roster_id, pick from ol_picks order by roster_id;
+select remove_member('L1',2);
+select * from league_members('L1') order by roster_id;

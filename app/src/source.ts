@@ -1,7 +1,7 @@
 /**
  * Datenquellen. Der Rechenkern fragt nur logische Pfade ab:
  *   league, users, rosters, state, players, schedule, picks,
- *   stats/w{n}, matchups/w{n}, proj/proj_w{n}
+ *   stats/w{n}, matchups/w{n}, proj/proj_w{n}, season_{jahr}, tx/w{n}
  * SleeperSource holt sie live per Liga-ID (Browser oder Node), FileSource liest einen Rohdaten-Ordner
  * wie ihn die bisherige Aktualisierung anlegt (für den Abgleich mit tools/build.py).
  */
@@ -29,6 +29,8 @@ export class SleeperSource implements Source {
     const season = this.season ?? (await this.json('league'))?.season;
     if (path === 'schedule') return this.get(`https://api.sleeper.app/schedule/nfl/regular/${season}`);
     let m;
+    if ((m = path.match(/^season_(\d{4})$/))) return this.get(`${A}/stats/nfl/regular/${m[1]}?season_type=regular`);
+    if ((m = path.match(/^tx\/w(\d+)$/))) return this.get(`${L}/transactions/${m[1]}`);
     if ((m = path.match(/^stats\/w(\d+)$/))) return this.get(`${A}/stats/nfl/regular/${season}/${m[1]}`);
     if ((m = path.match(/^matchups\/w(\d+)$/))) return this.get(`${L}/matchups/${m[1]}`);
     if ((m = path.match(/^proj\/proj_w(\d+)$/))) return this.get(`${A}/projections/nfl/regular/${season}/${m[1]}`);

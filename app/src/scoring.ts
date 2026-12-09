@@ -58,7 +58,7 @@ export const pts = (st: Stats, sc: Sc): number => { const t = new PySum(); for (
 
 // ---------- exakte Distanzen verschossener FGs (nflverse stats_player_week) ----------
 export type NflverseMisses = Map<string, number[]>; // Schlüssel: `${woche}|${team}|${name}`
-const nk = (n: string) => (n || '').toLowerCase().replace(/\s+(jr|sr|ii|iii|iv|v)\.?$/, '').replace(/[^a-z]/g, '');
+export const nk = (n: string) => (n || '').toLowerCase().replace(/\s+(jr|sr|ii|iii|iv|v)\.?$/, '').replace(/[^a-z]/g, '');
 const pyStr = (s: string | undefined) => (s ?? '').trim();
 
 /** CSV (RFC 4180) → Zeilen-Objekte. */

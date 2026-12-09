@@ -70,6 +70,7 @@ class StaticSource implements Source {
   constructor(private base: string, private picks: any = null) {}
   json(path: string) { if (path === 'picks' && this.picks) return Promise.resolve(this.picks); return nativeFetch(`${this.base}/${path}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null); }
   nflverseRows() { return Promise.resolve(null); }
+  olPositions() { return nativeFetch('../live_meta.json').then(r => r.json()).then(m => m.olpos || null).catch(() => null); }
 }
 const RAWDIR = location.hostname === 'localhost' ? new URLSearchParams(location.search).get('rohdaten') : null;
 
@@ -81,9 +82,14 @@ const loadCfg = (): LeagueCfg => { try { return JSON.parse(ls.get(cfgKey()) || '
 class BrowserSource extends SleeperSource {
   /** Die Liga-Seite liefert die NFL-weiten Fehlschuss-Distanzen in ihrer live_meta.json mit (gleiche Herkunft, kein CORS-Problem). */
   async nflverseRows(season: string | number) {
-    try { const m = await nativeFetch('../live_meta.json', { cache: 'no-cache' }).then(r => r.json()); return String(m.season) === String(season) && Array.isArray(m.fgmiss) ? m.fgmiss : null; } catch { return null; }
+    try { const m = await this.meta(); return String(m.season) === String(season) && Array.isArray(m.fgmiss) ? m.fgmiss : null; } catch { return null; }
   }
-
+  /** OL-Positionen T/G/C (NFL-weit) ebenfalls aus der live_meta.json der Liga-Seite. */
+  async olPositions(season: string | number) {
+    try { const m = await this.meta(); return String(m.season) === String(season) && m.olpos && Object.keys(m.olpos).length ? m.olpos : null; } catch { return null; }
+  }
+  private metaP: Promise<any> | null = null;
+  private meta() { return (this.metaP ||= nativeFetch('../live_meta.json', { cache: 'no-cache' }).then(r => r.json())); }
 }
 
 // ---------- Oberfläche ----------

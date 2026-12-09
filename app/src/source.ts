@@ -11,6 +11,10 @@ export interface Source {
   nflverseCsv?(season: string | number): Promise<string | null>;
   /** Alternative ohne CSV: fertige Zeilen [woche, team, name, distanzen], z. B. aus live_meta.json der Liga-Seite. */
   nflverseRows?(season: string | number): Promise<[number, string, string, number[]][] | null>;
+  /** nflverse roster_weekly als CSV-Text (optional, für die OL-Position T/G/C). */
+  nflverseRosterCsv?(season: string | number): Promise<string | null>;
+  /** Alternative ohne CSV: fertige Zuordnung Sleeper-ID → T/G/C, z. B. aus live_meta.json der Liga-Seite. */
+  olPositions?(season: string | number): Promise<Record<string, string> | null>;
 }
 
 export class SleeperSource implements Source {

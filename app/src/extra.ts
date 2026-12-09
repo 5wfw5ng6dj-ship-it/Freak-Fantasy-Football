@@ -3,7 +3,8 @@
  * 1:1-Portierung von tools/build_extra.py.
  */
 import { pyRound, PySum, pySum } from './pyround.js';
-import { scoringWith, missRows, pts, type Sc, type Stats } from './scoring.js';
+import { olPositionsFrom } from './olpick.js';
+import { scoringWith, missRows, parseCsv, pts, type Sc, type Stats } from './scoring.js';
 import { loadMisses } from './build.js';
 import type { Source } from './source.js';
 
@@ -185,7 +186,9 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   const SCD: Sc = {}; for (const k of Object.keys(SC).filter(k => ['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_') || extraKeys.includes(k))) if (SC[k] !== (SC0[k] ?? 0)) SCD[k] = pyRound(SC[k] - (SC0[k] ?? 0), 4);
   const stopAvg: Record<string, number[]> = {}; for (const k in sto) { const v = sto[k]; if (v.length) stopAvg[k] = [pyRound(pySum(v.map(x => x[0])) / v.length, 2), pyRound(pySum(v.map(x => x[1])) / v.length, 2)]; }
   const nfv = await loadMisses(src, L.season);
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], ...(D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {}) };
+  let olpos = src.olPositions ? await src.olPositions(L.season) : null;
+  if (!olpos) { const t = src.nflverseRosterCsv ? await src.nflverseRosterCsv(L.season) : null; olpos = olPositionsFrom(t ? parseCsv(t) : [], P); }
+  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], olpos, ...(D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {}) };
 
   // --- hist (Transaktionen je Spieler) ---
   const hist: Record<string, any[]> = {};

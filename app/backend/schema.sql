@@ -100,7 +100,11 @@ language plpgsql security definer set search_path = public as $$
 declare r int := my_roster(l);
 begin
   if r is null then raise exception 'Kein Team in dieser Liga'; end if;
-  if p->>'kind' = 'players' and jsonb_array_length(p->'players') > 5 then raise exception 'Höchstens 5 OL-Spieler'; end if;
+  -- Einzel-OL: höchstens drei Spieler, je einer auf T, G und C
+  if p->>'kind' = 'players' and (jsonb_array_length(p->'players') > 3
+     or exists (select 1 from jsonb_array_elements(p->'players') x where x->>'role' not in ('T','G','C'))
+     or (select count(distinct x->>'role') from jsonb_array_elements(p->'players') x) <> jsonb_array_length(p->'players'))
+  then raise exception 'Einzel-OL: höchstens je ein Tackle, Guard und Center'; end if;
   insert into ol_picks(league_id, season, week, roster_id, pick) values (l, s, w, r, p)
   on conflict (league_id, season, week, roster_id) do update set pick = excluded.pick, updated_by = auth.uid(), updated_at = now();
 end $$;

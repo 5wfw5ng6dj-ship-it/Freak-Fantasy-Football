@@ -6,7 +6,7 @@
 import { normProj, pts, scoringWith, type Sc } from '../src/scoring.js';
 import { slotOk, validateLineup, type Lineups } from '../src/lineup.js';
 import { optimize, type Group, type OptInput } from '../src/optimize.js';
-import { olPlayers, validateOLPick, OL_MAX_PLAYERS, type OLPick, type OLPlayer } from '../src/olpick.js';
+import { olPlayers, validateOLPick, OL_SLOTS, OL_SLOT_NAME, type OLPick, type OLPlayer } from '../src/olpick.js';
 import type { Source } from '../src/source.js';
 
 export interface LocalStore { lineups: Lineups; ol: Record<string, Record<string, OLPick>> }
@@ -82,7 +82,8 @@ export async function openEditor(o: {
   let rid: number | null = o.cloud ? o.cloud.rid : teams.find(t => t.mgr === o.me)?.id ?? null;
 
   let starters: string[] = [], ol: OLPick = { kind: 'team', team: '' }, sel: string | null = null, msg = '', olq = '';
-  const OLALL: OLPlayer[] = olPlayers(P);
+  const OLPOS: Record<string, string> = o.meta?.olpos || {};
+  const OLALL: OLPlayer[] = olPlayers(P, OLPOS);
   const init = () => {
     if (rid == null) return;
     const saved = o.store.lineups[String(week)]?.[String(rid)];
@@ -112,11 +113,11 @@ export async function openEditor(o: {
     const area = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     // OL-Plätze an der Line
     const olSel = ol.kind === 'players' ? ol.players : [];
-    for (let i = 0; i < OL_MAX_PLAYERS; i++) {
-      const x = 136 + i * 22, y = S + 12, pl = olSel[i], who = pl ? P[pl.id] : null;
+    for (let i = 0; i < OL_SLOTS.length; i++) {
+      const x = 136 + i * 22, y = S + 12, pl = olSel.find(p => p.role === OL_SLOTS[i]), who = pl ? P[pl.id] : null;
       obst.push([x - 11, y - 10, x + 11, y + 10]);
       s += `<g class="z ol" data-ol="${i}"><rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="4" fill="${who ? '#3a3f49' : '#fff'}" stroke="#3a3f49" ${who ? '' : 'stroke-dasharray="3 2"'}/>`
-        + `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="7.5" font-weight="800" fill="${who ? '#fff' : '#3a3f49'}">${who ? esc((who.last_name || '').slice(0, 4)) : ['LT', 'LG', 'C', 'RG', 'RT'][i]}</text></g>`;
+        + `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="7.5" font-weight="800" fill="${who ? '#fff' : '#3a3f49'}">${who ? esc((who.last_name || '').slice(0, 4)) : OL_SLOTS[i]}</text></g>`;
     }
     if (ol.kind === 'team' && ol.team) { s += `<text class="fx" x="180" y="${S + 34}" text-anchor="middle" font-size="9" font-weight="800" fill="#3a3f49">OL: ${esc(ol.team)}</text>`; obst.push([150, S + 25, 210, S + 37]); }
     s += `<text class="fx" x="12" y="${H - 52}" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Flex WR/TE</text><text class="fx" x="${W - 12}" y="${H - 52}" text-anchor="end" font-size="8" font-weight="800" fill="#0a0a0c" opacity=".55">Kicker</text>`;
@@ -289,7 +290,7 @@ export async function openEditor(o: {
     const groups = GORDER.map(g => [g, bench.filter((p: string) => GROUP[posOf(p)] === g).sort((a: string, b: string) => (proj(b) ?? -99) - (proj(a) ?? -99))] as [string, string[]]).filter(([, a]) => a.length);
     const total = starters.reduce((a, p) => a + (p !== '0' ? proj(p) ?? 0 : 0), 0);
     const errs = validateLineup(starters, slots, roster(), P);
-    const olErr = ol.kind === 'players' && ol.players.length ? validateOLPick(ol, P) : [];
+    const olErr = ol.kind === 'players' && ol.players.length ? validateOLPick(ol, P, OLPOS) : [];
     const olList = olq.trim().length >= 2 ? OLALL.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(olq.trim().toLowerCase())).slice(0, 30) : [];
     const olTeams = Object.entries(data.olp || {}).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
     root.innerHTML = `<div class="ffe-in">
@@ -304,9 +305,9 @@ export async function openEditor(o: {
             <div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">Ganze Line</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">Einzelne Spieler</button></div>
             ${ol.kind === 'team'
               ? `<select id="ffe-olt"><option value="">automatisch (OL des eigenen QB)</option>${olTeams.map(([t, g]) => `<option value="${t}"${ol.kind === 'team' && ol.team === t ? ' selected' : ''}>${t} · Pass ${f1(g.gp)} · Lauf ${f1(g.gr)}</option>`).join('')}</select>`
-              : `<p class="note">Bis zu ${OL_MAX_PLAYERS} OL-Spieler aus beliebigen Teams auf die Plätze an der Line ziehen. Die Wertung dafür ist noch offen, bis dahin zählt die Wahl neutral.</p>
+              : `<p class="note">Je einen Tackle (T), Guard (G) und Center (C) aus beliebigen Teams auf die drei Plätze an der Line ziehen. Die Wertung dafür ist noch offen, bis dahin zählt die Wahl neutral.</p>
                  <input id="ffe-olq" placeholder="Name oder Team suchen, z. B. BUF" value="${esc(olq)}" autocomplete="off">
-                 <div class="chips ol">${olList.map(p => `<button class="chip olc${sel === 'ol:' + p.id ? ' on' : ''}" data-olp="${esc(p.id)}"><b>${esc(short(p.name))}</b><small>${esc(p.role)} · ${esc(p.team)}${p.injury ? ' · ' + esc(p.injury) : ''}</small></button>`).join('') || (olq.trim().length >= 2 ? '<p class="note">Kein OL-Spieler gefunden.</p>' : '')}</div>`}
+                 <div class="chips ol">${olList.map(p => `<button class="chip olc${sel === 'ol:' + p.id ? ' on' : ''}" data-olp="${esc(p.id)}"${OL_SLOTS.includes(p.role) ? '' : ' disabled title="Position unbekannt"'}><b>${esc(short(p.name))}</b><small>${esc(p.role)} · ${esc(p.team)}${p.injury ? ' · ' + esc(p.injury) : ''}</small></button>`).join('') || (olq.trim().length >= 2 ? '<p class="note">Kein OL-Spieler gefunden.</p>' : '')}</div>`}
           </div>
         </div>
       </div>
@@ -330,10 +331,11 @@ export async function openEditor(o: {
   }
   function dropOnBench(from: number) { if (locked(starters[from])) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; return; } starters[from] = '0'; msg = ''; }
   function dropOl(id: string, i: number) {
-    const cur = ol.kind === 'players' ? ol.players.slice() : [];
-    const k = cur.findIndex(p => p.id === id); if (k >= 0) cur.splice(k, 1);
-    const role = OLALL.find(p => p.id === id)?.role || 'OL';
-    cur.splice(Math.min(i, cur.length), 0, { id, role }); ol = { kind: 'players', players: cur.slice(0, OL_MAX_PLAYERS) };
+    const slot = OL_SLOTS[i], pl = OLALL.find(p => p.id === id);
+    if (!pl || pl.role !== slot) { msg = `${pl ? pl.name : id} ist ${OL_SLOT_NAME[pl?.role || ''] || 'ohne feste Position'} und passt nicht auf den ${OL_SLOT_NAME[slot]}-Platz.`; return; }
+    const cur = (ol.kind === 'players' ? ol.players : []).filter(p => p.id !== id && p.role !== slot);
+    cur.push({ id, role: slot }); cur.sort((a, b) => OL_SLOTS.indexOf(a.role) - OL_SLOTS.indexOf(b.role));
+    ol = { kind: 'players', players: cur }; msg = '';
   }
 
   // ---------- Drag & Drop mit Pointer-Events (Maus, Stift, Finger) ----------
@@ -368,7 +370,7 @@ export async function openEditor(o: {
     if (d.pid) return { pid: d.pid, from: null, ol: false, olFrom: null };
     if (d.olp) return { pid: d.olp, from: null, ol: true, olFrom: null };
     if (d.slot != null) { const i = +d.slot, p = starters[i]; return p && p !== '0' ? { pid: p, from: i, ol: false, olFrom: null } : null; }
-    if (d.ol != null) { const i = +d.ol, p = ol.kind === 'players' ? ol.players[i] : undefined; return p ? { pid: p.id, from: null, ol: true, olFrom: i } : null; }
+    if (d.ol != null) { const i = +d.ol, p = ol.kind === 'players' ? ol.players.find(x => x.role === OL_SLOTS[i]) : undefined; return p ? { pid: p.id, from: null, ol: true, olFrom: i } : null; }
     return null;
   }
   function tapTarget(el: Element) {
@@ -411,7 +413,7 @@ export async function openEditor(o: {
       if (d?.slot != null && !s.ol) dropOnSlot(s.pid, +d.slot, s.from);
       else if (d?.ol != null && s.ol) dropOl(s.pid, +d.ol);
       else if (d?.bench && s.from != null) dropOnBench(s.from);
-      else if (s.olFrom != null && ol.kind === 'players') { const cur = ol.players.slice(); cur.splice(s.olFrom, 1); ol = { kind: 'players', players: cur }; }
+      else if (s.olFrom != null && ol.kind === 'players') { const r = OL_SLOTS[s.olFrom]; ol = { kind: 'players', players: ol.players.filter(x => x.role !== r) }; }
       sel = null; root.classList.remove('dragging'); render();
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);

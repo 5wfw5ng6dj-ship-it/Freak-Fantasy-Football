@@ -32,6 +32,11 @@ select save_lineup('L1','2026',14,array['p2','p4']);
 \echo 'ERWARTET FEHLER: gesperrter BUF-Spieler'
 select save_lineup('L1','2026',14,array['p1','p4']);
 select save_ol_pick('L1','2026',14,'{"kind":"team","team":"BUF"}');
+select save_ol_pick('L1','2026',14,'{"kind":"players","players":[{"id":"1","role":"T"},{"id":"2","role":"G"},{"id":"3","role":"C"}]}');
+\echo 'ERWARTET FEHLER: zwei Tackles'
+select save_ol_pick('L1','2026',14,'{"kind":"players","players":[{"id":"1","role":"T"},{"id":"2","role":"T"}]}');
+\echo 'ERWARTET FEHLER: vier Spieler'
+select save_ol_pick('L1','2026',14,'{"kind":"players","players":[{"id":"1","role":"T"},{"id":"2","role":"G"},{"id":"3","role":"C"},{"id":"4","role":"G"}]}');
 \echo 'ERWARTET FEHLER: Kommissar-Übersicht für Spieler'
 select * from league_members('L1');
 

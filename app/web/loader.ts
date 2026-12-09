@@ -224,7 +224,7 @@ async function run() {
     const W = window as any;
     W.fflSettings = [
       ...(cloud ? [{ label: cloud.user ? 'Konto' : 'Anmelden', sub: cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? ' · Kommissar' : ' · Team zugeordnet') : ''}` : 'Aufstellungen für die ganze Liga speichern', onClick: () => accountPanel(cloud, status, data) }] : []),
-      { label: 'Scoring', sub: `${duelW} · ${scoringOverride ? 'ligaeigenes Scoring' : 'Scoring der Liga'}${canEdit ? '' : ' · nur ansehen'}`, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
+      { label: 'Scoring der Liga anpassen', sub: `${duelW} · ${scoringOverride ? 'ligaeigenes Scoring' : 'Scoring der Liga'}${canEdit ? '' : ' · nur ansehen'}`, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
       { label: 'Liga wechseln', sub: data.league, onClick: () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); } },
       { label: 'App installieren', sub: isIos ? 'Safari: Teilen → Zum Home-Bildschirm' : 'Als App auf dem Startbildschirm', show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.') : install()) },
     ];

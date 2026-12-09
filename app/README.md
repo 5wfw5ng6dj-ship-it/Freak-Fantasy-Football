@@ -12,7 +12,10 @@ Die Website auf `main` bleibt davon unberührt, bis der Kern vollständig ist un
 | `src/source.ts` – Sleeper live per Liga-ID | fertig |
 | `src/olpick.ts` – OL-Wahl: ganze Line **oder** bis zu 5 einzelne OL-Spieler | Datenmodell fertig, Scoring für Einzelspieler offen (Faktor 1,00, `pending`) |
 | `src/extra.ts` – Portierung von `tools/build_extra.py` (Kader, Profile, Bankwochen, Roh-Stats, Opportunity, Live-Meta, Historie) | fertig, **identisch**; gleichnamige Spieler jetzt eindeutig (Kaderspieler vor Free Agent) |
-| Oberfläche mit Liga-ID-Eingabe, Login, Aufstellungen | offen |
+| `web/` – Liga-App: Startmaske (Sleeper-Benutzername → Ligen, oder Liga-ID), rechnet im Browser, zeigt die unveränderte Website | fertig, Vorschau unter `/app/` |
+| `src/lineup.ts` – eigene Aufstellungen ersetzen die Sleeper-Starter (mit Prüfung gegen Kader der Woche und Kaderplätze) | fertig, getestet |
+| `backend/schema.sql` – Supabase: Logins, Mitglieder, Aufstellungen, OL-Wahl, Sperre je Spieler zum Kickoff | fertig, gegen Postgres 16 getestet |
+| Supabase-Projekt anlegen, Login-Oberfläche, Aufstellungs-Editor, Import von Kickoffs/Spieler-Teams | offen (braucht ein Supabase-Konto) |
 
 ## Befehle
 
@@ -22,6 +25,9 @@ npm run build
 node dist/test/compare.js <Rohdaten-Ordner> <Ordner mit Python-Ergebnissen>   # Abgleich aller 11 Dateien
 node dist/src/cli.js <Liga-ID> out/                                          # alle Datendateien live aus Sleeper
 node dist/test/olpick.js <players.json>                                # OL-Wahl testen
+node dist/test/lineup.js <Rohdaten-Ordner>                             # eigene Aufstellungen testen
+node web/build.mjs ../index.html web/out                               # Liga-App bauen
+psql -d <db> -f backend/test_stub.sql -f backend/schema.sql -f backend/test.sql   # Datenbank-Regeln testen
 ```
 
 ## Rechengenauigkeit
@@ -39,3 +45,9 @@ type OLPick =
 
 Das bisherige Speicherformat `{"<woche>": {"<roster_id>": "BUF"}}` wird mit `picksFromLegacy` übernommen.
 Hinweis: Sleeper führt die meisten OL-Spieler nur als „OL“ ohne Tiefenposition. Wer Starter ist, lässt sich später aus den Snap-Anteilen ableiten.
+
+## Bekannte Grenzen der Liga-App
+
+- **FG-Distanzen:** GitHub gibt die nflverse-Datei im Browser nicht frei (CORS). Im Browser gilt für Fehlschüsse deshalb die Bereichsmitte; die Liga-Seite auf `main` rechnet exakt. Lösung später: die Distanzen als kleine JSON-Datei mit der App ausliefern.
+- **OL-Wahl:** ohne Datenbank gibt es noch keine gespeicherte Wahl; die Website nimmt automatisch die OL des eigenen QB.
+- **Spielerdatenbank:** 15 MB beim ersten Laden, danach 20 Stunden im Browser-Cache.

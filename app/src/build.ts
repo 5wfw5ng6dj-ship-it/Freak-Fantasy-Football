@@ -5,6 +5,7 @@
 import { pyRound, PySum, pySum } from './pyround.js';
 import { BP_CUSTOM, customScoring, missExact, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
+import { applyLineups, type Lineups } from './lineup.js';
 
 const M: Record<string, string> = { QB: 'QB', RB: 'RBTE', FB: 'RBTE', TE: 'RBTE', WR: 'WR', K: 'K', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
 const OFF = new Set(['QB', 'RBTE', 'WR']);
@@ -15,7 +16,7 @@ const curve = (z: number) => 50 + 50 * Math.tanh((z + B_) / S_);
 const clampF = (x: number) => Math.min(1.2, Math.max(0.8, x));
 const isAlpha = (s: string) => /^[A-Za-z]+$/.test(s);
 
-export interface BuildOptions { now?: Date; log?: (...a: any[]) => void }
+export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups }
 
 export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const log = opt.log ?? (() => {});
@@ -122,7 +123,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
 
   const weeks: any[] = []; const stops: Record<string, [number, number][]> = {};
   for (let w = 1; w <= Math.min(18, done); w++) {
-    const [st, m] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
+    const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
+    const m = m0 && applyLineups(w, m0, opt.lineups, rp, R, P, log);
     if (!st || !m || !(m as any[]).some(x => x.points)) break;
     for (const [tm, s] of Object.entries(st as Record<string, Stats>)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
     CURW = w;
@@ -130,7 +132,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   }
 
   let nxt: any = null; const nw = weeks.length + 1;
-  const [pj, mn, SCH0, actNw] = await Promise.all([src.json(`proj/proj_w${nw}`), src.json(`matchups/w${nw}`), src.json('schedule'), src.json(`stats/w${nw}`)]);
+  const [pj, mn0, SCH0, actNw] = await Promise.all([src.json(`proj/proj_w${nw}`), src.json(`matchups/w${nw}`), src.json('schedule'), src.json(`stats/w${nw}`)]);
+  const mn = mn0 && applyLineups(nw, mn0, opt.lineups, rp, R, P, log);
   for (const g of (SCH0 || []) as any[]) if (g.week === nw && g.status === 'complete') { DONE.add(g.home); DONE.add(g.away); }
   Object.assign(ACT, actNw || {});
   if (!Object.keys(ACT).length) DONE.clear();
@@ -146,7 +149,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   if (nxt) {
     const _D = new Set(DONE), _A = { ...ACT }; DONE.clear(); for (const k of Object.keys(ACT)) delete ACT[k];
     for (let w = nw + 1; w < (L.settings.playoff_week_start ?? 15); w++) {
-      const [pjw, mnw] = await Promise.all([src.json(`proj/proj_w${w}`), src.json(`matchups/w${w}`)]);
+      const [pjw, mnw0] = await Promise.all([src.json(`proj/proj_w${w}`), src.json(`matchups/w${w}`)]);
+      const mnw = mnw0 && applyLineups(w, mnw0, opt.lineups, rp, R, P, log);
       if (!pjw || !mnw) break;
       const gw = pairs(mnw).map(pr => pr.map(x => sideOf(x, pjw, true, avg)));
       if (gw.length) fut.push({ week: w, games: gw, asof: nxt.asof, done: [] });

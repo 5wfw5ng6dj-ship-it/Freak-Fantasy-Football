@@ -18,6 +18,9 @@ Die Website auf `main` bleibt davon unberührt, bis der Kern vollständig ist un
 | `web/editor.ts` – Aufstellungs-Editor im Playbook-Look: Drag & Drop (Maus, Finger) oder Antippen, OL als ganze Line oder 5 Einzelspieler, Sperren nach ESPN-Spielstatus | fertig, speichert vorerst im Browser |
 | `web/cloud.ts` + Kontofenster – Login per E-Mail-Link, Liga aktivieren (Kommissar), Einladungslinks je Team, Mitglieder entfernen, gemeinsames Speichern | fertig, Ablauf gegen Postgres getestet (`test/cloud/`); aktiv sobald `app/config.json` existiert |
 | PWA – Manifest, Icons, Service Worker, Installationshinweis | fertig |
+| `src/optimize.ts` – Optimierer nach Duell-Wertung (Vorsprung inkl. K-Floor, Stops, Big Plays, OL-Wahl), Knopf „Beste Aufstellung“ | fertig, getestet (`test/optimize.ts`, Abgleich mit der Website) |
+| `src/balance.ts` – Duell-Balance: IDP-Faktor je Gruppe für Ligen mit weniger IDP, Vorschlag aus dem Punkteverhältnis zur Referenzliga | fertig (`test/balance.ts`) |
+| `test/variants.ts` – vier künstliche Kaderaufbauten (IDP-light, Superflex + Einzelpositionen, ohne K/DEF, 2 TE + W/R-Flex) | Website und App ohne Fehler |
 | Supabase-Projekt anlegen (`backend/EINRICHTEN.md`), Import von Kickoffs/Spieler-Teams | offen (braucht ein Supabase-Konto) |
 
 ## Befehle

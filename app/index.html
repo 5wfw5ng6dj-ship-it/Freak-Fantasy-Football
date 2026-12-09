@@ -724,6 +724,20 @@ header{position:sticky;top:0;z-index:60}
 html{scroll-padding-top:120px}
 html.scrolled header{padding-top:8px}html.scrolled header .sub{display:none}html.scrolled header h1{font-size:clamp(20px,4.2vw,28px)}
 html.scrolled nav{margin-top:6px}
+/* schmale Kopfzeile auf dem Handy: Titel und Werkzeuge in einer Zeile, Reiter kompakter */
+@media(max-width:700px){
+  html header{padding:8px 12px 0}
+  html header .hrow{flex-wrap:nowrap;align-items:center;gap:8px}
+  html header h1{font-size:clamp(20px,6vw,25px)!important;white-space:nowrap}
+  html header .sub{display:none}
+  html header .tools{gap:6px}
+  html header .gear{width:34px;height:34px}html header .gear svg{width:19px;height:19px}
+  html header #livepill{padding:4px 8px;font-size:10.5px;white-space:nowrap;flex:none}
+  html header nav{margin:6px auto 0!important}
+  html header nav a{padding:8px 11px!important;font-size:14px!important}
+  html.scrolled header{padding-top:6px}html.scrolled header h1{font-size:19px!important}
+  html{scroll-padding-top:90px}
+}
 .gear{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid #c0c5ce;background:linear-gradient(170deg,#fff,#e6e8ec);color:var(--ink);cursor:pointer;padding:0}
 .gear:active{transform:scale(.94)}
 #setp{position:fixed;inset:0;z-index:99990;background:rgba(10,10,12,.45);display:flex;justify-content:flex-end;font:15px/1.45 Inter,system-ui,sans-serif;color:#14171c}
@@ -740,6 +754,12 @@ html.scrolled nav{margin-top:6px}
 #setp select{font:600 14px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid #cfd4dc;background:#fff;max-width:55%}
 #setp .foot{margin:18px 4px 0;color:#8a919d;font-size:12px}
 .polab{font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e0142a;margin:0 0 6px}
+.dash-hero .hlu{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin:12px 0 4px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dash-hero .hlu h4{margin:0 0 4px;font:800 10.5px var(--fbody);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.dash-hero .hlu ul{list-style:none;margin:0;padding:0}.dash-hero .hlu li{display:grid;grid-template-columns:30px 1fr auto;gap:6px;align-items:baseline;font-size:13px;line-height:1.55}
+.dash-hero .hlu .lp{font:700 10.5px var(--fbody);color:var(--mute)}.dash-hero .hlu .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.dash-hero .hlu b{font-variant-numeric:tabular-nums}
+.dash-hero .hlu .inj{font-style:normal;font-size:9.5px;font-weight:800;color:#fff;background:#e0142a;border-radius:3px;padding:0 3px;vertical-align:1px}
+html .dash-hero .chips .chip.clu{border:0!important;cursor:pointer;background:#e0142a!important;color:#fff!important;font:inherit;font-weight:700;-webkit-text-fill-color:#fff}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -2471,6 +2491,14 @@ function vHub(){
     const bar=(x)=>{if(!x)return '';const w=Math.min(100,Math.abs(x.val)*2.2);return w};
     const rows=(my.duels||[]).map((x,k)=>{const y=(op.duels||[])[k];const lm=bar(x),lo=bar(y);return `<div class="drow"><span class="dl">${esc(x.lo)}</span><span class="db"><i style="width:${x.fg?0:lm}%;background:${CM}"></i></span>${cell(x,true)}<span class="dsep"></span>${cell(y,false)}<span class="db r"><i style="width:${y&&!y.fg?lo:0}%;background:${CO}"></i></span><span class="dl r">${esc(y?y.lo:'')}</span></div>`}).join('');
     const ms=my.total,os=op.total,lead=ms>os?CM:ms<os?CO:'var(--mute)';
+    // eigene Aufstellung: Offense links, Defense rechts, je Spieler die (Prognose-)Punkte
+    const side=i?g.B:g.A,sn=x=>{const p=String(x).split(' ');return p.length>1?p.slice(1).join(' '):x};
+    const OG=['QB','RBTE','WR','K'],DG=['DL','LB','DB'],pl=(side.p||[]).filter(p=>p[0]);
+    const SL={REC_FLEX:'W/T',WRRB_FLEX:'W/R',SUPER_FLEX:'SF',IDP_FLEX:'IDP',FLEX:'FLX'};
+    const luRow=p=>`<li><span class="lp">${esc(SL[p[4]]||p[4]||p[1]||'')}</span><span class="ln">${esc(sn(p[0]))}${p[5]?` <i class="inj" title="${esc(p[5])}">${esc(p[5][0])}</i>`:''}</span><b>${f1(p[3])}</b></li>`;
+    const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${pl.filter(p=>gs.includes(p[2])).map(luRow).join('')}</ul></div>`;
+    const lu=pl.length?`<div class="hlu" data-nogo="1">${luCol(OG,'Offense')}${luCol(DG,'Defense')}</div>`:'';
+    const canLu=!!document.getElementById('navlu')&&goto==='p';
     const odds=ODDS&&ODDS[me.id]?`<span class="chip">Playoffs ${pctS(ODDS[me.id].po)}</span><span class="chip">${L('Titel','Title')} ${pctS(ODDS[me.id].ch)}</span>`:'';
     return `<div class="card dash-hero" data-goto="${goto}" data-mk="${g.A.t}-${g.B.t}" role="link" tabindex="0">
       <div class="dtag">${tag}</div>
@@ -2478,9 +2506,10 @@ function vHub(){
       <div class="hvs">${q?'Live':'VS'}${q?`<small>${L('Prognose','Forecast')} ${f1(rnpTot(q,me.id))} : ${f1(rnpTot(q,ot))}</small>`:''}</div>
       <div class="r"><div class="tm">${esc(nm(ot))}</div><div class="big" style="color:${CO}">${f1(os)}</div></div></div>
       <div class="hlead" style="background:${lead}"></div>
+      ${lu}
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div></div>
-      <div class="chips">${odds}<span class="chip cgo">${L('Zum Duell','Open matchup')} ›</span></div></div>`};
+      <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')} ›</button>`:''}<span class="chip cgo">${L('Zum Duell','Open matchup')} ›</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
   else if(me&&gLast)hero=heroOf(gLast,lastW,lastW,`${L('Woche','Week')} ${lastW} · ${L('Endstand','Final')}`);
   // ---------- Tabelle ----------
@@ -2506,7 +2535,7 @@ function vHub(){
   // ---------- Kleine Kacheln ----------
   const sm=(href,ic,col,t,attr='')=>`<a class="card dsm" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><b>${t}</b></a>`;
   const smalls=`<div class="dash-sm">${sm('#roster','R','#ffd36b','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#29e6d0',L('Spieler','Players'))}${sm('#statistiken','∿','#29e6d0',L('Statistik','Stats'))}${sm('#team','T','#c084fc','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#e9ecf1',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
-  return `${msel}<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="dash">${hero}${tab}${games}${form}${rev}${smalls}</div>`;
+  return `${msel}<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){
@@ -2740,6 +2769,7 @@ document.addEventListener('click',e=>{
     if(mk&&(location.hash||'#hub')==='#woche'){RET={mk,week:state.week,y:scrollY,vp:$('#vp')?.scrollTop,keep:true}}else if(!go.closest('#psres'))RET=null;
     closePop();state.player=go.dataset.player;state.psq='';if(location.hash==='#spieler'){render();scrollTo(0,0)}else location.hash='#spieler';return}
   if(e.target.closest('[data-ret]')&&RET){const r=RET;RET=null;state.week=r.week;RESTORE={mk:r.mk,y:r.y,vp:r.vp,open:true};location.hash='#woche';return}
+  if(e.target.closest('[data-openlu]')){e.preventDefault();e.stopPropagation();const t=document.getElementById('navlu');if(t)t.click();return}
   const wl=e.target.closest('[data-goto]');if(wl){e.preventDefault();closePop();state.week=wl.dataset.goto==='p'?'p':+wl.dataset.goto;RET=null;RESTORE={mk:wl.dataset.mk,flash:true};if(location.hash==='#woche')render();else location.hash='#woche';return}
   const inPop=!!e.target.closest('#pop');
   if(!inPop&&POPLOOK()){

@@ -206,6 +206,7 @@ li.pli.pend .pb b,li.pli.pend .pb>span{color:var(--mute)!important;font-style:it
 .olpend{color:var(--mute);font-style:italic}.olpend b{color:var(--mute)!important}
 
 
+header #livepill{position:static;box-shadow:none;padding:5px 10px;font-size:11.5px}
 #livepill{position:fixed;right:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:#0a0a0c;color:#fff;font:700 12px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.25)}#livepill i{width:8px;height:8px;border-radius:50%;background:#888}#livepill.on i{background:#ff2a3a;animation:lvp 1.2s infinite}@keyframes lvp{50%{opacity:.25}}
 .lproj{font-size:11px;font-weight:700;opacity:.75;margin-top:1px}.lproj.win{opacity:1;font-weight:800}.lproj.ta{color:#e0142a}.lproj.tb{color:#13a897}
 .olists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:8px}.olists h4{margin:0 0 4px;font-size:12px}.olist{list-style:none;margin:0;padding:0;font-size:12px}.olist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid var(--line)}.olist li small{grid-column:1;opacity:.75;font-size:11px}.olist li b{grid-row:1/span 2;grid-column:2;align-self:center;font-variant-numeric:tabular-nums}.olist .lnk{font:inherit;font-weight:700;background:none!important;border:0!important;padding:0!important;color:inherit;text-align:left;cursor:pointer;min-height:0!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:2px}
@@ -1851,7 +1852,7 @@ function scat(pts,xl,yl,ql,fit){const W=360,H=300,m={l:40,r:12,t:14,b:36};if(!pt
 /* ---------- Live-Modus (nur außerhalb von Claude, z. B. GitHub Pages) ---------- */
 const LIVEW=()=>state.week==='p'&&!!(D&&D.next&&D.next.isLive);let LM=null,LIVEAT=null,LPROJ=null,LPROJT=0,LSCH=null,LSCHT=0,RNP=null,LZERO=false;
 async function liveStart(){if(window.claude&&window.claude.use)return;try{LM=await (await fetch('live_meta.json',{cache:'no-store'})).json()}catch(e){return}
-  const pill=document.createElement('div');pill.id='livepill';pill.innerHTML='<i></i><span>Live …</span>';document.body.appendChild(pill);
+  const pill=document.createElement('div');pill.id='livepill';pill.innerHTML='<i></i><span>Live …</span>';const tl=document.querySelector('header .tools');if(tl)tl.insertBefore(pill,tl.firstChild);else document.body.appendChild(pill);
   liveLoop()}
 let LTO=null,LLIVE=false;async function liveLoop(){clearTimeout(LTO);await liveTick();LTO=setTimeout(liveLoop,LLIVE?60000:600000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM&&!(window.claude&&window.claude.use))liveLoop()});
@@ -2650,7 +2651,7 @@ function render(){if(!window.__ready)return;CW=null;
   PROG=false;
   document.documentElement.dataset.look=state.look;
   document.querySelectorAll('.looks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===state.look)));
-  let v=(location.hash||(state.look==='vice'?'#hub':'#tabelle')).slice(1);if(!V[v])v='tabelle';
+  let v=(location.hash||'#hub').slice(1);if(!V[v])v='hub';
   $('#crumb').innerHTML=crumb(v);
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   document.documentElement.lang=LANG;
@@ -2696,7 +2697,7 @@ document.addEventListener('click',e=>{
   const hb=e.target.closest('[data-hint]');if(hb){const h=HINTS[+hb.dataset.hint]||'';if(state.look==='vice')openPop(h,L('Kurz erklärt','Quick explainer'),'ann');else if(state.look==='grid'){openPop(h,'README','sheet')}else openPop(h,L('Hinweis','Note'),'sheet');return}
   const go=e.target.closest('[data-player]');if(go){e.preventDefault();
     const card=go.closest('.card.mu'),mk=card?card.dataset.mk:(go.closest('#pop')&&POPSRC);
-    if(mk&&(location.hash||'#tabelle')==='#woche'){RET={mk,week:state.week,y:scrollY,vp:$('#vp')?.scrollTop,keep:true}}else if(!go.closest('#psres'))RET=null;
+    if(mk&&(location.hash||'#hub')==='#woche'){RET={mk,week:state.week,y:scrollY,vp:$('#vp')?.scrollTop,keep:true}}else if(!go.closest('#psres'))RET=null;
     closePop();state.player=go.dataset.player;state.psq='';if(location.hash==='#spieler'){render();scrollTo(0,0)}else location.hash='#spieler';return}
   if(e.target.closest('[data-ret]')&&RET){const r=RET;RET=null;state.week=r.week;RESTORE={mk:r.mk,y:r.y,vp:r.vp,open:true};location.hash='#woche';return}
   const wl=e.target.closest('[data-goto]');if(wl){e.preventDefault();closePop();state.week=wl.dataset.goto==='p'?'p':+wl.dataset.goto;RET=null;RESTORE={mk:wl.dataset.mk,flash:true};if(location.hash==='#woche')render();else location.hash='#woche';return}

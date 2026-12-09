@@ -46,6 +46,10 @@ function layout(slots: string[]): [number, number][] {
   });
 }
 
+/** Aktuell offener Editor (zum Schließen von außen, z. B. beim Reiterwechsel) */
+let current: (() => void) | null = null;
+export function closeEditor() { current?.(); }
+
 export async function openEditor(o: {
   src: Source; data: any; leagueId: string; store: LocalStore; me: string | null;
   saveStore: (s: LocalStore) => void; onSaved: () => void;
@@ -53,12 +57,17 @@ export async function openEditor(o: {
   cloud?: { rid: number; save: (week: number, starters: string[], ol: OLPick) => Promise<string | null> };
   /** live_meta der Liga (stopAvg für Defense-Stops) */
   meta?: any;
+  /** als eigener Reiter unter der festen Kopfzeile statt als Fenster; onClose meldet das Schließen */
+  asTab?: boolean; onClose?: () => void;
 }) {
   const { src, data } = o;
   const [P, L, R, SCH] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p))) as any[];
   const nxt = data.next;
+  closeEditor();
   const root = document.createElement('div'); root.id = 'ffe'; document.documentElement.appendChild(root);
-  const close = () => { root.remove(); document.body.style.overflow = ''; };
+  if (o.asTab) { root.classList.add('tab'); const h = document.querySelector('header'); root.style.setProperty('--ffe-top', `${h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 0}px`); }
+  const close = () => { if (!root.isConnected) return; root.remove(); document.body.style.overflow = ''; if (current === close) current = null; o.onClose?.(); };
+  current = close;
   document.body.style.overflow = 'hidden';
   injectCss();
   if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>Aufstellung</h2><button class="x" aria-label="Schließen">×</button></div><p class="note">Es gibt keine kommende Woche mehr, die Saison ist vorbei.</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
@@ -437,6 +446,7 @@ function injectCss() {
   const st = document.createElement('style');
   st.textContent = `
 #ffe{position:fixed;inset:0;z-index:99998;background:rgba(10,10,12,.45);overflow:auto;font:15px/1.45 Inter,system-ui,sans-serif;color:#0a0a0c;-webkit-user-select:none;user-select:none}
+#ffe.tab{top:var(--ffe-top,0px);z-index:59;background:#e9ebef}#ffe.tab .ffe-in{margin-top:8px;box-shadow:none}
 #ffe .ffe-in{max-width:1080px;margin:14px auto;background:#f7f8fa;border-radius:18px;padding:16px 16px 12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #ffe .hd{display:flex;justify-content:space-between;align-items:center}#ffe h2{margin:0;font:900 italic 24px/1.1 Anton,Inter,sans-serif}
 #ffe h3{margin:0 0 8px;font:800 italic 15px Inter,sans-serif}

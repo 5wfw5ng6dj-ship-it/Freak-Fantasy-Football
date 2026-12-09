@@ -8,7 +8,7 @@ import { buildLeague } from '../src/build.js';
 import { buildExtra } from '../src/extra.js';
 import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
-import { openEditor, type LocalStore } from './editor.js';
+import { openEditor, closeEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
 import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, BONUS_IDP, BONUS_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
 import { customScoring, type ScoringOverride, type Sc } from '../src/scoring.js';
@@ -218,9 +218,6 @@ async function run() {
     try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (s.me && !data.teams.some((t: any) => t.mgr === s.me)) { delete s.me; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ }
     resolveFiles({ data, ...extra });
     el.remove();
-    const bar = document.createElement('div'); bar.id = 'ffl-bar2';
-    // Unten nur die Hauptaktion; alles Weitere steckt in den Einstellungen (Zahnrad oben rechts)
-    bar.innerHTML = `<button id="ffl-lu">Aufstellen</button>`;
     const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId);
     const ctx: Ctx = { b: sug, sc0: L.scoring_settings, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
     const duelW = ['', 'ein Duell', 'zwei Duelle', 'drei Duelle'][sug.count];
@@ -237,15 +234,26 @@ async function run() {
       else void saveCfg({ ...lcfg, scoringDecided: true });
     }
     if (notice) alertBox(notice);
-    document.body.appendChild(bar);
-    bar.querySelector('#ffl-lu')!.addEventListener('click', () => {
+    // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
+    const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#hub').slice(1)));
+    const openLineup = () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
+      const common = { src, data, leagueId, me, meta: extra.live_meta, onSaved: () => location.reload(), asTab: true, onClose: () => markNav(false) };
       if (member) {
-        const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) me = me2.mgr;
-        openEditor({ src, data, leagueId, store, me, meta: extra.live_meta, saveStore: () => {}, onSaved: () => location.reload(),
+        const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
+        void openEditor({ ...common, store, saveStore: () => {},
           cloud: { rid: status!.roster_id!, save: async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (await cloud!.saveOl(String(data.season), week, ol)) } });
-      } else openEditor({ src, data, leagueId, store: loadStore(), me, meta: extra.live_meta, saveStore: s => ls.set(storeKey(), JSON.stringify(s)), onSaved: () => location.reload() });
-    });
+      } else void openEditor({ ...common, store: loadStore(), saveStore: s => ls.set(storeKey(), JSON.stringify(s)) });
+      markNav(true); scrollTo(0, 0);
+    };
+    const nav = document.getElementById('nav');
+    if (nav && !document.getElementById('navlu')) {
+      const tab = document.createElement('a'); tab.id = 'navlu'; tab.href = '#aufstellen'; tab.dataset.v = 'aufstellen'; tab.textContent = 'Aufstellen';
+      (nav.querySelector('[data-v="woche"]') || nav.firstElementChild)?.after(tab);
+      tab.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openLineup(); });
+      nav.addEventListener('click', e => { if (!(e.target as Element).closest('#navlu')) closeEditor(); }, true);
+      window.addEventListener('hashchange', () => closeEditor());
+    }
   } catch (e: any) {
     ls.del(KEY);
     startScreen(e?.message || 'Die Liga konnte nicht berechnet werden.');

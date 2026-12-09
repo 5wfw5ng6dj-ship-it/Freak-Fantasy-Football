@@ -1108,14 +1108,18 @@ function olDet(side){
 /* ---------- Räder (nur Silver) ---------- */
 let BKD={},BKDN=0;
 let TWC=null;const tw=(t,sz)=>{if(!TWC){TWC=document.createElement('canvas').getContext('2d')}TWC.font='600 '+(sz||10.5)+'px '+(getComputedStyle(document.documentElement).getPropertyValue('--fbody')||'sans-serif');return TWC.measureText(t).width};
+/* halbe Breite eines Drive-Diagramms (aus den Namensbreiten); beide Drives eines Spiels nutzen das Maximum, damit sie gleich groß sind */
+let FLOWHALF=0,FLOWMX=0;
+/* größte Säule (Offense- oder Defense-Summe) eines Drives, für einen gemeinsamen Maßstab */
+function flowMax(r,flip){const pv=p=>FLOWLIVE&&p.pend?(p.pj!=null?p.pj:p[3]):p[3],sum=ps=>ps.reduce((s,p)=>s+Math.max(0,pv(p)),0);return Math.max(1,...r.duels.map(x=>Math.max(sum(flip?x.dp:x.op),sum(flip?x.op:x.dp))))}
+function flowHalf(r,flip){const nmL=o=>o[8]==='ol'?o[0]:short(o[0]),DW=FLOWLIVE?16:0;let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}return Math.max(180-(115-lw-3),(245+rw+3)-180,110)}
 function flowHTML(r,flip){
   const isPend=p=>FLOWLIVE&&!!p.pend,pv=p=>isPend(p)?(p.pj!=null?p.pj:p[3]):p[3],nmL=o=>o[8]==='ol'?o[0]:short(o[0]);
-  let lw=0,rw=0;const DW=FLOWLIVE?16:0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}
-  const half=Math.max(180-(115-lw-3),(245+rw+3)-180,110),vx=180-half,vw=2*half;
+  const half=Math.max(flowHalf(r,flip),FLOWHALF||0),vx=180-half,vw=2*half;
   const split=ps=>{const a=ps.filter(p=>!isPend(p)).sort((x,y)=>y[3]-x[3]),q=ps.filter(isPend).sort((x,y)=>pv(y)-pv(x));
     return {a,q,pos:a.reduce((s,p)=>s+Math.max(0,p[3]),0),net:a.reduce((s,p)=>s+p[3],0),pend:q.reduce((s,p)=>s+Math.max(0,pv(p)),0)}};
   const prep=r.duels.map(x=>({x,Ls:split(flip?x.dp:x.op),Rs:split(flip?x.op:x.dp)}));
-  const mx=Math.max(1,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1';
+  const mx=Math.max(1,FLOWMX||0,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1';
   const tH=sd=>sd.a.concat(sd.q).reduce((y,p)=>y+Math.max(Math.max(0,pv(p))*k,25)+1,0),COL=Math.max(20,...prep.map(({Ls,Rs})=>Math.max(tH(Ls),tH(Rs),(Ls.pos+Ls.pend)*k,(Rs.pos+Rs.pend)*k)));
   return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
     const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
@@ -1311,13 +1315,17 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   for(const p of ks){const it=p[7]||[],nF=it.filter(x=>x[0]==='fgm').reduce((a,x)=>a+x[1],0),bon=it.filter(x=>x[0]==='fgm_yds_over_30').reduce((a,x)=>a+x[2],0);if(nF>0){const n=Math.max(1,Math.round(nF)),each=(3*nF+bon)/n;for(let i=0;i<n;i++)segs.push({l:'FG '+f1(each).replace(/,00$/,''),pt:each})}
   for(const [kk,v,pt] of it){if(kk==='fgm'||kk==='fgm_yds_over_30')continue;if(/^fgm_/.test(kk)&&pt>0){const n=Math.max(1,Math.round(v));for(let i=0;i<n;i++)segs.push({l:'FG '+f1(pt/n).replace(/,00$/,''),pt:pt/n})}else if(kk==='xpm'&&pt>0)pat+=pt;else if(/^fgmiss/.test(kk))mfg+=pt;else if(kk==='xpmiss')mpat+=pt;else if(pt>0)segs.push({l:slab(kk),pt})}}
   if(pat>0)segs.unshift({l:'PAT',pt:pat});if(ord&&ord.length){segs.length=0;ord.forEach(x=>segs.push(x))}const P=segs.reduce((a,x)=>a+x.pt,0),miss=mfg+mpat;
-  // Feste Weite: Abschuss, Tor und Landepunkt stehen immer an derselben Stelle. Der Rest-Floor bestimmt nur die Höhe am Tor (0 = Querlatte).
-  const xs=56,x0=xs,xg=236,xe=334,R=xe-xs,tg=(xg-xs)/R,kh=3.4,hg=Math.max(5,Math.min(100,CB+rest*kh)),Hh=hg/(4*tg*(1-tg));
+  // Die Weite zeigt den Rest-Floor (Kicker-Punkte minus Stops): > 0 fliegt der Ball über das Tor hinaus (je mehr, desto weiter),
+  // 0 trifft die Querlatte, < 0 landet der Kick vor dem Tor – je weiter der Drive gestoppt wurde, desto kürzer.
+  const xs=56,x0=xs,xg=236,xe=334,cpx=7;
+  const xl=rest>0?Math.min(xe,xg+25+rest*cpx):rest===0?xg+30:Math.max(xs+40,xg-12+rest*cpx),R=xl-xs,tg=Math.min(.999,(xg-xs)/R);
+  const Hh=rest>0?Math.min(100,Math.max(.32*R,(CB+6)/(4*tg*(1-tg)))):rest===0?Math.min(100,CB/(4*tg*(1-tg))):Math.max(14,.32*R);
+  const hg=rest>0?4*Hh*tg*(1-tg):CB;
   const ht=t=>4*Hh*t*(1-t),PX=t=>x0+R*t,PY=t=>G-ht(t),wd=t=>9+8*Math.sin(Math.PI*Math.max(0,Math.min(1,t)));
   const band=(ta,tb)=>{const n=Math.max(3,Math.round((tb-ta)*48)),up=[],dn=[];for(let i=0;i<=n;i++){const t=ta+(tb-ta)*i/n,x=X(PX(t)),y=PY(t),w=wd(t)/2;up.push([x,y-w]);dn.push([x,y+w])}return up.concat(dn.reverse()).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')};
   let o=`<line x1="0" y1="${G}" x2="${W}" y2="${G}" style="stroke:${mute};stroke-width:1;opacity:.5"/>`;
   // Flugbahn
-  const tEnd=rest>=0?.97:tg-7/R;o+=`<polygon points="${band(0,tEnd)}" style="fill:${col}"/>`;
+  const tEnd=rest>0?.97:rest===0?tg:.985;o+=`<polygon points="${band(0,tEnd)}" style="fill:${col}"/>`;
   if(P>0){let acc=0;segs.forEach((x,i)=>{const ta=acc/P*tEnd,tb=(acc+x.pt)/P*tEnd;acc+=x.pt;if(i)o+=`<line x1="${X(PX(ta))}" y1="${PY(ta)-wd(ta)/2}" x2="${X(PX(ta))}" y2="${PY(ta)+wd(ta)/2}" style="stroke:${txt};stroke-width:1.2;opacity:.55"/>`;
     const lb=x.l,n=16,pts=[];for(let j=0;j<=n;j++){const tt=ta+(tb-ta)*j/n;pts.push([X(PX(tt)),PY(tt)])}if(pts[0][0]>pts[n][0])pts.reverse();
       let len=0;for(let j=1;j<pts.length;j++)len+=Math.hypot(pts[j][0]-pts[j-1][0],pts[j][1]-pts[j-1][1]);
@@ -1329,7 +1337,7 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   // Durchgang
   if(rest>0)o+=`<circle cx="${X(xg)}" cy="${G-hg}" r="3.2" style="fill:${gold};stroke:${ink};stroke-width:1"/>`;
   else if(rest===0){const cx=X(xg),cy=G-CB;o+=`<g style="stroke:#c0392b;stroke-width:1.8;stroke-linecap:round">${[0,45,90,135,180,225,270,315].map(a=>{const r1=6,r2=11,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return `<line x1="${(cx+c*r1).toFixed(1)}" y1="${(cy+s*r1).toFixed(1)}" x2="${(cx+c*r2).toFixed(1)}" y2="${(cy+s*r2).toFixed(1)}"/>`}).join('')}</g><circle cx="${cx}" cy="${cy}" r="3.4" style="fill:${gold};stroke:${ink};stroke-width:1"/>`}
-  else{const cy=G-hg;o+=`<g style="stroke:#c0392b;stroke-width:2.4;stroke-linecap:round"><line x1="${X(xg)-5}" y1="${cy-5}" x2="${X(xg)+5}" y2="${cy+5}"/><line x1="${X(xg)-5}" y1="${cy+5}" x2="${X(xg)+5}" y2="${cy-5}"/></g>`}
+  else{const cx=X(xl),cy=G-7;o+=`<g style="stroke:#c0392b;stroke-width:2.4;stroke-linecap:round"><line x1="${cx-5}" y1="${cy-5}" x2="${cx+5}" y2="${cy+5}"/><line x1="${cx-5}" y1="${cy+5}" x2="${cx+5}" y2="${cy-5}"/></g><text x="${cx}" y="${G-16}" text-anchor="middle" style="fill:#c0392b;font:800 8.5px var(--fbody)">${L('zu kurz','short')} ${f1(rest)}</text>`}
   {const lowArc=Hh<34,ly=lowArc?G-Hh-14:G-6;o+=`<text x="${X(lowArc?PX(.42):PX(.5))}" y="${ly}" text-anchor="middle" style="fill:${col};font:900 14px var(--fnum)">K ${f1(K)}</text>`}
   // Fehlschüsse: ein Pfeil unter der Grundlinie nach hinten, nur die Summe
   if(miss<0){const la=Math.min(46,10+(-miss)*4),xa=xs,xb=Math.max(6,xs-la),y=G+9;o+=`<line x1="${X(xa)}" y1="${y}" x2="${X(xb+6)}" y2="${y}" style="stroke:#c0392b;stroke-width:3"/><polygon points="${X(xb)},${y} ${X(xb+8)},${y-5} ${X(xb+8)},${y+5}" style="fill:#c0392b"/><text x="${X(4)}" y="${y+14}" text-anchor="${fromL?'start':'end'}" style="fill:#c0392b;font:800 9px var(--fbody)">Missed ${f1(miss)}</text>`}
@@ -1413,7 +1421,7 @@ function card(g){
    <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}</div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
    <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}</div></div>
-   <div class="drives2">${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
+   <div class="drives2">${(FLOWHALF=Math.max(flowHalf(ra,false),flowHalf(rb,true)),FLOWMX=Math.max(flowMax(ra,false),flowMax(rb,true)),'')}${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}${(FLOWHALF=0,FLOWMX=0,'')}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }
 function simOdds(N=20000){
   const ids=Object.keys(T).map(Number),n=D.playoffTeams||8,regEnd=D.regEnd||14;
@@ -1920,6 +1928,16 @@ async function liveStart(){if(window.claude&&window.claude.use)return;try{LM=awa
 let LTO=null,LLIVE=false;async function liveLoop(){clearTimeout(LTO);await liveTick();LTO=setTimeout(liveLoop,LLIVE?60000:600000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LM&&!(window.claude&&window.claude.use))liveLoop()});
 function berlinNow(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',weekday:'short',hour:'2-digit',hour12:false}).formatToParts(new Date());const o={};f.forEach(x=>o[x.type]=x.value);return {d:o.weekday,h:+o.hour}}
+/* Aufstellungen aus der App: zählen auch live (gleiche Prüfung wie bei der Daten-Aktualisierung); ohne App-Aufstellung bleibt Sleeper */
+const LUEL={QB:['QB'],RB:['RB'],WR:['WR'],TE:['TE'],K:['K'],DEF:['DEF'],FLEX:['RB','WR','TE'],REC_FLEX:['WR','TE'],WRRB_FLEX:['WR','RB'],SUPER_FLEX:['QB','RB','WR','TE'],DL:['DL','DE','DT','NT'],LB:['LB','ILB','OLB'],DB:['DB','CB','S','SS','FS'],IDP_FLEX:['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS'],DE:['DE','DL'],DT:['DT','NT','DL'],NT:['NT','DT','DL'],ILB:['ILB','LB'],OLB:['OLB','LB'],CB:['CB','DB'],S:['S','SS','FS','DB'],SS:['SS','S','DB'],FS:['FS','S','DB']};
+let APPLU=null,APPLUT=0;
+async function appLineups(){if(window.fflAppLineups)return window.fflAppLineups;if(APPLU&&Date.now()-APPLUT<60000)return APPLU;
+  try{const inApp=/\/app\//.test(location.pathname),cfg=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(!cfg)throw 0;
+    APPLU=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/public_lineups',{method:'POST',headers:{apikey:cfg.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({l:String(LM.league),s:String(LM.season)})}).then(r=>r.ok?r.json():null)||{};APPLUT=Date.now()}catch(e){APPLU=APPLU||{}}return APPLU}
+function applyAppLu(wk,mu,lu){const lw=((lu&&lu.lineups)||{})[String(wk)];if(!lw)return mu;const rp=(LM.rp||[]).filter(x=>x!=='BN'),P=LM.players||{};
+  return mu.map(x=>{const st=lw[String(x.roster_id)];if(!st||st.length!==rp.length)return x;const own=new Set(x.players||[]),seen=new Set();
+    const ok=st.every((pid,i)=>{if(pid==='0')return true;const sl=rp[i],q=sl==='DEF'?['','DEF','',['DEF']]:P[pid];if(!own.has(pid)||seen.has(pid))return false;seen.add(pid);if(!q)return true;const el=LUEL[sl]||[];return [q[1],...(q[3]||[])].some(v=>el.includes(v))});
+    return ok?{...x,starters:st}:x})}
 async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM.season;
   const J=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
   try{const st=await J(B+'/state/nfl');const wk=+(st.display_week||st.week);
@@ -1930,7 +1948,7 @@ async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM
     const now=Date.now();
     if(!LSCH||now-LSCHT>120000){LSCH=await J('https://api.sleeper.app/schedule/nfl/regular/'+Y);LSCHT=now}
     if(!LPROJ||LPROJ.w!==wk||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
-    const res=await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk)]),mu=res[0],sta=res[1];
+    const res=await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk),appLineups()]),mu=applyAppLu(wk,res[0],res[2]),sta=res[1];
     const done=new Set(),live=new Set();for(const x of LSCH){if(x.week!==wk)continue;if(x.status==='complete'){done.add(x.home);done.add(x.away)}else if(x.status&&x.status!=='pre_game'){live.add(x.home);live.add(x.away)}}
     LLIVE=live.size>0;const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||done.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
     const by={};for(const x of mu)if(x.matchup_id!=null)(by[x.matchup_id]=by[x.matchup_id]||[]).push(x);
@@ -2523,9 +2541,9 @@ function vHub(){
       <div class="hvs">${q?'Live':'VS'}${q?`<small>${L('Prognose','Forecast')} ${f1(rnpTot(q,me.id))} : ${f1(rnpTot(q,ot))}</small>`:''}</div>
       <div class="r"><div class="tm">${esc(nm(ot))}</div><div class="big" style="color:${CO}">${f1(os)}</div></div></div>
       <div class="hlead" style="background:${lead}"></div>
-      ${lu}
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div></div>
+      ${lu}
       <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')} ›</button>`:''}<span class="chip cgo">${L('Zum Duell','Open matchup')} ›</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
   else if(me&&gLast)hero=heroOf(gLast,lastW,lastW,`${L('Woche','Week')} ${lastW} · ${L('Endstand','Final')}`);

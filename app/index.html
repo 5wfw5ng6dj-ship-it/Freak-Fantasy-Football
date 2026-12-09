@@ -739,6 +739,7 @@ html.scrolled nav{margin-top:6px}
 #setp .seg{display:flex;background:#e9ebef;border-radius:10px;padding:3px;gap:3px}#setp .seg button{flex:1;border:0;border-radius:8px;padding:7px 10px;font:700 13.5px Inter,sans-serif;background:transparent;color:#4b5260;cursor:pointer}#setp .seg button.on{background:#fff;color:#14171c;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #setp select{font:600 14px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid #cfd4dc;background:#fff;max-width:55%}
 #setp .foot{margin:18px 4px 0;color:#8a919d;font-size:12px}
+.polab{font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e0142a;margin:0 0 6px}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -756,8 +757,6 @@ html.scrolled nav{margin-top:6px}
     <a href="#team" data-v="team">Team</a>
     <a href="#spieler" data-v="spieler">Spieler</a>
     <a href="#statistiken" data-v="statistiken" class="navstats">Statistik</a>
-    <a href="#regeln" data-v="regeln">Regeln</a>
-    <a href="#scoring" data-v="scoring">Scoring</a>
     <a href="#ol" data-v="ol" id="navol" hidden>OL-Wahl</a>
   </nav>
 </header>
@@ -873,7 +872,11 @@ function openSettings(){
     <div class="it" style="cursor:default"><span class="tx"><b>${L('Sprache','Language')}</b></span><span class="seg" style="min-width:170px"><button data-setlang="de" class="${LANG!=='en'?'on':''}">Deutsch</button><button data-setlang="en" class="${LANG==='en'?'on':''}">English</button></span></div>
     ${teams.length?`<label class="it" style="cursor:default"><span class="tx"><b>${L('Mein Team','My team')}</b><small>${L('wird überall hervorgehoben','highlighted everywhere')}</small></span><select id="setme">${teams.map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`:''}
    </div>
-   ${inApp?`<h3>${L('Liga & Konto','League & account')}</h3><div class="grp">${items.map(([it,i])=>`<button class="it" data-setit="${i}"><span class="tx"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span><span class="chev">›</span></button>`).join('')}</div>`
+   <h3>${L('Liga','League')}</h3><div class="grp">
+    <a class="it" href="#regeln" data-setgo="1"><span class="tx"><b>${L('Regeln','Rules')}</b><small>${L('Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}</small></span><span class="chev">›</span></a>
+    <a class="it" href="#scoring" data-setgo="1"><span class="tx"><b>Scoring</b><small>${L('Punkte je Stat und Position','Points per stat and position')}</small></span><span class="chev">›</span></a>
+   </div>
+   ${inApp?`<h3>${L('App & Konto','App & account')}</h3><div class="grp">${items.map(([it,i])=>`<button class="it" data-setit="${i}"><span class="tx"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:''}</span><span class="chev">›</span></button>`).join('')}</div>`
     :`<h3>App</h3><div class="grp"><a class="it" href="app/"><span class="tx"><b>${L('Zur App','Open the app')}</b><small>${L('Aufstellen, Anmelden, andere Ligen','Lineups, sign-in, other leagues')}</small></span><span class="chev">›</span></a></div>`}
    <p class="foot">${D?`${esc(D.league||'')} · ${L('Datenstand','Data as of')} ${esc(D.asof||'')}`:''}</p></div>`;
   box.hidden=false;document.documentElement.style.overflow='hidden';
@@ -926,6 +929,7 @@ function game(g,wk,proj){
   return{A,B,ra,rb,w,tie:ra.total===rb.total,flip:w!==ow};
 }
 function compute(){
+  if(!D.fut0)D.fut0=D.fut||[];D.fut=D.fut0.slice();
   R=D.weeks.map((ws,i)=>ws.map(g=>game(g,String(i+1),false)));
   NEXT0=D.next;RN=D.next?D.next.games.map(g=>game(g,String(D.next.week),true)):null;if(D.next)markPend(D.next);
   RF=D.next?(D.fut||[]).map(f=>futCtx(f,()=>f.games.map(g=>game(g,String(f.week),true)))):[];
@@ -945,7 +949,37 @@ function compute(){
   for(const d of divs){arr.filter(t=>t.div===d).forEach((t,i)=>t.dpos=i+1)}
   const winners=arr.filter(t=>t.dpos===1).sort(ord),rest=arr.filter(t=>t.dpos>1).sort(ord);
   [...winners,...rest].forEach((t,i)=>t.seed=i+1);
-  T=st;ODDS=simOdds();
+  T=st;buildPO();ODDS=simOdds();
+}
+/* ---------- Playoffs: Bracket aus der Freak-Tabelle (nicht Sleeper) ----------
+   Runde 1 nach Setzliste (1–8, 4–5, 3–6, 2–7; bei 6 Teams Freilos für 1 und 2), danach rückt der Sieger vor –
+   bei kommenden Wochen der laut Prognose stärkere. Platzierungsspiele für die übrigen Teams im selben Schema. */
+function brOrder(n){let c=[1,2];while(c.length<n){const m=c.length*2+1;c=c.flatMap(x=>[x,m-x])}return c}
+function buildPO(){
+  const po=D.po||[];if(!po.length)return;
+  const all=Object.values(T).sort((a,b)=>a.seed-b.seed).map(t=>t.id),n=Math.min(D.playoffTeams||8,all.length);
+  const size=k=>{let s=1;while(s<k)s*=2;return s};
+  const seedOf=id=>T[id]?T[id].seed:99;
+  const seat=(ids)=>{const S=size(ids.length);return brOrder(S).map(x=>ids[x-1]??null)};
+  let win=seat(all.slice(0,n)),con=all.length>n?seat(all.slice(n)):[],semL=[],csemL=[];
+  const NR=['','Finale','Halbfinale','Viertelfinale','Achtelfinale'],NRE=['','Final','Semifinal','Quarterfinal','Round of 16'];
+  for(const p of po){
+    const fe={week:p.week,games:[],asof:(D.next||{}).asof||p.asof||'',done:[],po:true,final:!!p.done,olp:p.olp||{}};
+    const side=id=>p.sides.find(s=>s.t===id),games=[];
+    const play=(a,b,lab)=>{if(a==null)return b;if(b==null)return a;const A=side(a),B=side(b);if(!A||!B)return seedOf(a)<seedOf(b)?a:b;
+      const g=futCtx(fe,()=>game([A,B],String(p.week),!p.done));g.lab=lab;games.push(g);
+      const wi=g.w===0?g.A.t:g.w===1?g.B.t:(seedOf(g.A.t)<seedOf(g.B.t)?g.A.t:g.B.t);g.winner=wi;return wi};
+    const loser=(a,b,w)=>a==null||b==null?null:(w===a?b:a);
+    const lv=Math.round(Math.log2(win.length));
+    const rl=L(NR[lv]||`Runde`,NRE[lv]||'Round');fe.rnd=rl;
+    const nw=[],nl=[];for(let i=0;i<win.length;i+=2){const a=win[i],b=win[i+1],w=play(a,b,`${rl} · #${seedOf(a)} ${L('gegen','vs')} #${seedOf(b)}`);nw.push(w);nl.push(loser(a,b,w))}
+    if(win.length===2&&semL.length===2&&semL[0]!=null&&semL[1]!=null)play(semL[0],semL[1],L('Spiel um Platz 3','Third-place game'));
+    if(con.length>=2){const cw=[],cl=[];const cn=con.length===2?L(`Spiel um Platz ${n+1}`,`Game for place ${n+1}`):L('Platzierungsspiel','Placement game');
+      for(let i=0;i<con.length;i+=2){const a=con[i],b=con[i+1],w=play(a,b,`${cn} · #${seedOf(a)} ${L('gegen','vs')} #${seedOf(b)}`);cw.push(w);cl.push(loser(a,b,w))}
+      csemL=con.length===4?cl:csemL;con=cw}
+    semL=win.length===4?nl:semL;win=nw;
+    fe.games=games.map(g=>[g.A,g.B]);D.fut.push(fe);RF.push(games);
+  }
 }
 const nm=id=>T[id]?T[id].mgr:'FA';
 const tname=t=>t.name?`<span class="tn">${esc(t.name)}</span>`:'';
@@ -1351,7 +1385,7 @@ function lineup(X,Y,i){return `<details class="lu"><summary>Starting Lineup</sum
 function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
-  return `<div class="card mu" data-mk="${A.t}-${B.t}">
+  return `<div class="card mu" data-mk="${A.t}-${B.t}">${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
    <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}</div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
    <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}</div></div>
@@ -1392,9 +1426,10 @@ function vWoche0(fut){
   const fl=gs.filter(g=>g.flip).length;
   if(PROG&&D.next&&D.next.isLive&&w==='p'){const nl=(D.next.live||[]).length/2,nd=(D.next.done||[]).length/2;var LHEAD=`<h2>${L('Woche','Week')} ${D.next.week}: Live</h2><p class="lead hint">${L(`Stand ${esc(D.next.asof)}, aktualisiert sich jede Minute. Laufende (${nl}) und beendete (${nd}) NFL-Spiele zählen mit ihren echten Stats, noch nicht begonnene mit 0. Klein unter dem Score: Prognose für das Endergebnis, wenn die restlichen Spieler ihre Sleeper-Projektion erreichen. Stops noch nicht gestarteter Teams zählen 0, OL-Boost nach Saisonschnitt.`,`As of ${esc(D.next.asof)}, refreshes every minute. Live (${nl}) and finished (${nd}) NFL games count with their actual stats, games not yet started with 0. Small under the score: projected final score if the remaining players hit their Sleeper projection. Stops of teams not yet playing count 0, OL boost by season average.`)}</p>`}
   const head=PROG?(LANG==='en'?`<h2>Week ${D.next.week}: forecast</h2><p class="lead hint">Calculated from Sleeper projections with the lineups currently set (as of ${esc(D.next.asof)}).${(D.next.done||[]).length?` Games already finished (${esc(D.next.done.join(', '))}) count with their actual stats, marked “Final”.`:''} Team defense stops = season average, because Sleeper does not project them. Note: projections clearly underrate IDP players, especially linebackers (about 13 points per team and week on average), because tackle bonuses are missing. In weeks 1–12 they picked the winner in only 57 % of games.</p>`:`<h2>Woche ${D.next.week}: Prognose</h2><p class="lead hint">Berechnet aus den Sleeper-Projektionen mit den aktuell gesetzten Aufstellungen (Stand ${esc(D.next.asof)}).${(D.next.done||[]).length?` Bereits beendete Spiele (${esc(D.next.done.join(', '))}) zählen mit ihren echten Stats, markiert mit „Endstand“.`:''} Stops der Team-Defense = Saisonschnitt, weil Sleeper sie nicht projiziert. Achtung: Die Projektionen unterschätzen IDP-Spieler deutlich, vor allem Linebacker (im Saisonschnitt rund 13 Punkte pro Team und Woche), weil Tackle-Boni fehlen. In Woche 1–12 lagen sie beim Sieger nur in 57 % der Spiele richtig.</p>`):`<h2>${L('Woche','Week')} ${w}</h2><p class="lead hint">${L('„FG“ = gestoppter Drive, der K-Boden zählt.','“FG” = stopped drive, the K floor counts.')}</p>`;
-  return `${typeof LHEAD!=='undefined'&&LHEAD?LHEAD:head}
+  const POH=fut&&D.next&&D.next.po?`<h2>${L('Woche','Week')} ${D.next.week} · Playoffs, ${esc(D.next.rnd)}${D.next.final?'':': '+L('Prognose','forecast')}</h2><p class="lead hint">${L(`Die Paarungen folgen der Freak-Tabelle (Setzliste), nicht Sleeper.${D.next.final?'':' Solange eine Runde noch nicht gespielt ist, rückt jeweils der laut Prognose stärkere Gewinner vor – die späteren Paarungen sind also eine Vorschau.'} Die Teams außerhalb der Playoffs spielen Platzierungsspiele.`,`Pairings follow the Freak standings (seeding), not Sleeper.${D.next.final?'':' Until a round is played, the projected stronger winner advances – later pairings are a preview.'} Teams outside the playoffs play placement games.`)}</p>`:'';
+  return `${POH||(typeof LHEAD!=='undefined'&&LHEAD?LHEAD:head)}
   <div class="legend hint"><span class="lg-ov"><i class="lg-win"></i>${L('Offense überwiegt (über die Mitte nach rechts)','Offense ahead (past the middle to the right)')}</span><span class="lg-ov"><i class="lg-loss"></i>${L('Defense überwiegt (über die Mitte nach links)','Defense ahead (past the middle to the left)')}</span><span><i class="lg-o"></i>${L('Offense-Spieler','Offense players')}</span><span><i class="lg-d"></i>${L('Defense-Spieler','Defense players')}</span><span>${L('Mitte = 50/50 · Segmente = Anteil je Spieler · Balken antippen für Namen','Middle = 50/50 · segments = share per player · tap bar for names')}</span></div>
-  <div class="bar"><div class="wk" id="wk">${D.weeks.map((_,i)=>`<button data-w="${i+1}" class="${i+1===w?'on':''}" aria-pressed="${i+1===w}">${i+1}</button>`).join('')}${NX0?`<button data-w="p" class="prog ${w==='p'?'on':''}" aria-pressed="${w==='p'}">${NX0.week} · ${NX0.isLive?'Live':L('Prognose','Forecast')}</button>`:''}${NX0?(D.fut||[]).map(f=>`<button data-w="q${f.week}" class="prog ${w==='q'+f.week?'on':''}" aria-pressed="${w==='q'+f.week}">${f.week} · ${L('Prognose','Forecast')}</button>`).join(''):''}</div></div>
+  <div class="bar"><div class="wk" id="wk">${D.weeks.map((_,i)=>`<button data-w="${i+1}" class="${i+1===w?'on':''}" aria-pressed="${i+1===w}">${i+1}</button>`).join('')}${NX0?`<button data-w="p" class="prog ${w==='p'?'on':''}" aria-pressed="${w==='p'}">${NX0.week} · ${NX0.isLive?'Live':L('Prognose','Forecast')}</button>`:''}${(D.fut||[]).filter(f=>NX0||f.po).map(f=>`<button data-w="q${f.week}" class="prog ${w==='q'+f.week?'on':''}" aria-pressed="${w==='q'+f.week}">${f.week} · ${f.po?esc(f.rnd)+(f.final?'':' '+L('(Prognose)','(forecast)')):L('Prognose','Forecast')}</button>`).join('')}</div></div>
   ${true?`<div class="car-wrap"><div class="carnav"><button data-car="-1" aria-label="${L('Vorheriges Spiel','Previous game')}">◀</button><span class="cardots">${gs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span><button data-car="1" aria-label="${L('Nächstes Spiel','Next game')}">▶</button></div><div class="car" id="car">${gs.length>1?`<div class="slot clone" aria-hidden="true" inert><div class="face">${card(gs[gs.length-1]).replace(/\sid="[^"]*"/g,'')}</div></div>`:''}${gs.map(g=>`<div class="slot"><div class="face">${card(g)}</div></div>`).join('')}${gs.length>1?`<div class="slot clone" aria-hidden="true" inert><div class="face">${card(gs[0]).replace(/\sid="[^"]*"/g,'')}</div></div>`:''}</div></div>`
   :`<div class="grid car-list" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">${gs.map(card).join('')}</div>`}`;
 }
@@ -2725,6 +2760,7 @@ document.addEventListener('click',e=>{
   const tb=e.target.closest('.tb');if(tb){const bk=tb.parentElement.nextElementSibling;if(bk&&bk.classList.contains('bk')){bk.hidden=!bk.hidden;tb.setAttribute('aria-expanded',String(!bk.hidden))}return}
   if(e.target.closest('#lang')){LANG=LANG==='en'?'de':'en';state.lang=LANG;if(D)render();return}
   if(e.target.closest('#gear')){openSettings();return}
+  if(e.target.closest('[data-setgo]')){closeSettings();return}
   if(e.target.closest('#setp .x')||e.target.id==='setp'){closeSettings();return}
   const sl=e.target.closest('[data-setlang]');if(sl){LANG=state.lang=sl.dataset.setlang;save();if(D)render();openSettings();return}
   const si=e.target.closest('[data-setit]');if(si){const it=(window.fflSettings||[])[+si.dataset.setit];closeSettings();if(it&&it.onClick)it.onClick();return}

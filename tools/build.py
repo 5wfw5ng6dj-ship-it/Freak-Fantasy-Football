@@ -81,8 +81,11 @@ def pairs(m):
     for x in m:
         if x.get('matchup_id') is not None: g[x['matchup_id']].append(x)
     return [g[k] for k in sorted(g) if len(g[k])==2]
+REG=L['settings'].get('playoff_week_start',15)-1   # letzte Woche der regulären Saison
+import math as _m
+NPO=max(1,_m.ceil(_m.log2(max(2,L['settings'].get('playoff_teams',8)))))   # Playoff-Runden (je eine Woche)
 weeks=[];stops=collections.defaultdict(list)
-for w in range(1,min(18,done)+1):
+for w in range(1,min(REG,done)+1):
     st=load(f'{d}/stats/w{w}.json');m=load(f'{d}/matchups/w{w}.json')
     if not st or not m or not any(x.get('points') for x in m): break
     for tm,s in st.items():
@@ -96,8 +99,8 @@ DONE|={t for g in SCH0 if g.get('week')==nw and g.get('status')=='complete' for 
 ACT.update(load(f'{d}/stats/w{nw}.json') or {})
 if not ACT: DONE.clear()
 CURW=nw
-if pj and mn and nw<=17:
-    avg={k:(sum(a for a,b in v)/len(v),sum(b for a,b in v)/len(v)) for k,v in stops.items() if v}
+avg={k:(sum(a for a,b in v)/len(v),sum(b for a,b in v)/len(v)) for k,v in stops.items() if v}
+if pj and mn and nw<=REG:
     games=[[side_of(x,pj,True,avg) for x in pr] for pr in pairs(mn)]
     if games: nxt={'week':nw,'games':games,'asof':datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),'done':sorted(DONE)}
 # weitere kommende Wochen der regulaeren Saison (ohne beendete Spiele)
@@ -110,6 +113,21 @@ if nxt:
         gw=[[side_of(x,pjw,True,avg) for x in pr] for pr in pairs(mnw)]
         if gw: fut.append({'week':w,'games':gw,'asof':nxt['asof'],'done':[]})
     DONE|=_D;ACT.update(_A)
+# Playoff-Wochen: je Team die Seite ohne Paarung – die Website paart nach dem Freak-Bracket (eigene Tabelle, nicht Sleeper)
+po=[]
+_D,_A,_C=set(DONE),dict(ACT),CURW;DONE.clear();ACT.clear()
+for w in range(REG+1,REG+NPO+1):
+    mw=load(f'{d}/matchups/w{w}.json');stw=load(f'{d}/stats/w{w}.json')
+    if not mw: break
+    mw=sorted(mw,key=lambda x:x['roster_id'])
+    played=bool(stw) and any(x.get('points') for x in mw)
+    if played:
+        CURW=w;po.append({'week':w,'done':True,'sides':[side_of(x,stw,False) for x in mw]})
+    else:
+        pjw=load(f'{d}/proj/proj_w{w}.json')
+        if not pjw: break
+        po.append({'week':w,'done':False,'sides':[side_of(x,pjw,True,avg) for x in mw]})
+DONE|=_D;ACT.update(_A);CURW=_C
 import math
 SCH=load(f'{d}/schedule.json') or []
 OLPOS={'OL','OT','OG','G','T','C'}
@@ -140,6 +158,8 @@ def olweek(w):
         out[t]=dict(opp=r['opp'],db=r['db'],sk=r['sk'],hit=r['hit'],ra=r['ra'],tfl=r['tfl'],ybc=r['ybc'],pen=r['pen'],gp=round(gp,1),gr=round(gr,1),fp=fp,fr=fr)
     return out
 ol={str(w):olweek(w) for w in range(1,len(weeks)+1)}
+for p_ in po:
+    if p_['done']: ol[str(p_['week'])]=olweek(p_['week'])
 olproj=None
 if nxt:
     acc=collections.defaultdict(list)
@@ -149,7 +169,7 @@ if nxt:
     for t,r in olproj.items():
         r['fp']=min(1.2,max(0.8,round(0.8+0.004*r['gp']-0.001*r['pen'],2)));r['fr']=min(1.2,max(0.8,round(0.8+0.004*r['gr']-0.001*r['pen'],2)))
     olall=dict(olproj)
-    for f in fut:
+    for f in fut+[p_ for p_ in po if not p_['done']]:
         pl={x['home'] for x in SCH if x.get('week')==f['week']}|{x['away'] for x in SCH if x.get('week')==f['week']}
         f['olp']={t:r for t,r in olall.items() if t in pl}
     byes={x['home'] for x in SCH if x.get('week')==nxt['week']}|{x['away'] for x in SCH if x.get('week')==nxt['week']}
@@ -159,5 +179,5 @@ if nxt:
         for t in DONE:
             if t in cur: olproj[t]=dict(cur[t],fin=1)
 picks=load(f'{d}/picks.json') or {}
-data={'scoring':SC,'rp':rp,'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'regEnd':L['settings'].get('playoff_week_start',15)-1}
+data={'scoring':SC,'rp':rp,'olp':olproj,'ol':ol,'picks':picks,'league':L['name'],'season':L['season'],'asof':datetime.date.today().isoformat(),'playoffTeams':L['settings']['playoff_teams'],'teams':teams,'weeks':weeks,'next':nxt,'fut':fut,'po':po,'regEnd':REG}
 open(out,'w').write(json.dumps(data,ensure_ascii=False,separators=(',',':')));print(len(weeks),'Wochen; Prognose',nxt and nxt['week'],'weitere',[f['week'] for f in fut],len(json.dumps(data))//1024,'KB')

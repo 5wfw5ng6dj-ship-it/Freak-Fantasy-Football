@@ -919,7 +919,7 @@ function futCtx(f,fn){const n0=D.next,o0=D.olp;D.next=f;D.olp=f.olp||{};try{retu
 const isQ=w=>typeof w==='string'&&w[0]==='q',futOf=w=>isQ(w)?(D.fut||[]).findIndex(f=>'q'+f.week===w):-1;
 function curList(){let w=state.week;if(isQ(w)&&futOf(w)<0){w=state.week=RN?'p':null}if(w!=null&&w!=='p'&&!isQ(w)&&!(+w>=1&&+w<=D.weeks.length))w=state.week=RN?'p':null;if(w==='p'&&!RN)w=state.week=null;if(w==='p')return RN;const i=futOf(w);if(i>=0)return RF[i];return R[(+w||D.weeks.length)-1]||R[R.length-1]}
 try{const s=JSON.parse(localStorage.getItem('duell-ui')||'{}');state={...state,...s}}catch(e){}
-if(state.lang==='en')LANG='en';if(state.me)ME=state.me;
+if(!state.lang){try{const g=localStorage.getItem('ffl-lang');if(g)state.lang=g}catch(_){}}if(state.lang==='en')LANG='en';if(state.me)ME=state.me;
 const LOOKS=['silver'];if(!LOOKS.includes(state.look))state.look='silver';document.documentElement.dataset.look=state.look;
 let JN={};const jn=(n,c='')=>JN[n]?`<span class="jn ${c}">${esc(JN[n])}</span>`:'';const DEFG={DL:1,LB:1,DB:1};let PINFO={};
 const save=()=>{try{localStorage.setItem('duell-ui',JSON.stringify(state))}catch(e){}};
@@ -1364,7 +1364,7 @@ rec:'Receptions',rec_yd:'Receiving-Yards',rec_td:'Receiving-Touchdowns',rec_fd:'
 fum:'Fumbles',fum_lost:'Fumbles verloren',fum_rec_td:'Fumble-Return-TD',kr_yd:'Kick-Return-Yards',pr_yd:'Punt-Return-Yards',st_td:'Special-Teams-TD',st_fum_rec:'ST Fumble Recovery',st_ff:'ST Forced Fumble',st_tkl_solo:'ST Solo-Tackles',
 idp_tkl_solo:'Solo-Tackles',idp_tkl_ast:'Assisted Tackles',idp_tkl_loss:'Tackles for Loss',bonus_tkl_10p:'10+ Tackles (Bonus)',bonus_rec_rb:'PPR-Bonus RB (je Catch)',bonus_rec_te:'PPR-Bonus TE (je Catch)',bonus_rec_wr:'PPR-Bonus WR (je Catch)',idp_sack:'Sacks',bonus_sack_2p:'2+ Sacks (Bonus)',idp_qb_hit:'QB Hits',idp_int:'Interceptions',idp_int_ret_yd:'INT-Return-Yards',idp_pass_def:'Pässe abgewehrt',idp_pass_def_3p:'3+ Pässe abgewehrt (Bonus)',idp_ff:'Forced Fumbles',idp_fum_rec:'Fumble Recoveries',idp_fum_ret_yd:'Fumble-Return-Yards',idp_def_td:'Defense-Touchdowns',idp_safe:'Safeties',idp_blk_kick:'Geblockte Kicks',
 xpm:'Extrapunkte',fgm:'Field Goals (je 3)',fgm_yds_over_30:'FG-Yards über 30 (je 0,2)',fgmiss_x:'FG verschossen',fgmiss:'FG verschossen (exakte Distanz)',xpmiss:'Extrapunkte verschossen',fgm_0_19:'FG 0–19 Yards',fgm_20_29:'FG 20–29 Yards',fgm_30_39:'FG 30–39 Yards',fgm_40_49:'FG 40–49 Yards',fgm_50_59:'FG 50–59 Yards',fgm_60p:'FG 60+ Yards',fgmiss_0_19:'FG verschossen 0–19',fgmiss_20_29:'FG verschossen 20–29',fgmiss_30_39:'FG verschossen 30–39',fgmiss_40_49:'FG verschossen 40–49',fgmiss_50_59:'FG verschossen 50–59',fgmiss_60p:'FG verschossen 60+'};
-const SLE={penalty_yd:'Penalty yards',penalty_k:'Kicker penalties (flat)',pass_yd:'Passing yards',pass_td:'Passing touchdowns',pass_int:'Interceptions thrown',pass_sack:'Sacks taken',pass_2pt:'2-point (pass)',rush_yd:'Rushing yards',rush_td:'Rushing touchdowns',rush_fd:'Rushing first downs',rush_2pt:'2-point (run)',rec_yd:'Receiving yards',rec_td:'Receiving touchdowns',rec_fd:'Receiving first downs',fum_lost:'Fumbles lost',idp_tkl_solo:'Solo tackles',idp_pass_def:'Passes defended',idp_pass_def_3p:'3+ passes defended (bonus)',idp_def_td:'Defensive touchdowns',idp_blk_kick:'Blocked kicks',xpm:'Extra points',xpmiss:'Extra points missed',st_tkl_solo:'ST solo tackles',st_td:'Special teams TD',kr_yd:'Kick return yards',pr_yd:'Punt return yards',idp_int_ret_yd:'INT return yards',idp_fum_ret_yd:'Fumble return yards',fum_rec_td:'Fumble return TD'};
+const SLE={bonus_rec_rb:'PPR bonus RB (per catch)',bonus_rec_te:'PPR bonus TE (per catch)',bonus_rec_wr:'PPR bonus WR (per catch)',fgm:'Field goals (3 each)',fgm_yds_over_30:'FG yards over 30 (0.2 each)',penalty_yd:'Penalty yards',penalty_k:'Kicker penalties (flat)',pass_yd:'Passing yards',pass_td:'Passing touchdowns',pass_int:'Interceptions thrown',pass_sack:'Sacks taken',pass_2pt:'2-point (pass)',rush_yd:'Rushing yards',rush_td:'Rushing touchdowns',rush_fd:'Rushing first downs',rush_2pt:'2-point (run)',rec_yd:'Receiving yards',rec_td:'Receiving touchdowns',rec_fd:'Receiving first downs',fum_lost:'Fumbles lost',idp_tkl_solo:'Solo tackles',idp_pass_def:'Passes defended',idp_pass_def_3p:'3+ passes defended (bonus)',idp_def_td:'Defensive touchdowns',idp_blk_kick:'Blocked kicks',xpm:'Extra points',xpmiss:'Extra points missed',st_tkl_solo:'ST solo tackles',st_td:'Special teams TD',kr_yd:'Kick return yards',pr_yd:'Punt return yards',idp_int_ret_yd:'INT return yards',idp_fum_ret_yd:'Fumble return yards',fum_rec_td:'Fumble return TD'};
 const slab=k=>{if(LANG==='en'){if(SLE[k])return SLE[k];const d=SL[k];if(d)return d.replace(/verschossen/,'missed').replace(/\(Bonus\)/,'(bonus)').replace(/-Yards/g,' yards').replace(/^Pass-TD/,'Pass TD').replace(/^Rush-TD/,'Rush TD').replace(/^Rec-TD/,'Rec TD');if(k.startsWith('Pass boost')||k.startsWith('Run boost'))return k;return k}
   if(k.startsWith('Pass boost '))return 'Pass-Boost '+k.slice(11);if(k.startsWith('Run boost '))return 'Run-Boost '+k.slice(10);return SL[k]||k};
 const sgn=v=>(v>0?'+':'')+f1(v);
@@ -2757,7 +2757,8 @@ function carGo(dir){const c=document.getElementById('car');if(!c)return;const sl
 const V={hub:vHub,tabelle:vTabelle,woche:vWoche,team:vTeam,roster:vRoster,spieler:vSpieler,statistiken:vStats,regeln:vRegeln,scoring:vScoring,ol:vOl};
 function render(){if(!window.__ready)return;CW=null;
   PROG=false;
-  document.documentElement.dataset.look=state.look;
+  document.documentElement.dataset.look=state.look;document.documentElement.lang=LANG;
+  {const g=$('#gear');if(g){g.title=g.ariaLabel=L('Einstellungen','Settings')}const px=document.querySelector('.pop-x');if(px)px.ariaLabel=L('Schließen','Close')}
   document.querySelectorAll('.looks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===state.look)));
   let v=(location.hash||'#hub').slice(1);if(!V[v])v='hub';
   $('#crumb').innerHTML=crumb(v);
@@ -2833,7 +2834,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#gear')){openSettings();return}
   if(e.target.closest('[data-setgo]')){closeSettings();return}
   if(e.target.closest('#setp .x')||e.target.id==='setp'){closeSettings();return}
-  const sl=e.target.closest('[data-setlang]');if(sl){LANG=state.lang=sl.dataset.setlang;save();if(D)render();openSettings();return}
+  const sl=e.target.closest('[data-setlang]');if(sl){LANG=state.lang=sl.dataset.setlang;save();try{localStorage.setItem('ffl-lang',LANG)}catch(_){}window.dispatchEvent(new Event('ffl-lang'));if(D)render();openSettings();return}
   const si=e.target.closest('[data-setit]');if(si){const it=(window.fflSettings||[])[+si.dataset.setit];closeSettings();if(it&&it.onClick)it.onClick();return}
   const b=e.target.closest('[data-w]');if(b){state.week=/^[pq]/.test(b.dataset.w)?b.dataset.w:+b.dataset.w;const sx=$('#wk')?.scrollLeft||0;render();const wk=$('#wk');if(wk)wk.scrollLeft=sx;return}
   const tw=e.target.closest('[data-week]');if(tw){state.week=tw.dataset.week==='p'?'p':+tw.dataset.week}

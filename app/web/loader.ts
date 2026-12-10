@@ -15,6 +15,7 @@ import { customScoring, type ScoringOverride, type Sc } from '../src/scoring.js'
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
 import { idpStarters } from '../src/duels.js';
 import type { Source } from '../src/source.js';
+import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -37,6 +38,9 @@ try {
   proto.setItem = function (k: string, v: string) { return s.call(this, k === UIK ? nsKey() : k, v); };
   proto.removeItem = function (k: string) { return r.call(this, k === UIK ? nsKey() : k); };
 } catch { /* ohne localStorage */ }
+// Sprache der Website für diese Liga aus der zuletzt gewählten (oder der Browsersprache) übernehmen
+function seedLang() { try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (!s.lang) { s.lang = isEn() ? 'en' : 'de'; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ } }
+if (leagueId) seedLang();
 
 // ---------- Datendateien aus dem Rechenergebnis beantworten ----------
 let resolveFiles!: (f: Record<string, any>) => void, rejectFiles!: (e: unknown) => void;
@@ -110,6 +114,8 @@ const CSS = `
 #ffl .err{color:#b4121f;font-weight:600;font-size:14px;margin-top:10px}
 #ffl .bar{height:6px;border-radius:3px;background:#eef0f3;overflow:hidden;margin:16px 0 8px}#ffl .bar i{display:block;height:100%;width:8%;background:#e0142a;transition:width .3s}
 #ffl .st{font-size:14px;color:#5b6270}
+#ffl .lng{display:flex;justify-content:flex-end;gap:4px;margin:-8px -6px 4px 0}#ffl .lng button{min-height:30px;padding:4px 9px;font-size:12px;background:#eef0f3;color:#14171c}#ffl .lng button.on{background:#14171c;color:#fff}
+#ffl-acc-p .ok{color:#0b6f63;font-weight:700}#ffl-acc-p .pwr{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#ffl-acc-p .pwr input{flex:1 1 180px}
 #ffl-acc-p{position:fixed;inset:0;z-index:99997;background:rgba(10,10,12,.45);display:grid;place-items:center;padding:16px;font:15px/1.5 Inter,system-ui,sans-serif;color:#14171c}
 #ffl-acc-p .box{width:min(520px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:18px 18px 12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #ffl-acc-p .hd2{display:flex;justify-content:space-between;align-items:center}#ffl-acc-p h2{margin:0;font:900 italic 24px Anton,Inter,sans-serif}#ffl-acc-p h3{margin:14px 0 6px;font:800 italic 15px Inter,sans-serif}
@@ -129,42 +135,43 @@ function shell(inner: string) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'ffl'; document.documentElement.appendChild(el);
   }
-  el.innerHTML = `<div class="box"><h1><b>F</b>reak Fantasy Football</h1>${inner}</div>`;
+  el.innerHTML = `<div class="box"><div class="lng"><button data-lng="de" class="${isEn() ? '' : 'on'}">DE</button><button data-lng="en" class="${isEn() ? 'on' : ''}">EN</button></div><h1><b>F</b>reak Fantasy Football</h1>${inner}</div>`;
   return el;
 }
 const isIdp = (l: any) => (l.roster_positions || []).some((p: string) => ['DL', 'LB', 'DB', 'IDP_FLEX', 'DE', 'DT', 'CB', 'S'].includes(p));
 
 function startScreen(msg = '') {
-  const el = shell(`<p>Duell-Wertung für deine Sleeper-Liga. Gib deinen Sleeper-Benutzernamen oder direkt die Liga-ID ein.</p>
-    <form id="ffl-u"><label for="ffl-un">Sleeper-Benutzername</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="z. B. Corv29"><button>Ligen suchen</button></div></form>
+  const el = shell(`<p>${T('Duell-Wertung für deine Sleeper-Liga. Gib deinen Sleeper-Benutzernamen oder direkt die Liga-ID ein.', 'Duel scoring for your Sleeper league. Enter your Sleeper username or the league ID.')}</p>
+    <form id="ffl-u"><label for="ffl-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="${T('z. B.', 'e.g.')} Corv29"><button>${T('Ligen suchen', 'Find leagues')}</button></div></form>
     <div id="ffl-lg" class="lg"></div>
-    <p class="or">oder</p>
-    <form id="ffl-i"><label for="ffl-id">Liga-ID</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="z. B. 1389959398931070976"><button>Laden</button></div></form>
-    <div class="err" id="ffl-err">${esc(msg)}</div>${installHint()}`);
+    <p class="or">${T('oder', 'or')}</p>
+    <form id="ffl-i"><label for="ffl-id">${T('Liga-ID', 'League ID')}</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="${T('z. B.', 'e.g.')} 1389959398931070976"><button>${T('Laden', 'Load')}</button></div></form>
+    <div class="err" id="ffl-err">${esc(tr(msg))}</div>${installHint()}`);
+  el.querySelectorAll<HTMLButtonElement>('[data-lng]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lng as 'de' | 'en'); startScreen(msg); }));
   const err = (m: string) => { el.querySelector('#ffl-err')!.textContent = m; };
   el.querySelector('#ffl-i')!.addEventListener('submit', e => {
     e.preventDefault();
     const v = (el.querySelector('#ffl-id') as HTMLInputElement).value.trim();
-    if (!/^\d{6,}$/.test(v)) return err('Die Liga-ID besteht nur aus Ziffern. Du findest sie in Sleeper unter Liga → Einstellungen oder in der Adresse der Liga.');
+    if (!/^\d{6,}$/.test(v)) return err(T('Die Liga-ID besteht nur aus Ziffern. Du findest sie in Sleeper unter Liga → Einstellungen oder in der Adresse der Liga.', 'The league ID consists of digits only. You find it in Sleeper under League → Settings or in the league\'s web address.'));
     choose(v, null);
   });
   el.querySelector('#ffl-u')!.addEventListener('submit', async e => {
     e.preventDefault();
     const un = (el.querySelector('#ffl-un') as HTMLInputElement).value.trim();
     if (!un) return;
-    err(''); const box = el.querySelector('#ffl-lg')!; box.innerHTML = '<p class="st">Suche …</p>';
+    err(''); const box = el.querySelector('#ffl-lg')!; box.innerHTML = `<p class="st">${T('Suche …', 'Searching …')}</p>`;
     try {
       const u = await nativeFetch(`${A}/user/${encodeURIComponent(un)}`).then(r => r.json());
-      if (!u || !u.user_id) { box.innerHTML = ''; return err('Diesen Sleeper-Benutzer gibt es nicht.'); }
+      if (!u || !u.user_id) { box.innerHTML = ''; return err(T('Diesen Sleeper-Benutzer gibt es nicht.', 'This Sleeper user does not exist.')); }
       const st = await nativeFetch(`${A}/state/nfl`).then(r => r.json());
       const seasons = [st.league_season || st.season, st.season].filter((x, i, a) => x && a.indexOf(x) === i);
       let lgs: any[] = [];
       for (const s of seasons) { lgs = await nativeFetch(`${A}/user/${u.user_id}/leagues/nfl/${s}`).then(r => r.json()); if (lgs && lgs.length) break; }
-      if (!lgs || !lgs.length) { box.innerHTML = ''; return err('Keine Ligen für diese Saison gefunden.'); }
+      if (!lgs || !lgs.length) { box.innerHTML = ''; return err(T('Keine Ligen für diese Saison gefunden.', 'No leagues found for this season.')); }
       lgs.sort((a, b) => Number(isIdp(b)) - Number(isIdp(a)));
-      box.innerHTML = lgs.map(l => `<button data-id="${esc(l.league_id)}"${isIdp(l) ? '' : ' disabled'}><span>${esc(l.name)}<br><small>${esc(l.total_rosters)} Teams · ${esc(l.season)}${isIdp(l) ? '' : ' · ohne IDP, keine Duelle möglich'}</small></span><span>›</span></button>`).join('');
+      box.innerHTML = lgs.map(l => `<button data-id="${esc(l.league_id)}"${isIdp(l) ? '' : ' disabled'}><span>${esc(l.name)}<br><small>${esc(l.total_rosters)} Teams · ${esc(l.season)}${isIdp(l) ? '' : T(' · ohne IDP, keine Duelle möglich', ' · no IDP, duels not possible')}</small></span><span>›</span></button>`).join('');
       box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, u)));
-    } catch { box.innerHTML = ''; err('Sleeper ist gerade nicht erreichbar.'); }
+    } catch { box.innerHTML = ''; err(T('Sleeper ist gerade nicht erreichbar.', 'Sleeper is currently unreachable.')); }
   });
 }
 
@@ -174,15 +181,17 @@ function choose(id: string, user: any) {
     // eigenes Team vormerken, damit Übersicht und Hervorhebungen passen
     try { const k = nsKey(), s = JSON.parse(localStorage.getItem(UIK) || '{}'); s.me = user.display_name; Storage.prototype.setItem.call(localStorage, k, JSON.stringify(s)); } catch { /* egal */ }
   }
+  seedLang();
   const u = new URL(location.href); u.searchParams.set('liga', id); history.replaceState(null, '', u.toString());
   run();
 }
 
 async function run() {
-  const el = shell(`<p>Liga wird berechnet …</p><div class="bar"><i id="ffl-bar"></i></div><div class="st" id="ffl-st">Liga laden</div>`);
+  const el = shell(`<p>${T('Liga wird berechnet …', 'Calculating league …')}</p><div class="bar"><i id="ffl-bar"></i></div><div class="st" id="ffl-st">${T('Liga laden', 'Loading league')}</div>`);
+  el.querySelectorAll<HTMLButtonElement>('[data-lng]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lng as 'de' | 'en'); el.querySelectorAll('[data-lng]').forEach(x => x.classList.toggle('on', x === b)); }));
   const step = (pct: number, t: string) => { (el.querySelector('#ffl-bar') as HTMLElement).style.width = pct + '%'; el.querySelector('#ffl-st')!.textContent = t; };
   try {
-    step(5, 'Anmeldung prüfen');
+    step(5, T('Anmeldung prüfen', 'Checking sign-in'));
     const cfg = await nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
     const cloud = await Cloud.create(leagueId, cfg).catch(() => null);
     let status: Status | null = null, notice = '';
@@ -190,7 +199,7 @@ async function run() {
       const tok = new URLSearchParams(location.search).get('einladung');
       if (tok) {
         const r = await cloud.redeem(tok);
-        notice = r.error ? `Einladung: ${r.error}` : 'Einladung angenommen – du bist jetzt deinem Team zugeordnet.';
+        notice = r.error ? `${T('Einladung', 'Invite')}: ${r.error}` : T('Einladung angenommen – du bist jetzt deinem Team zugeordnet.', 'Invite accepted – you are now assigned to your team.');
         const u = new URL(location.href); u.searchParams.delete('einladung'); history.replaceState(null, '', u.toString());
       }
       status = await cloud.status();
@@ -204,31 +213,32 @@ async function run() {
     const scoringOverride = lcfg.scoringOverride && Object.keys(lcfg.scoringOverride).length ? lcfg.scoringOverride : null;
     const canEdit = member ? !!status?.commish : true;
     const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => { if (member) return (await cloud!.setSettings(c as Record<string, unknown>)) || undefined; ls.set(cfgKey(), JSON.stringify(c)); return undefined; };
-    step(10, 'Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)');
+    step(10, T('Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)', 'Loading league and player database (about 15 MB the first time)'));
     const L = await src.json('league');
-    if (!L) throw new Error('Diese Liga-ID gibt es bei Sleeper nicht.');
-    if (!isIdp(L)) throw new Error(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`);
+    if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
+    if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
     await src.json('players');
-    step(45, 'Wochen und Prognose berechnen');
+    step(45, T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'));
     const data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
     // dieselben Aufstellungen gelten auch für die Live-Punkte der Seite
     (window as any).fflAppLineups = { lineups: store.lineups || {}, ol: store.ol || {} };
-    step(75, 'Kader, Profile und Statistiken aufbereiten');
+    step(75, T('Kader, Profile und Statistiken aufbereiten', 'Preparing rosters, profiles and stats'));
     const extra = await buildExtra(src, data);
-    step(100, 'Fertig');
+    step(100, T('Fertig', 'Done'));
     document.title = `${data.league} · Freak Fantasy Football`;
     try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (s.me && !data.teams.some((t: any) => t.mgr === s.me)) { delete s.me; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ }
     resolveFiles({ data, ...extra });
     el.remove();
     const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId);
     const ctx: Ctx = { b: sug, sc0: L.scoring_settings, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
-    const duelW = ['', 'ein Duell', 'zwei Duelle', 'drei Duelle'][sug.count];
+    const duelW = () => [['', ''], ['ein Duell', 'one duel'], ['zwei Duelle', 'two duels'], ['drei Duelle', 'three duels']][sug.count][isEn() ? 1 : 0];
     const W = window as any;
+    // Beschriftungen als Getter, damit sie beim Sprachwechsel im Zahnrad-Menü mitwechseln
     W.fflSettings = [
-      ...(cloud ? [{ label: cloud.user ? 'Konto' : 'Anmelden', sub: cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? ' · Kommissar' : ' · Team zugeordnet') : ''}` : 'Aufstellungen für die ganze Liga speichern', onClick: () => accountPanel(cloud, status, data) }] : []),
-      { label: 'Scoring der Liga anpassen', sub: `${duelW} · ${scoringOverride ? 'ligaeigenes Scoring' : 'Scoring der Liga'}${canEdit ? '' : ' · nur ansehen'}`, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
-      { label: 'Liga wechseln', sub: data.league, onClick: () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); } },
-      { label: 'App installieren', sub: isIos ? 'Safari: Teilen → Zum Home-Bildschirm' : 'Als App auf dem Startbildschirm', show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.') : install()) },
+      ...(cloud ? [{ get label() { return cloud.user ? T('Konto', 'Account') : T('Anmelden', 'Sign in'); }, get sub() { return cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? T(' · Kommissar', ' · commissioner') : T(' · Team zugeordnet', ' · team assigned')) : ''}` : T('Aufstellungen für die ganze Liga speichern', 'Save lineups for the whole league'); }, onClick: () => accountPanel(cloud, status, data) }] : []),
+      { get label() { return T('Scoring der Liga anpassen', 'Adjust league scoring'); }, get sub() { return `${duelW()} · ${scoringOverride ? T('ligaeigenes Scoring', 'custom league scoring') : T('Scoring der Liga', 'league scoring')}${canEdit ? '' : T(' · nur ansehen', ' · view only')}`; }, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
+      { get label() { return T('Liga wechseln', 'Switch league'); }, sub: data.league, onClick: () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); } },
+      { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
     if (!lcfg.scoringDecided && canEdit) {
@@ -236,6 +246,8 @@ async function run() {
       else void saveCfg({ ...lcfg, scoringDecided: true });
     }
     if (notice) alertBox(notice);
+    // Nach der ersten Anmeldung per Link einmalig auf das Passwort hinweisen (für andere Geräte und die installierte App)
+    else if (cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); alertBox(T('Tipp: Lege unter Einstellungen → Konto ein Passwort fest. Dann kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link wieder rein.', 'Tip: set a password under Settings → Account. Then you can sign in on any device and in the installed app without an email link.'), () => accountPanel(cloud, status, data)); }
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
     const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#hub').slice(1)));
     const openLineup = () => {
@@ -250,7 +262,8 @@ async function run() {
     };
     const nav = document.getElementById('nav');
     if (nav && !document.getElementById('navlu')) {
-      const tab = document.createElement('a'); tab.id = 'navlu'; tab.href = '#aufstellen'; tab.dataset.v = 'aufstellen'; tab.textContent = 'Aufstellen';
+      const tab = document.createElement('a'); tab.id = 'navlu'; tab.href = '#aufstellen'; tab.dataset.v = 'aufstellen'; tab.textContent = T('Aufstellen', 'Lineup');
+      window.addEventListener('ffl-lang', () => { tab.textContent = T('Aufstellen', 'Lineup'); });
       (nav.querySelector('[data-v="woche"]') || nav.firstElementChild)?.after(tab);
       tab.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openLineup(); });
       nav.addEventListener('click', e => { if (!(e.target as Element).closest('#navlu')) closeEditor(); }, true);
@@ -258,7 +271,7 @@ async function run() {
     }
   } catch (e: any) {
     ls.del(KEY);
-    startScreen(e?.message || 'Die Liga konnte nicht berechnet werden.');
+    startScreen(e?.message || T('Die Liga konnte nicht berechnet werden.', 'The league could not be calculated.'));
   }
 }
 
@@ -269,30 +282,53 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
   const close = () => box.remove();
   const paint = async (note = '') => {
     let body = '';
+    const who = () => `<p>${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud.user!.email || '')}</b>`;
     if (!cloud.user) {
-      body = `<p>Mit Anmeldung gilt deine Aufstellung für die ganze Liga. Du bekommst einen Anmeldelink per E-Mail, ein Passwort gibt es nicht.</p>
-        <form id="acc-login"><label for="acc-mail">E-Mail</label><div class="row"><input id="acc-mail" type="email" autocomplete="email" required><button>Link senden</button></div></form>`;
+      body = `<p>${T('Mit Anmeldung gilt deine Aufstellung für die ganze Liga.', 'When signed in, your lineup counts for the whole league.')}</p>
+        <form id="acc-login"><label for="acc-mail">${T('E-Mail', 'Email')}</label><input id="acc-mail" type="email" autocomplete="email" required>
+        <label for="acc-pw">${T('Passwort', 'Password')}</label><input id="acc-pw" type="password" autocomplete="current-password">
+        <div class="row" style="flex-wrap:wrap"><button id="acc-pwin">${T('Mit Passwort anmelden', 'Sign in with password')}</button><button class="sec" id="acc-link" type="button">${T('Link per E-Mail senden', 'Email me a link')}</button></div></form>
+        <p class="note">${T('Beim ersten Mal (oder ohne Passwort) meldest du dich über den Link per E-Mail an. Danach kannst du im Konto ein Passwort festlegen und kommst damit auf jedem Gerät und in der installierten App wieder rein. Passwort vergessen? Einfach den Link anfordern und ein neues festlegen.', 'The first time (or without a password) you sign in with the email link. Afterwards you can set a password in your account and use it on any device and in the installed app. Forgot your password? Request the link and set a new one.')}</p>`;
     } else if (!status?.claimed) {
-      body = `<p>Angemeldet als <b>${esc(cloud.user.email || '')}</b>.</p><p>„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.</p>
-        <label for="acc-team">Dein Team</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
-        <div class="row"><button id="acc-claim">Liga aktivieren</button></div>`;
+      body = `${who()}.</p><p>${T(`„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.`, `“${esc(data.league)}” is not activated in the app yet. Whoever activates it becomes commissioner and invites the others by link.`)}</p>
+        <label for="acc-team">${T('Dein Team', 'Your team')}</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
+        <div class="row"><button id="acc-claim">${T('Liga aktivieren', 'Activate league')}</button></div>`;
     } else if (!status.roster_id) {
-      body = `<p>Angemeldet als <b>${esc(cloud.user.email || '')}</b>.</p><p>Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Bitte den Kommissar um deinen Einladungslink.</p>`;
+      body = `${who()}.</p><p>${T('Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Bitte den Kommissar um deinen Einladungslink.', 'This league is activated, but no team is assigned to your account yet. Ask the commissioner for your invite link.')}</p>`;
     } else {
-      body = `<p>Angemeldet als <b>${esc(cloud.user.email || '')}</b> · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? ' · Kommissar' : ''}</p>`;
+      body = `${who()} · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? T(' · Kommissar', ' · commissioner') : ''}</p>`;
       if (status.commish) {
         const m = await cloud.members(), by = new Map(m.data.map(x => [x.roster_id, x]));
-        body += `<h3>Mitglieder</h3><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? 'eingeladen, noch nicht angenommen' : 'noch niemand'}</small></span>${x?.email ? (t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">Entfernen</button>`) : `<button data-inv="${t.id}">Einladungslink</button>`}</div>`; }).join('')}</div>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
+        body += `<h3>${T('Mitglieder', 'Members')}</h3><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? T('eingeladen, noch nicht angenommen', 'invited, not accepted yet') : T('noch niemand', 'nobody yet')}</small></span>${x?.email ? (t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">${T('Entfernen', 'Remove')}</button>`) : `<button data-inv="${t.id}">${T('Einladungslink', 'Invite link')}</button>`}</div>`; }).join('')}</div>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
       }
     }
-    if (cloud.user) body += `<div class="row"><button class="sec" id="acc-out">Abmelden</button></div>`;
-    box.innerHTML = `<div class="box"><div class="hd2"><h2>Konto</h2><button class="x" aria-label="Schließen">×</button></div>${body}<p class="err" id="acc-err">${esc(note)}</p></div>`;
+    if (cloud.user) body += `<h3>${T('Passwort', 'Password')}</h3><p class="note">${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
+      <form id="acc-setpw" class="pwr"><input type="email" autocomplete="username" value="${esc(cloud.user.email || '')}" hidden><input id="acc-npw" type="password" autocomplete="new-password" minlength="8" placeholder="${T('Neues Passwort (mind. 8 Zeichen)', 'New password (min. 8 characters)')}" required><button>${T('Passwort speichern', 'Save password')}</button></form>
+      <div class="row"><button class="sec" id="acc-out">${T('Abmelden', 'Sign out')}</button></div>`;
+    box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Konto', 'Account')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
     box.querySelector('.x')!.addEventListener('click', close);
     box.addEventListener('click', e => { if (e.target === box) close(); });
-    const err = (t: string) => { box.querySelector('#acc-err')!.textContent = t; };
+    const err = (t: string, ok = false) => { const e = box.querySelector('#acc-err')!; e.textContent = t; e.classList.toggle('ok', ok); };
+    const mail = () => (box.querySelector('#acc-mail') as HTMLInputElement).value.trim();
     box.querySelector('#acc-login')?.addEventListener('submit', async e => {
-      e.preventDefault(); const m = (box.querySelector('#acc-mail') as HTMLInputElement).value.trim();
-      const r = await cloud.signIn(m); err(r ? `Fehler: ${r}` : `Link an ${m} gesendet. Öffne ihn auf diesem Gerät, dann bist du angemeldet.`);
+      e.preventDefault(); const pw = (box.querySelector('#acc-pw') as HTMLInputElement).value;
+      if (!pw) return err(T('Bitte Passwort eingeben – oder den Link per E-Mail anfordern.', 'Please enter your password – or request the email link.'));
+      err(T('Anmelden …', 'Signing in …'));
+      const r = authMsg(await cloud.signInPassword(mail(), pw));
+      if (r) return err(r);
+      ls.set(`ffl-pw:${cloud.user!.id}`, '1'); location.reload();
+    });
+    box.querySelector('#acc-link')?.addEventListener('click', async () => {
+      const m = mail(); if (!/.+@.+\..+/.test(m)) return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email address first.'));
+      const r = authMsg(await cloud.signIn(m)); err(r ? `${T('Fehler', 'Error')}: ${r}` : T(`Link an ${m} gesendet. Öffne ihn auf diesem Gerät, dann bist du angemeldet.`, `Link sent to ${m}. Open it on this device to sign in.`), !r);
+    });
+    box.querySelector('#acc-setpw')?.addEventListener('submit', async e => {
+      e.preventDefault(); const pw = (box.querySelector('#acc-npw') as HTMLInputElement).value;
+      if (pw.length < 8) return err(T('Das Passwort braucht mindestens 8 Zeichen.', 'The password needs at least 8 characters.'));
+      const r = authMsg(await cloud.setPassword(pw));
+      if (r) return err(r);
+      ls.set(`ffl-pw:${cloud.user!.id}`, '1'); (box.querySelector('#acc-npw') as HTMLInputElement).value = '';
+      err(T('Passwort gespeichert. Ab jetzt kannst du dich überall mit E-Mail und Passwort anmelden.', 'Password saved. From now on you can sign in anywhere with email and password.'), true);
     });
     box.querySelector('#acc-claim')?.addEventListener('click', async () => {
       const r = await cloud.claim(data.league, +(box.querySelector('#acc-team') as HTMLSelectElement).value);
@@ -302,13 +338,13 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
     box.querySelector('#acc-out')?.addEventListener('click', async () => { await cloud.signOut(); location.reload(); });
     box.querySelectorAll<HTMLButtonElement>('[data-inv]').forEach(b => b.addEventListener('click', async () => {
       const r = await cloud.createInvite(+b.dataset.inv!);
-      if (r.error || !r.data) return err(r.error || 'Kein Link erhalten');
+      if (r.error || !r.data) return err(r.error || T('Kein Link erhalten', 'No link received'));
       const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', leagueId); u.searchParams.set('einladung', String(r.data));
-      const link = u.toString();
-      try { await navigator.clipboard.writeText(link); err(`Link für ${tname(+b.dataset.inv!)} kopiert (14 Tage gültig): ${link}`); } catch { err(`Link für ${tname(+b.dataset.inv!)} (14 Tage gültig): ${link}`); }
+      const link = u.toString(), nm = tname(+b.dataset.inv!);
+      try { await navigator.clipboard.writeText(link); err(T(`Link für ${nm} kopiert (14 Tage gültig): ${link}`, `Link for ${nm} copied (valid for 14 days): ${link}`), true); } catch { err(T(`Link für ${nm} (14 Tage gültig): ${link}`, `Link for ${nm} (valid for 14 days): ${link}`)); }
     }));
     box.querySelectorAll<HTMLButtonElement>('[data-rm]').forEach(b => b.addEventListener('click', async () => {
-      const r = await cloud.removeMember(+b.dataset.rm!); await paint(r || `${tname(+b.dataset.rm!)} entfernt.`);
+      const r = await cloud.removeMember(+b.dataset.rm!); await paint(esc(r || T(`${tname(+b.dataset.rm!)} entfernt.`, `${tname(+b.dataset.rm!)} removed.`)));
     }));
   };
   document.body.appendChild(box);
@@ -323,23 +359,26 @@ window.addEventListener('beforeinstallprompt', (e: Event) => { e.preventDefault(
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installHint(): string {
   if (standalone()) return '';
-  return isIos ? '<p class="inst">Als App nutzen: in Safari <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>' : '<p class="inst" id="ffl-insthint" hidden></p>';
+  return isIos ? `<p class="inst">${T('Als App nutzen: in Safari <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.', 'Use as an app: in Safari tap <b>Share</b> → <b>Add to Home Screen</b>.')}</p>` : '<p class="inst" id="ffl-insthint" hidden></p>';
 }
 async function install() {
   if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; }
-  else if (isIos) alertBox('Als App nutzen: in Safari unten auf Teilen tippen und „Zum Home-Bildschirm“ wählen.');
+  else if (isIos) alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und „Zum Home-Bildschirm“ wählen.', 'Use as an app: in Safari tap Share at the bottom and choose “Add to Home Screen”.'));
 }
 function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }
 
 // ---------- Ligaeigenes Scoring: Vorschlag beim Anlegen, später änderbar ----------
 interface Ctx { b: Suggestion; sc0: Sc; idpN: number; league: boolean; save: (c: LeagueCfg) => Promise<string | undefined> }
-const nf = (x: number, d = 1) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = (x: number, d = 1) => x.toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d });
 const half = (x: number) => Math.min(30, Math.max(-10, Math.round(x * 2) / 2));
-const lab = (k: string) => STAT_LABEL[k] || k;
-const WHY = 'In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in unserer Referenzliga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.';
+const lab = (k: string) => statLabel(k, STAT_LABEL[k]);
+const WHY = () => T('In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in unserer Referenzliga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.', 'In every duel IDP players defend against offensive players. A duel is fair when the IDP side scores about as many points relative to the offense as in our reference league. How many points each side scores depends on the number of slots, the number of managers and the scoring.');
 function modeText(c: Ctx) { return modeCore(c); }
 function modeCore(c: Ctx) {
   const n = c.b.count, few = c.idpN >= 5 && n === 1;
+  if (isEn()) return n === 3 ? `Your league has ${c.idpN} IDP starters and therefore plays three duels: QB vs DL, RB+TE vs LB, WR vs DB.`
+    : n === 2 ? `Your league has ${c.idpN} IDP starters and therefore plays two duels: RB+TE vs DL+LB, WR vs DB. The QB scores directly (full points plus OL boost).`
+    : `Your league has ${c.idpN} IDP starters${few ? ', but fewer than three DB slots,' : ''} and therefore plays one duel: RB+TE+WR vs all IDP. The QB scores directly (full points plus OL boost).${few ? ' A separate WR vs DB duel would only be fair with extreme values given so few DBs.' : ''}`;
   return n === 3 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit drei Duellen: QB gegen DL, RB+TE gegen LB, WR gegen DB.`
     : n === 2 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit zwei Duellen: RB+TE gegen DL+LB, WR gegen DB. Der QB punktet direkt (volle Punkte und OL-Boost).`
     : `Eure Liga hat ${c.idpN} IDP-Starter${few ? `, aber weniger als drei DB-Plätze,` : ''} und spielt deshalb mit einem Duell: RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).${few ? ' Ein eigenes Duell WR gegen DB wäre mit so wenigen DB nur mit extremen Werten fair.' : ''}`;
@@ -352,25 +391,25 @@ function overlay(html: string, wide = false) {
 }
 /** Je Duell Ø Offense : Ø IDP und Anteil am Ziel, für mehrere Scorings nebeneinander. */
 function shareTable(b: Suggestion, cols: [string, DuelVal[]][]) {
-  return `<table class="bal sh"><thead><tr><th>Duell</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>Ziel</th></tr></thead><tbody>
+  return `<table class="bal sh"><thead><tr><th>${T('Duell', 'Duel')}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>${T('Ziel', 'Target')}</th></tr></thead><tbody>
   ${b.duels.map((d, i) => `<tr><td>${d.label}</td>${cols.map(([, v]) => { const e = b.errors(v)[i], ok = Math.abs(e) <= TOL; return `<td${ok ? '' : ' style="color:#c2410c"'}>${nf(v[i].O)} : ${nf(v[i].I)}<br><small>IDP ${Math.round((v[i].I / v[i].O) * 100)} %</small></td>`; }).join('')}<td>${Math.round(d.ratio * 100)} %</td></tr>`).join('')}
-  </tbody></table><p class="note">Ø Punkte je Team und Woche: Offense : IDP (${esc(b.basis)}). Ziel = IDP-Anteil an der Offense wie in der Referenzliga, ±10 % gelten als fair.</p>`;
+  </tbody></table><p class="note">${T(`Ø Punkte je Team und Woche: Offense : IDP (${esc(b.basis)}). Ziel = IDP-Anteil an der Offense wie in der Referenzliga, ±10 % gelten als fair.`, `Avg points per team and week: offense : IDP (${esc(tr(b.basis))}). Target = IDP share of offense as in the reference league; ±10 % counts as fair.`)}</p>`;
 }
 function changeList(c: Ctx, ov: ScoringOverride) {
   const rows = c.b.changes.length ? c.b.changes : [];
   if (ov !== c.b.scoring) return '';
-  return `<ul class="chg">${rows.map(x => `<li><span>${lab(x.key)}${x.scope === 'all' ? '' : ` <small>nur ${x.scope}</small>`}</span><b>${nf(x.from)} → ${nf(x.to)}</b></li>`).join('')}</ul>`;
+  return `<ul class="chg">${rows.map(x => `<li><span>${lab(x.key)}${x.scope === 'all' ? '' : ` <small>${T('nur', 'only')} ${x.scope}</small>`}</span><b>${nf(x.from)} → ${nf(x.to)}</b></li>`).join('')}</ul>`;
 }
 /** Einmal beim ersten Anlegen der Liga (lokal: erster Aufruf, Server: Kommissar nach dem Aktivieren). */
 function setupDialog(c: Ctx) {
   const b = c.b, nch = b.changes.length;
-  const { q } = overlay(`<div class="hd2"><h2>Scoring für eure Liga</h2></div>
-    <p>${WHY}</p><p>${modeText(c)}</p>
-    ${nch ? `<p>Mit eurem bisherigen Scoring wären die Duelle unausgeglichen. Wir schlagen deshalb vor, <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b> eures Scorings anzupassen – nur in Schritten von 0,5, alles andere bleibt wie bei euch. Es bleiben echte Stats eines echten Spieltags, kein Faktor, kein Aufschlag.</p>
-    <h3>Was sich ändert</h3>${changeList(c, b.scoring)}` : '<p>Euer Scoring bleibt dabei unverändert – mit dieser Zahl an Duellen sind die Duelle schon ausgeglichen.</p>'}
-    <h3>So wirkt es</h3>${shareTable(b, [['Bisher', b.before], ['Vorschlag', b.after]])}
-    <p class="note">Dieses Scoring führt zu ausgeglichenen Duellen. ${c.league ? 'Es gilt für alle Teams der Liga.' : 'Es gilt in diesem Browser.'} Ihr könnt es jederzeit unter „Scoring“ ändern oder zurücksetzen.</p>
-    <div class="row" style="flex-wrap:wrap"><button id="su-ok">Übernehmen</button><button class="sec" id="su-no">Bisheriges Scoring behalten</button><button class="sec" id="su-fr">Default Freak Scoring</button></div>
+  const { q } = overlay(`<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2></div>
+    <p>${WHY()}</p><p>${modeText(c)}</p>
+    ${nch ? `<p>${T(`Mit eurem bisherigen Scoring wären die Duelle unausgeglichen. Wir schlagen deshalb vor, <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b> eures Scorings anzupassen – nur in Schritten von 0,5, alles andere bleibt wie bei euch. Es bleiben echte Stats eines echten Spieltags, kein Faktor, kein Aufschlag.`, `With your current scoring the duels would be unbalanced. We therefore suggest adjusting <b>${nch === 1 ? 'one value' : `${nch} values`}</b> of your scoring – only in steps of 0.5, everything else stays as it is. They remain real stats from a real game week, no multiplier, no bonus.`)}</p>
+    <h3>${T('Was sich ändert', 'What changes')}</h3>${changeList(c, b.scoring)}` : `<p>${T('Euer Scoring bleibt dabei unverändert – mit dieser Zahl an Duellen sind die Duelle schon ausgeglichen.', 'Your scoring stays unchanged – with this number of duels the duels are already balanced.')}</p>`}
+    <h3>${T('So wirkt es', 'The effect')}</h3>${shareTable(b, [[T('Bisher', 'Current'), b.before], [T('Vorschlag', 'Suggested'), b.after]])}
+    <p class="note">${T('Dieses Scoring führt zu ausgeglichenen Duellen.', 'This scoring leads to balanced duels.')} ${c.league ? T('Es gilt für alle Teams der Liga.', 'It applies to all teams in the league.') : T('Es gilt in diesem Browser.', 'It applies in this browser.')} ${T('Ihr könnt es jederzeit in den Einstellungen unter „Scoring der Liga anpassen“ ändern oder zurücksetzen.', 'You can change or reset it any time in Settings under “Adjust league scoring”.')}</p>
+    <div class="row" style="flex-wrap:wrap"><button id="su-ok">${T('Übernehmen', 'Apply')}</button><button class="sec" id="su-no">${T('Bisheriges Scoring behalten', 'Keep current scoring')}</button><button class="sec" id="su-fr">Default Freak Scoring</button></div>
     <p class="err" id="su-err"></p>`);
   const go = async (cfg: LeagueCfg) => { const e = await c.save(cfg); if (e) { q('#su-err').textContent = e; return; } location.reload(); };
   q('#su-ok').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: b.scoring }));
@@ -388,17 +427,17 @@ function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
   let extra: Sc = Object.fromEntries(Object.entries(cur?.all || {}).filter(([k]) => !editable.has(k)));
   const inp = (k: string, g: string, v: number | undefined, ph = '') => `<input type="number" step="0.5" inputmode="decimal" data-k="${k}" data-g="${g}" value="${v ?? ''}" placeholder="${ph}"${dis}>`;
   const row = (k: string) => { const idp = k.startsWith('idp_'); return `<tr><td>${lab(k)}</td><td>${nf(leagueVal(k))}</td><td>${inp(k, 'all', cur?.all?.[k] ?? leagueVal(k))}</td>${G3.map(g => `<td>${idp ? inp(k, g, cur?.[g]?.[k], '=') : ''}</td>`).join('')}</tr>`; };
-  const { box, q } = overlay(`<div class="hd2"><h2>Scoring</h2><button class="x" aria-label="Schließen">×</button></div>
-    <p>${WHY}</p><p>${modeText(c)}</p>
+  const { box, q } = overlay(`<div class="hd2"><h2>Scoring</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+    <p>${WHY()}</p><p>${modeText(c)}</p>
     <div id="sp-share"></div>
-    <h3>Werte je Stat</h3>
-    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Liga</th><th>Alle</th>${G3.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
+    <h3>${T('Werte je Stat', 'Values per stat')}</h3>
+    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>${T('Liga', 'League')}</th><th>${T('Alle', 'All')}</th>${G3.map(g => `<th>${g}</th>`).join('')}</tr></thead><tbody>
     <tr><td colspan="6" class="sub">IDP</td></tr>${keys.filter(k => IDPK.has(k)).map(row).join('')}
     <tr><td colspan="6" class="sub">Offense</td></tr>${keys.filter(k => !IDPK.has(k)).map(row).join('')}
     </tbody></table></div>
     <p class="note" id="sp-extra"></p>
-    <p class="note">„Liga“ = euer Sleeper-Scoring. Nur Schritte von 0,5. Leere Felder bei DL, LB oder DB bedeuten: gleicher Wert wie bei „Alle“. ${canEdit ? (c.league ? 'Änderungen gelten für die ganze Liga, auch rückwirkend für die Auswertung.' : 'Änderungen gelten in diesem Browser.') : 'Nur der Kommissar kann das Scoring ändern.'}</p>
-    ${canEdit ? `<div class="row" style="flex-wrap:wrap"><button class="sec" id="sp-sug">Fairer Vorschlag</button><button class="sec" id="sp-sl">Scoring der Liga</button><button class="sec" id="sp-fr">Default Freak Scoring</button><button id="sp-save">${c.league ? 'Für die Liga speichern' : 'Speichern'}</button></div>` : ''}
+    <p class="note">${T('„Liga“ = euer Sleeper-Scoring. Nur Schritte von 0,5. Leere Felder bei DL, LB oder DB bedeuten: gleicher Wert wie bei „Alle“.', '“League” = your Sleeper scoring. Steps of 0.5 only. Empty DL, LB or DB fields mean: same value as “All”.')} ${canEdit ? (c.league ? T('Änderungen gelten für die ganze Liga, auch rückwirkend für die Auswertung.', 'Changes apply to the whole league, also retroactively for past weeks.') : T('Änderungen gelten in diesem Browser.', 'Changes apply in this browser.')) : T('Nur der Kommissar kann das Scoring ändern.', 'Only the commissioner can change the scoring.')}</p>
+    ${canEdit ? `<div class="row" style="flex-wrap:wrap"><button class="sec" id="sp-sug">${T('Fairer Vorschlag', 'Fair suggestion')}</button><button class="sec" id="sp-sl">${T('Scoring der Liga', 'League scoring')}</button><button class="sec" id="sp-fr">Default Freak Scoring</button><button id="sp-save">${c.league ? T('Für die Liga speichern', 'Save for the league') : T('Speichern', 'Save')}</button></div>` : ''}
     <p class="err" id="sp-err"></p>`, true);
   const inputs = [...box.querySelectorAll<HTMLInputElement>('input[data-k]')];
   const read = (): ScoringOverride => {
@@ -411,9 +450,9 @@ function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
     return s;
   };
   const upd = () => {
-    q('#sp-share').innerHTML = shareTable(b, [['Liga', b.before], ['So', b.evaluate(read())]]);
+    q('#sp-share').innerHTML = shareTable(b, [[T('Liga', 'League'), b.before], [T('So', 'New'), b.evaluate(read())]]);
     const n = Object.keys(extra).length;
-    q('#sp-extra').textContent = n ? `Dazu ${n} weitere Werte aus dem Default Freak Scoring (Yards, Boni, Kicker, Team-Defense …), die hier nicht einzeln aufgeführt sind.` : '';
+    q('#sp-extra').textContent = n ? T(`Dazu ${n} weitere Werte aus dem Default Freak Scoring (Yards, Boni, Kicker, Team-Defense …), die hier nicht einzeln aufgeführt sind.`, `Plus ${n} more values from the Default Freak Scoring (yards, bonuses, kicker, team defense …) that are not listed here individually.`) : '';
   };
   const fill = (s: ScoringOverride | null) => {
     for (const i of inputs) { const k = i.dataset.k!, g = i.dataset.g as keyof ScoringOverride; i.value = g === 'all' ? String(s?.all?.[k] ?? leagueVal(k)) : (s?.[g]?.[k] != null ? String(s[g]![k]) : ''); }

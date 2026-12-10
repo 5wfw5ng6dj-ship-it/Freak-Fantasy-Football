@@ -8,11 +8,12 @@ import { slotOk, validateLineup, type Lineups } from '../src/lineup.js';
 import { optimize, type Group, type OptInput } from '../src/optimize.js';
 import { olPlayers, validateOLPick, OL_SLOTS, OL_SLOT_NAME, OL_PLAYERS_ENABLED, type OLPick, type OLPlayer } from '../src/olpick.js';
 import type { Source } from '../src/source.js';
+import { T, LOC, trList } from './i18n.js';
 
 export interface LocalStore { lineups: Lineups; ol: Record<string, Record<string, OLPick>> }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const f1 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const f2 = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f1 = (x: number) => x.toLocaleString(LOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const f2 = (x: number) => x.toLocaleString(LOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (n: string) => { const p = String(n).replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/, '').split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 const OFFC = '#ff1a2e', DEFC = '#14b3a1', W = 360, H = 440, S = 196;
 const GROUP: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
@@ -70,7 +71,7 @@ export async function openEditor(o: {
   current = close;
   document.body.style.overflow = 'hidden';
   injectCss();
-  if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>Aufstellung</h2><button class="x" aria-label="Schließen">×</button></div><p class="note">Es gibt keine kommende Woche mehr, die Saison ist vorbei.</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
+  if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung', 'Lineup')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div><p class="note">${T('Es gibt keine kommende Woche mehr, die Saison ist vorbei.', 'There is no upcoming week, the season is over.')}</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
   const week = nxt.week, slots: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const { SC, SCO, SCG } = scoringWith(L.scoring_settings, data.scoringOverride);
   const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
@@ -86,7 +87,7 @@ export async function openEditor(o: {
   };
   const playing = new Set<string>(); for (const g of SCH || []) if (g.week === week) { playing.add(g.home); playing.add(g.away); }
   // Spielstatus von ESPN (wie die Live-Ansicht der Website); ohne Antwort gibt es keine Sperren
-  const started = new Set<string>(); let lockInfo = 'Sperren: Spielstatus wird geladen …';
+  const started = new Set<string>(); let lockInfo = () => T('Sperren: Spielstatus wird geladen …', 'Locks: loading game status …');
   const teams = data.teams as any[];
   let rid: number | null = o.cloud ? o.cloud.rid : teams.find(t => t.mgr === o.me)?.id ?? null;
 
@@ -132,9 +133,9 @@ export async function openEditor(o: {
     // Offensive Line wie im Playbook: fünf Blöcke an der Line (LT, LG, C, RG, RT), Center über dem QB
     if (!OL_PLAYERS_ENABLED || ol.kind === 'team') {
       const qi = slots.indexOf('QB'), team = ol.kind === 'team' && ol.team ? ol.team : (qi >= 0 ? teamOf(starters[qi]) : '');
-      const g = team ? (data.olp || {})[team] : null, f2 = (x: number) => x.toFixed(2).replace('.', ',');
+      const g = team ? (data.olp || {})[team] : null;
       const lab = ['LT', 'LG', '', 'RG', 'RT'];
-      s += `<g class="olt" style="cursor:pointer" role="button" aria-label="Offensive Line wählen">`;
+      s += `<g class="olt" style="cursor:pointer" role="button" aria-label="${T('Offensive Line wählen', 'Pick offensive line')}">`;
       for (let i = 0; i < 5; i++) {
         const x = 180 + (i - 2) * 23, y = S + 12;
         obst.push([x - 11, y - 10, x + 11, y + 10]);
@@ -142,7 +143,7 @@ export async function openEditor(o: {
           + `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="${i === 2 ? 7.5 : 6.5}" font-weight="800" fill="${team ? '#fff' : '#3a3f49'}">${i === 2 ? esc(team || 'C') : lab[i]}</text>`;
       }
       if (g) {
-        s += `<text x="146" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b6270">Pass ×${f2(g.fp)}</text><text x="214" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b6270">Lauf ×${f2(g.fr)}</text>`;
+        s += `<text x="146" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b6270">Pass ×${f2(g.fp)}</text><text x="214" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#5b6270">${T('Lauf', 'Run')} ×${f2(g.fr)}</text>`;
         obst.push([126, S + 25, 166, S + 34], [194, S + 25, 234, S + 34]);
       }
       s += `</g>`;
@@ -155,7 +156,7 @@ export async function openEditor(o: {
       const lk = !empty && locked(pid), selOk = sel && !sel.startsWith('ol:') && okFor(slot, sel) && !lk;
       const num = empty ? (LABEL[slot] || slot) : (P[pid]?.number ?? posOf(pid));
       obst.push(slot === 'DEF' ? [x - 24, y - 15, x + 24, y + 15] : [x - 17, y - 17, x + 17, y + 17]);
-      s += `<g class="z s${selOk ? ' hint' : ''}${lk ? ' lk' : ''}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[slot] || slot)}: ${esc(empty ? 'leer' : nameOf(pid))}">`
+      s += `<g class="z s${selOk ? ' hint' : ''}${lk ? ' lk' : ''}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[slot] || slot)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
         + (slot === 'DEF'
           ? `<rect x="${x - 22}" y="${y - 13}" width="44" height="26" rx="6" fill="${empty ? '#fff' : col}" stroke="${col}" stroke-width="2" ${empty ? 'stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10" font-weight="900" fill="${empty ? col : '#fff'}">${esc(empty ? 'DEF' : pid)}</text>`
           : `<circle cx="${x}" cy="${y}" r="15" fill="${empty ? '#fff' : col}" stroke="${col}" stroke-width="2" ${empty ? 'stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${empty ? 8.5 : 11}" font-weight="900" fill="${empty ? col : '#fff'}">${esc(num)}</text>`)
@@ -173,7 +174,7 @@ export async function openEditor(o: {
         + (pt ? `<tspan dx="4" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" fill="${pt.act ? (off ? '#b3001b' : '#0b6f63') : '#6b7280'}">${f1(pt.v)}${pt.act ? ' ✓' : ''}</tspan>` : '') + `</text></g>`;
     });
     s += `<g class="labs" pointer-events="none" style="paint-order:stroke;stroke:#eef1f4;stroke-width:2.5px;stroke-linejoin:round">${lab}</g>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="Aufstellung als Spielzug">${s}</svg><p class="leg"><i>12,3</i> Prognose · <b>12,3 ✓</b> erzielt (Spiel beendet) · Spieler antippen für Alternativen</p>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="${T('Aufstellung als Spielzug', 'Lineup as a play')}">${s}</svg><p class="leg"><i>${f1(12.3)}</i> ${T('Prognose', 'projection')} · <b>${f1(12.3)} ✓</b> ${T('erzielt (Spiel beendet)', 'scored (game final)')} · ${T('Spieler antippen für Alternativen', 'tap a player for alternatives')}</p>`;
   }
 
   /** Setzt jede Beschriftung an die Stelle mit der geringsten Überdeckung (gemessen, nicht geschätzt). */
@@ -233,7 +234,7 @@ export async function openEditor(o: {
   }
   function openOptimizer() {
     const op = oppSide();
-    if (!op) { msg = 'Kein Gegner in dieser Woche gefunden.'; render(); return; }
+    if (!op) { msg = T('Kein Gegner in dieser Woche gefunden.', 'No opponent found this week.'); render(); return; }
     const og: Record<Group, number> = { QB: 0, RBTE: 0, WR: 0, DL: 0, LB: 0, DB: 0, K: 0 };
     for (const p of op.p) if (p[2] in og) og[p[2] as Group] += p[3];
     const oteam = data.picks?.[String(week)]?.[String(op.t)] || op.qbt, og2 = (data.olp || {})[oteam];
@@ -251,28 +252,28 @@ export async function openEditor(o: {
     };
     const r = optimize(inp, curOl);
     const ch = slots.map((sl, i) => [sl, starters[i], r.starters[i]] as [string, string, string]).filter(([, a, b]) => a !== b);
-    const nmx = (p: string) => !p || p === '0' ? 'leer' : (posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)));
+    const nmx = (p: string) => !p || p === '0' ? T('leer', 'empty') : (posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)));
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
-    const opN = teams.find(t => t.id === op.t)?.mgr || 'Gegner';
-    sh.innerHTML = `<div class="sheet" role="dialog" aria-label="Beste Aufstellung"><div class="hd"><h3>Beste Aufstellung gegen ${esc(opN)}</h3><button class="x" aria-label="Schließen">×</button></div>
-      <p class="note">Gerechnet nach Duell-Wertung: eigene Offense gegen die IDP-Gruppen von ${esc(opN)}, eigene IDP gegen deren Offense, Kicker-Floor gegen Stops und die passende Offensive Line. Grundlage sind die Prognosen; bereits gelaufene Spiele zählen mit ihren echten Punkten.</p>
-      <div class="optsum"><div><small>Jetzt</small><b>${f2(r.before.mine)} : ${f2(r.before.theirs)}</b><i class="${r.before.margin >= 0 ? 'pos' : 'neg'}">${r.before.margin >= 0 ? '+' : ''}${f2(r.before.margin)}</i></div><span>→</span><div><small>Vorschlag</small><b>${f2(r.mine)} : ${f2(r.theirs)}</b><i class="${r.margin >= 0 ? 'pos' : 'neg'}">${r.margin >= 0 ? '+' : ''}${f2(r.margin)}</i></div></div>
-      ${ch.length || (r.ol && r.ol !== curOl) ? `<h4>Änderungen</h4><ul class="optch">${ch.map(([sl, a, b]) => `<li><span>${esc(LABEL[sl] || sl)}</span>${esc(nmx(a))} → <b>${esc(nmx(b))}</b></li>`).join('')}${r.ol && r.ol !== curOl ? `<li><span>OL</span>${esc(curOl || 'automatisch')} → <b>${esc(r.ol)}</b></li>` : ''}</ul>` : '<p><b>Deine Aufstellung ist bereits die beste nach Duell-Wertung.</b></p>'}
-      <div class="row2">${ch.length || (r.ol && r.ol !== curOl) ? '<button id="opt-take">Übernehmen</button>' : ''}<button class="sec" id="opt-no">Schließen</button></div></div>`;
+    const opN = teams.find(t => t.id === op.t)?.mgr || T('Gegner', 'Opponent');
+    sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Beste Aufstellung', 'Best lineup')}"><div class="hd"><h3>${T('Beste Aufstellung gegen', 'Best lineup vs')} ${esc(opN)}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+      <p class="note">${T(`Gerechnet nach Duell-Wertung: eigene Offense gegen die IDP-Gruppen von ${esc(opN)}, eigene IDP gegen deren Offense, Kicker-Floor gegen Stops und die passende Offensive Line. Grundlage sind die Prognosen; bereits gelaufene Spiele zählen mit ihren echten Punkten.`, `Calculated with duel scoring: your offense against ${esc(opN)}'s IDP groups, your IDP against their offense, kicker floor against stops and the best offensive line. Based on projections; games already played count with their actual points.`)}</p>
+      <div class="optsum"><div><small>${T('Jetzt', 'Now')}</small><b>${f2(r.before.mine)} : ${f2(r.before.theirs)}</b><i class="${r.before.margin >= 0 ? 'pos' : 'neg'}">${r.before.margin >= 0 ? '+' : ''}${f2(r.before.margin)}</i></div><span>→</span><div><small>${T('Vorschlag', 'Suggested')}</small><b>${f2(r.mine)} : ${f2(r.theirs)}</b><i class="${r.margin >= 0 ? 'pos' : 'neg'}">${r.margin >= 0 ? '+' : ''}${f2(r.margin)}</i></div></div>
+      ${ch.length || (r.ol && r.ol !== curOl) ? `<h4>${T('Änderungen', 'Changes')}</h4><ul class="optch">${ch.map(([sl, a, b]) => `<li><span>${esc(LABEL[sl] || sl)}</span>${esc(nmx(a))} → <b>${esc(nmx(b))}</b></li>`).join('')}${r.ol && r.ol !== curOl ? `<li><span>OL</span>${esc(curOl || T('automatisch', 'automatic'))} → <b>${esc(r.ol)}</b></li>` : ''}</ul>` : `<p><b>${T('Deine Aufstellung ist bereits die beste nach Duell-Wertung.', 'Your lineup is already the best under duel scoring.')}</b></p>`}
+      <div class="row2">${ch.length || (r.ol && r.ol !== curOl) ? `<button id="opt-take">${T('Übernehmen', 'Apply')}</button>` : ''}<button class="sec" id="opt-no">${T('Schließen', 'Close')}</button></div></div>`;
     root.appendChild(sh);
     const done = () => { sh.remove(); render(); };
     sh.querySelector('.x')!.addEventListener('click', done); sh.querySelector('#opt-no')!.addEventListener('click', done);
     sh.addEventListener('click', e => { if (e.target === sh) done(); });
     sh.querySelector('#opt-take')?.addEventListener('click', () => {
       starters = r.starters.slice(); if (r.ol && ol.kind === 'team') ol = { kind: 'team', team: r.ol };
-      msg = 'Vorschlag übernommen – zum Festhalten noch speichern.'; done();
+      msg = T('Vorschlag übernommen – zum Festhalten noch speichern.', 'Suggestion applied – save to keep it.'); done();
     });
   }
 
   /** Auswahl aller passenden Alternativen für einen Platz (Bank und andere Starter zum Tauschen). */
   function openPicker(j: number) {
     const slot = slots[j], cur = starters[j];
-    if (cur && cur !== '0' && locked(cur)) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; render(); return; }
+    if (cur && cur !== '0' && locked(cur)) { msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
     const on = new Set(starters), r = roster();
     const benchOk = (r.players as string[]).filter(p => !on.has(p) && okFor(slot, p) && !locked(p));
     const swapOk = starters.map((p, i) => [p, i] as [string, number]).filter(([p, i]) => i !== j && p !== '0' && okFor(slot, p) && !locked(p));
@@ -282,11 +283,11 @@ export async function openEditor(o: {
       return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${inj ? ' · ' + esc(inj) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) + (pt.act ? ' ✓' : '') : '–'}</span></button>`;
     };
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
-    sh.innerHTML = `<div class="sheet" role="dialog" aria-label="Alternativen"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : 'leer'}</h3><button class="x" aria-label="Schließen">×</button></div>
-      ${cur && cur !== '0' ? `<div class="pkcur">${item(cur, 'aktuell', 'disabled')}</div>` : ''}
-      <h4>Von der Bank</h4>${benchOk.sort((a, b) => val(b) - val(a)).map(p => item(p, '', `data-pick="${esc(p)}"`)).join('') || '<p class="note">Kein passender Spieler auf der Bank.</p>'}
-      ${swapOk.length ? `<h4>Tauschen mit</h4>${swapOk.sort((a, b) => val(b[0]) - val(a[0])).map(([p, i]) => item(p, `${LABEL[slots[i]] || slots[i]}${cur && cur !== '0' && !okFor(slots[i], cur) ? ', Platz wird frei' : ''}`, `data-pick="${esc(p)}" data-from="${i}"`)).join('')}` : ''}
-      ${cur && cur !== '0' ? '<button class="pk clr" data-clear="1">Platz leeren</button>' : ''}</div>`;
+    sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Alternativen', 'Alternatives')}"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : T('leer', 'empty')}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+      ${cur && cur !== '0' ? `<div class="pkcur">${item(cur, T('aktuell', 'current'), 'disabled')}</div>` : ''}
+      <h4>${T('Von der Bank', 'From the bench')}</h4>${benchOk.sort((a, b) => val(b) - val(a)).map(p => item(p, '', `data-pick="${esc(p)}"`)).join('') || `<p class="note">${T('Kein passender Spieler auf der Bank.', 'No eligible player on the bench.')}</p>`}
+      ${swapOk.length ? `<h4>${T('Tauschen mit', 'Swap with')}</h4>${swapOk.sort((a, b) => val(b[0]) - val(a[0])).map(([p, i]) => item(p, `${LABEL[slots[i]] || slots[i]}${cur && cur !== '0' && !okFor(slots[i], cur) ? T(', Platz wird frei', ', slot becomes empty') : ''}`, `data-pick="${esc(p)}" data-from="${i}"`)).join('')}` : ''}
+      ${cur && cur !== '0' ? `<button class="pk clr" data-clear="1">${T('Platz leeren', 'Clear slot')}</button>` : ''}</div>`;
     root.appendChild(sh);
     const done = () => { sh.remove(); render(); };
     sh.addEventListener('click', e => {
@@ -303,13 +304,13 @@ export async function openEditor(o: {
   function chip(pid: string, extraCls = '') {
     const p = P[pid] || {}, pos = posOf(pid), tm = teamOf(pid), pr = proj(pid), bye = tm && !playing.has(tm), lk = locked(pid);
     const inj = p.injury_status ? `<i class="inj">${esc(p.injury_status)}</i>` : '';
-    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : ''}${lk ? ' · läuft' : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
+    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : ''}${lk ? T(' · läuft', ' · live') : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
   }
 
   function render() {
     if (rid == null) {
-      root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>Aufstellung · Woche ${week}</h2><button class="x" aria-label="Schließen">×</button></div>
-        <label class="lbl">Welches Team gehört dir?<select id="ffe-team"><option value="">Team wählen</option>${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select></label></div>`;
+      root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+        <label class="lbl">${T('Welches Team gehört dir?', 'Which team is yours?')}<select id="ffe-team"><option value="">${T('Team wählen', 'Pick team')}</option>${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select></label></div>`;
       root.querySelector('.x')!.addEventListener('click', close);
       root.querySelector('#ffe-team')!.addEventListener('change', e => { rid = +(e.target as HTMLSelectElement).value || null; init(); render(); });
       return;
@@ -323,26 +324,26 @@ export async function openEditor(o: {
     const olList = olq.trim().length >= 2 ? OLALL.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(olq.trim().toLowerCase())).slice(0, 30) : [];
     const olTeams = Object.entries(data.olp || {}).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
     root.innerHTML = `<div class="ffe-in">
-      <div class="hd"><h2>Aufstellung · Woche ${week}</h2><button class="x" aria-label="Schließen">×</button></div>
-      <div class="meta"><span>${esc(me?.mgr)}</span><span>Prognose der Starter <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo)}</span></div>
-      <p class="hint">Spieler ziehen (Bank ↔ Feld) oder einen Spieler auf dem Feld antippen und aus den passenden Alternativen wählen.</p>
+      <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+      <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
+      <p class="hint">${T('Spieler ziehen (Bank ↔ Feld) oder einen Spieler auf dem Feld antippen und aus den passenden Alternativen wählen.', 'Drag players (bench ↔ field) or tap a player on the field and choose from the eligible alternatives.')}</p>
       <div class="grid">
         <div class="fwrap">${fieldSvg()}</div>
         <div class="side">
-          <div class="bench z" data-bench="1"><h3>Bank</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || '<p class="note">Alle Spieler stehen auf dem Feld.</p>'}${roster().ex.length ? `<p class="note">Taxi Squad und IR (nicht startberechtigt): ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
+          <div class="bench z" data-bench="1"><h3>${T('Bank', 'Bench')}</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || `<p class="note">${T('Alle Spieler stehen auf dem Feld.', 'All players are on the field.')}</p>`}${roster().ex.length ? `<p class="note">${T('Taxi Squad und IR (nicht startberechtigt)', 'Taxi squad and IR (not eligible)')}: ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
           <div class="olbox"><h3>Offensive Line</h3>
-            ${OL_PLAYERS_ENABLED ? `<div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">Ganze Line</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">Einzelne Spieler</button></div>` : ''}
+            ${OL_PLAYERS_ENABLED ? `<div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">${T('Ganze Line', 'Whole line')}</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">${T('Einzelne Spieler', 'Single players')}</button></div>` : ''}
             ${ol.kind === 'team'
-              ? `<select id="ffe-olt"><option value="">automatisch (OL des eigenen QB)</option>${olTeams.map(([t, g]) => `<option value="${t}"${ol.kind === 'team' && ol.team === t ? ' selected' : ''}>${t} · Pass ${f1(g.gp)} · Lauf ${f1(g.gr)}</option>`).join('')}</select>`
-              : `<p class="note">Je einen Tackle (T), Guard (G) und Center (C) aus beliebigen Teams auf die drei Plätze an der Line ziehen. Die Wertung dafür ist noch offen, bis dahin zählt die Wahl neutral.</p>
-                 <input id="ffe-olq" placeholder="Name oder Team suchen, z. B. BUF" value="${esc(olq)}" autocomplete="off">
-                 <div class="chips ol">${olList.map(p => `<button class="chip olc${sel === 'ol:' + p.id ? ' on' : ''}" data-olp="${esc(p.id)}"${OL_SLOTS.includes(p.role) ? '' : ' disabled title="Position unbekannt"'}><b>${esc(short(p.name))}</b><small>${esc(p.role)} · ${esc(p.team)}${p.injury ? ' · ' + esc(p.injury) : ''}</small></button>`).join('') || (olq.trim().length >= 2 ? '<p class="note">Kein OL-Spieler gefunden.</p>' : '')}</div>`}
+              ? `<select id="ffe-olt"><option value="">${T('automatisch (OL des eigenen QB)', 'automatic (your QB\'s OL)')}</option>${olTeams.map(([t, g]) => `<option value="${t}"${ol.kind === 'team' && ol.team === t ? ' selected' : ''}>${t} · Pass ${f1(g.gp)} · ${T('Lauf', 'Run')} ${f1(g.gr)}</option>`).join('')}</select>`
+              : `<p class="note">${T('Je einen Tackle (T), Guard (G) und Center (C) aus beliebigen Teams auf die drei Plätze an der Line ziehen. Die Wertung dafür ist noch offen, bis dahin zählt die Wahl neutral.', 'Drag one tackle (T), guard (G) and center (C) from any teams onto the three spots on the line. Scoring for this is not final yet; until then the pick counts as neutral.')}</p>
+                 <input id="ffe-olq" placeholder="${T('Name oder Team suchen, z. B. BUF', 'Search name or team, e.g. BUF')}" value="${esc(olq)}" autocomplete="off">
+                 <div class="chips ol">${olList.map(p => `<button class="chip olc${sel === 'ol:' + p.id ? ' on' : ''}" data-olp="${esc(p.id)}"${OL_SLOTS.includes(p.role) ? '' : ` disabled title="${T('Position unbekannt', 'Position unknown')}"`}><b>${esc(short(p.name))}</b><small>${esc(p.role)} · ${esc(p.team)}${p.injury ? ' · ' + esc(p.injury) : ''}</small></button>`).join('') || (olq.trim().length >= 2 ? `<p class="note">${T('Kein OL-Spieler gefunden.', 'No OL player found.')}</p>` : '')}</div>`}
           </div>
         </div>
       </div>
-      <div class="err">${esc([...errs, ...olErr].slice(0, 4).join(' · ') || msg)}</div>
-      <footer><button class="opt" id="ffe-opt">Beste Aufstellung</button><button class="sec" id="ffe-reset">Sleeper-Aufstellung übernehmen</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>Speichern</button></footer>
-      <p class="note">${o.cloud ? 'Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.' : 'Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.'}</p>
+      <div class="err">${esc(trList([...errs, ...olErr]).slice(0, 4).join(' · ') || msg)}</div>
+      <footer><button class="opt" id="ffe-opt">${T('Beste Aufstellung', 'Best lineup')}</button><button class="sec" id="ffe-reset">${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>${T('Speichern', 'Save')}</button></footer>
+      <p class="note">${o.cloud ? T('Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.', 'Saved for the whole league. The server also checks players whose game has started.') : T('Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.', 'Saved only in this browser. Sign in to make the lineup count for the whole league.')}</p>
     </div>`;
     bind();
     placeLabels();
@@ -351,17 +352,17 @@ export async function openEditor(o: {
   // ---------- Platzieren ----------
   function dropOnSlot(pid: string, j: number, from: number | null) {
     const slot = slots[j];
-    if (locked(pid) || locked(starters[j])) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; return; }
-    if (!okFor(slot, pid)) { msg = `${nameOf(pid)} passt nicht auf ${LABEL[slot] || slot}.`; return; }
+    if (locked(pid) || locked(starters[j])) { msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); return; }
+    if (!okFor(slot, pid)) { msg = T(`${nameOf(pid)} passt nicht auf ${LABEL[slot] || slot}.`, `${nameOf(pid)} does not fit ${LABEL[slot] || slot}.`); return; }
     const prev = starters[j];
     if (from != null) starters[from] = prev && prev !== '0' && okFor(slots[from], prev) ? prev : '0';
     else { const k = starters.indexOf(pid); if (k >= 0) starters[k] = '0'; }
     starters[j] = pid; msg = '';
   }
-  function dropOnBench(from: number) { if (locked(starters[from])) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; return; } starters[from] = '0'; msg = ''; }
+  function dropOnBench(from: number) { if (locked(starters[from])) { msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); return; } starters[from] = '0'; msg = ''; }
   function dropOl(id: string, i: number) {
     const slot = OL_SLOTS[i], pl = OLALL.find(p => p.id === id);
-    if (!pl || pl.role !== slot) { msg = `${pl ? pl.name : id} ist ${OL_SLOT_NAME[pl?.role || ''] || 'ohne feste Position'} und passt nicht auf den ${OL_SLOT_NAME[slot]}-Platz.`; return; }
+    if (!pl || pl.role !== slot) { msg = T(`${pl ? pl.name : id} ist ${OL_SLOT_NAME[pl?.role || ''] || 'ohne feste Position'} und passt nicht auf den ${OL_SLOT_NAME[slot]}-Platz.`, `${pl ? pl.name : id} is ${pl?.role || 'without a fixed position'} and does not fit the ${slot} spot.`); return; }
     const cur = (ol.kind === 'players' ? ol.players : []).filter(p => p.id !== id && p.role !== slot);
     cur.push({ id, role: slot }); cur.sort((a, b) => OL_SLOTS.indexOf(a.role) - OL_SLOTS.indexOf(b.role));
     ol = { kind: 'players', players: cur }; msg = '';
@@ -371,12 +372,12 @@ export async function openEditor(o: {
   function bind() {
     root.querySelector('.x')!.addEventListener('click', close);
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
-    root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = 'Sleeper-Aufstellung übernommen (noch nicht gespeichert).'; render(); });
+    root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen (noch nicht gespeichert).', 'Sleeper lineup applied (not saved yet).'); render(); });
     root.querySelector('#ffe-save')!.addEventListener('click', async () => {
       if (o.cloud) {
-        const b = root.querySelector<HTMLButtonElement>('#ffe-save')!; b.disabled = true; b.textContent = 'Speichert …';
+        const b = root.querySelector<HTMLButtonElement>('#ffe-save')!; b.disabled = true; b.textContent = T('Speichert …', 'Saving …');
         const err = await o.cloud.save(week, starters.slice(), ol);
-        if (err) { msg = `Nicht gespeichert: ${err.replace(/Spieler (\S+)/, (_m, id) => nameOf(id))}`; render(); return; }
+        if (err) { msg = `${T('Nicht gespeichert', 'Not saved')}: ${err.replace(/(Spieler|Player) (\S+)/, (_m, w, id) => `${w} ${nameOf(id)}`)}`; render(); return; }
         return o.onSaved();
       }
       const w = String(week), r = String(rid);
@@ -414,7 +415,7 @@ export async function openEditor(o: {
     if (ev.button > 0) return;
     const s = srcOf(el);
     if (!s) { if (!tapTarget(el) && (el as HTMLElement).dataset.slot != null) openPicker(+(el as HTMLElement).dataset.slot!); return; }
-    if (!s.ol && locked(s.pid)) { msg = 'Gesperrt: Das Spiel hat schon begonnen.'; render(); return; }
+    if (!s.ol && locked(s.pid)) { msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY; let ghost: HTMLDivElement | null = null, over: Element | null = null;
     const zones = () => root.querySelectorAll(s.ol ? 'g[data-ol]' : 'g[data-slot]');
@@ -441,7 +442,7 @@ export async function openEditor(o: {
       if (!ghost) { // kein Ziehen: antippen = auswählen bzw. Ausgewählten hier einsetzen
         if (sel && tapTarget(el)) return;
         if (s.from != null) { openPicker(s.from); return; }
-        sel = sel === (s.ol ? 'ol:' : '') + s.pid ? null : (s.ol ? 'ol:' : '') + s.pid; msg = sel ? 'Jetzt den Platz antippen.' : ''; render(); return;
+        sel = sel === (s.ol ? 'ol:' : '') + s.pid ? null : (s.ol ? 'ol:' : '') + s.pid; msg = sel ? T('Jetzt den Platz antippen.', 'Now tap the slot.') : ''; render(); return;
       }
       const d = (over as HTMLElement | null)?.dataset;
       if (d?.slot != null && !s.ol) dropOnSlot(s.pid, +d.slot, s.from);
@@ -454,12 +455,16 @@ export async function openEditor(o: {
   }
 
   render();
+  // Sprache gewechselt (Zahnrad): neu zeichnen, wenn gerade nichts gezogen wird
+  const onLang = () => { if (!root.isConnected) return window.removeEventListener('ffl-lang', onLang); if (!root.classList.contains('dragging') && !root.querySelector('.sheet-bg')) render(); };
+  window.addEventListener('ffl-lang', onLang);
   // Spielstatus nachladen (Sperren)
   try {
     const season = L.season, sb = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${week}&dates=${season}`).then(r => r.json());
     for (const ev of sb.events || []) { const st = ev.status?.type?.state; if (st && st !== 'pre') for (const c of ev.competitions?.[0]?.competitors || []) { const a = c.team?.abbreviation; started.add(a === 'WSH' ? 'WAS' : a); } }
-    lockInfo = started.size ? `${started.size / 2 | 0} Spiele laufen oder sind vorbei – deren Spieler sind gesperrt` : 'Noch kein Spiel dieser Woche hat begonnen';
-  } catch { lockInfo = 'Spielstatus nicht erreichbar – keine Sperren'; }
+    const ns = started.size / 2 | 0;
+    lockInfo = () => (ns ? T(`${ns} Spiele laufen oder sind vorbei – deren Spieler sind gesperrt`, `${ns} games live or final – their players are locked`) : T('Noch kein Spiel dieser Woche hat begonnen', 'No game this week has started yet'));
+  } catch { lockInfo = () => T('Spielstatus nicht erreichbar – keine Sperren', 'Game status unavailable – no locks'); }
   // nicht neu zeichnen, solange gezogen wird oder die Auswahl offen ist; dann übernimmt das nächste render() die Sperren
   if (root.isConnected && !root.classList.contains('dragging') && !root.querySelector('.sheet-bg')) render();
 }

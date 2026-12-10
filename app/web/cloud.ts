@@ -6,11 +6,14 @@ import type { ScoringOverride } from '../src/scoring.js';
  */
 import type { Lineups } from '../src/lineup.js';
 import type { OLPick } from '../src/olpick.js';
+import { tr } from './i18n.js';
 
 export interface SbLike {
   auth: {
     getSession(): Promise<{ data: { session: { user: { id: string; email?: string } } | null } }>;
     signInWithOtp(a: { email: string; options?: { emailRedirectTo?: string } }): Promise<{ error: { message: string } | null }>;
+    signInWithPassword(a: { email: string; password: string }): Promise<{ data?: { session: { user: { id: string; email?: string } } | null }; error: { message: string } | null }>;
+    updateUser(a: { password: string }): Promise<{ error: { message: string } | null }>;
     signOut(): Promise<unknown>;
   };
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
@@ -19,7 +22,7 @@ export interface SbLike {
 export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean } | null }
 export interface Member { roster_id: number; email: string | null; invited: boolean }
 
-const msg = (e: { message: string } | null) => (e ? e.message.replace(/^.*?ERROR:\s*/, '') : null);
+const msg = (e: { message: string } | null) => (e ? tr(e.message.replace(/^.*?ERROR:\s*/, '')) : null);
 
 export class Cloud {
   user: { id: string; email?: string } | null = null;
@@ -41,6 +44,14 @@ export class Cloud {
     const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: u.toString() } });
     return msg(error);
   }
+  /** Anmelden mit Passwort (auf jedem Gerät, auch in der installierten App ohne E-Mail). */
+  async signInPassword(email: string, password: string) {
+    const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
+    if (!error) this.user = data?.session?.user ?? this.user;
+    return msg(error);
+  }
+  /** Passwort für das angemeldete Konto festlegen oder ändern. */
+  async setPassword(password: string) { const { error } = await this.sb.auth.updateUser({ password }); return msg(error); }
   async signOut() { await this.sb.auth.signOut(); this.user = null; }
 
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {

@@ -759,6 +759,17 @@ html.scrolled nav{margin-top:6px}
 .dash-hero .hlu .inj{font-style:normal;font-size:9.5px;font-weight:800;color:#fff;background:#e0142a;border-radius:3px;padding:0 3px;vertical-align:1px}
 html .dash-hero .chips .chip.clu{border:0!important;cursor:pointer;background:#e0142a!important;color:#fff!important;font:inherit;font-weight:700;-webkit-text-fill-color:#fff}
 .gd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b8bec8;align-self:center}.gd.on{background:#16a34a}.gd.fin{background:#e0142a}
+
+/* Einheitliche Button-Form: zwei Rundungen (oben links, unten rechts) und zwei Ecken, überall gleich ausgerichtet.
+   Der Radius hängt an der Schriftgröße (em), damit kleine Chips und große Buttons dieselbe Form haben. */
+:root{--rb:.95em .28em .95em .28em}
+html :is(button,select,.chip,.tag,.wside,.lang,.olmore,.qfa,.popback,.gzr,.rlg):not(.tb):not(.pb):not(.bpt):not(.rlink):not(.flow):not(.kfgw):not(.prog){border-radius:var(--rb)!important}
+html .go{border-radius:var(--rb)!important}
+html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),#setp .seg,#ffe .seg,#ffl .lng button){border-radius:var(--rb)!important}
+/* Übersicht: Quoten-Chips und Aktionen in einer Zeile, gleich hoch */
+.chips{align-items:center}
+.chips .chip{display:inline-flex;align-items:center;box-sizing:border-box;min-height:30px!important;padding:5px 11px!important;font:700 12px/1.2 var(--fbody)!important;margin:0}
+.chips .chip.clu{min-width:0!important}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>

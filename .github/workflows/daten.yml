@@ -1,0 +1,43 @@
+# Daten-Pipeline: holt Sleeper- und nflverse-Daten einmal für alle Ligen, berechnet die Website der Hauptliga
+# und jede in der App aktivierte Liga (ligen/<Liga-ID>/) und veröffentlicht nur, wenn sich etwas geändert hat.
+name: Daten-Aktualisierung
+on:
+  schedule:
+    - cron: '17 */3 * * *'     # alle 3 Stunden
+  workflow_dispatch:
+    inputs:
+      liga:
+        description: 'Nur diese Liga-ID rechnen (leer = alle)'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: daten
+  cancel-in-progress: false
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Zwischenspeicher laden
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: daten-${{ github.run_id }}
+          restore-keys: daten-
+      - name: Daten holen und rechnen
+        run: node tools/pipeline.mjs ${{ github.event.inputs.liga && format('--nur {0}', github.event.inputs.liga) || '' }}
+      - name: Veröffentlichen, falls sich etwas geändert hat
+        run: |
+          git config user.name "Freak FF Daten"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- '*.json' ligen
+          git reset -q -- app package.json package-lock.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
+          git commit -q -m "Daten-Update $(date -u '+%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          echo "Push fehlgeschlagen"; exit 1

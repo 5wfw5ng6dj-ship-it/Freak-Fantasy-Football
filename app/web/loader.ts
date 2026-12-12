@@ -16,6 +16,7 @@ import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
 import { idpStarters } from '../src/duels.js';
 import type { Source } from '../src/source.js';
 import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
+import { getResult, putResult, dropResult, signature, MAX_AGE } from './rescache.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -217,13 +218,24 @@ async function run() {
     const L = await src.json('league');
     if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
     if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
-    await src.json('players');
-    step(45, T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'));
-    const data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
+    // Geräte-Cache: gleiche Liga, gleicher Kader, gleiche Woche, gleiche Aufstellungen und gleiches Scoring → sofort zeigen
+    const [R0, ST0] = await Promise.all([src.json('rosters'), src.json('state')]);
+    const sig = await signature([leagueId, L.scoring_settings, L.roster_positions, L.settings, R0, ST0?.week, ST0?.season_type, store.lineups || {}, store.ol || {}, scoringOverride]);
+    const hit = new URLSearchParams(location.search).has('neu') ? null : await getResult(leagueId);
+    let data: any, extra: any;
+    if (hit && hit.sig === sig && Date.now() - hit.ts < MAX_AGE) {
+      ({ data, ...extra } = hit.files as any);
+      step(90, T('Gespeicherte Berechnung geladen', 'Loaded saved calculation'));
+    } else {
+      await src.json('players');
+      step(45, T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'));
+      data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
+      step(75, T('Kader, Profile und Statistiken aufbereiten', 'Preparing rosters, profiles and stats'));
+      extra = await buildExtra(src, data);
+      void putResult(leagueId, { sig, ts: Date.now(), files: { data, ...extra } });
+    }
     // dieselben Aufstellungen gelten auch für die Live-Punkte der Seite
     (window as any).fflAppLineups = { lineups: store.lineups || {}, ol: store.ol || {} };
-    step(75, T('Kader, Profile und Statistiken aufbereiten', 'Preparing rosters, profiles and stats'));
-    const extra = await buildExtra(src, data);
     step(100, T('Fertig', 'Done'));
     document.title = `${data.league} · Freak Fantasy Football`;
     try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (s.me && !data.teams.some((t: any) => t.mgr === s.me)) { delete s.me; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ }
@@ -237,6 +249,7 @@ async function run() {
     W.fflSettings = [
       ...(cloud ? [{ get label() { return cloud.user ? T('Konto', 'Account') : T('Anmelden', 'Sign in'); }, get sub() { return cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? T(' · Kommissar', ' · commissioner') : T(' · Team zugeordnet', ' · team assigned')) : ''}` : T('Aufstellungen für die ganze Liga speichern', 'Save lineups for the whole league'); }, onClick: () => accountPanel(cloud, status, data) }] : []),
       { get label() { return T('Scoring der Liga anpassen', 'Adjust league scoring'); }, get sub() { return `${duelW()} · ${scoringOverride ? T('ligaeigenes Scoring', 'custom league scoring') : T('Scoring der Liga', 'league scoring')}${canEdit ? '' : T(' · nur ansehen', ' · view only')}`; }, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
+      { get label() { return T('Daten neu berechnen', 'Recalculate data'); }, get sub() { return T('Gespeicherte Berechnung auf diesem Gerät verwerfen', 'Discard the saved calculation on this device'); }, onClick: async () => { await dropResult(leagueId); location.reload(); } },
       { get label() { return T('Liga wechseln', 'Switch league'); }, sub: data.league, onClick: () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); } },
       { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];

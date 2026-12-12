@@ -1,14 +1,19 @@
 // Baut die Liga-App: node web/build.mjs [Pfad zur index.html der Website] [Ausgabe-Ordner]
 // Nimmt die aktuelle Website unverändert und bindet davor den Lader ein, der die Daten für jede Liga-ID im Browser berechnet.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(process.argv[2] || join(here, '../../index.html'));
 const out = resolve(process.argv[3] || join(here, 'out'));
 mkdirSync(out, { recursive: true });
-await build({ entryPoints: [join(here, 'loader.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'loader.js'), legalComments: 'none' });
+// Version des Rechenkerns: ändert sich der Kern, verwerfen die Geräte ihre gespeicherten Ergebnisse
+const srcDir = join(here, '../src'), eh = createHash('sha256');
+for (const f of readdirSync(srcDir).filter(f => f.endsWith('.ts')).sort()) eh.update(f).update(readFileSync(join(srcDir, f)));
+const ENGINE = eh.digest('hex').slice(0, 12);
+await build({ entryPoints: [join(here, 'loader.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'loader.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
 let html = readFileSync(site, 'utf8');
 const i = html.indexOf('<script>');
 if (i < 0) throw new Error('Kein <script> in der Website gefunden');

@@ -505,7 +505,8 @@ function injectCss() {
 #ffe select,#ffe input{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid #cfd4dc;border-radius:10px;background:#fff;-webkit-user-select:text;user-select:text}
 #ffe .chips.ol{margin-top:8px;max-height:220px;overflow:auto}
 #ffe .err{min-height:20px;margin:10px 0 0;color:#b4121f;font-weight:600;font-size:13.5px}
-#ffe footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+#ffe footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:6px}
+#ffe footer button,#ffe .row2 button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:46px;min-height:0;padding:0 16px;line-height:1.15;box-shadow:none;vertical-align:middle;margin:0}
 #ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:#e6e9ee;color:#0a0a0c}#ffe footer .opt{background:#0a0a0c;margin-right:auto}
 #ffe .optsum{display:flex;align-items:center;justify-content:space-around;gap:8px;margin:10px 0;padding:10px;border-radius:12px;background:#f3f4f6;text-align:center}#ffe .optsum small{display:block;font-size:11px;color:#6b7280}#ffe .optsum b{display:block;font:900 italic 18px Inter,sans-serif}#ffe .optsum i{font:800 13px Inter,sans-serif}#ffe .optsum .pos{color:#0b6f63}#ffe .optsum .neg{color:#b4121f}
 #ffe .optch{list-style:none;padding:0;margin:0;display:grid;gap:4px}#ffe .optch li{display:flex;gap:8px;align-items:baseline;font-size:14px}#ffe .optch span{min-width:42px;font:800 12px Inter,sans-serif;color:#6b7280}

@@ -160,7 +160,6 @@ export async function openEditor(o: {
         + (slot === 'DEF'
           ? `<rect x="${x - 22}" y="${y - 13}" width="44" height="26" rx="6" fill="${empty ? '#fff' : col}" stroke="${col}" stroke-width="2" ${empty ? 'stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10" font-weight="900" fill="${empty ? col : '#fff'}">${esc(empty ? 'DEF' : pid)}</text>`
           : `<circle cx="${x}" cy="${y}" r="15" fill="${empty ? '#fff' : col}" stroke="${col}" stroke-width="2" ${empty ? 'stroke-dasharray="4 3"' : ''}/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="${empty ? 8.5 : 11}" font-weight="900" fill="${empty ? col : '#fff'}">${esc(num)}</text>`)
-        + (lk ? `<text x="${x + 12}" y="${y - 9}" font-size="10">🔒</text>` : '')
         + `</g>`;
     });
     // Beschriftungen (Name + Punkte): Platzierung erst nach dem Zeichnen mit echten Textmaßen (placeLabels)
@@ -168,13 +167,15 @@ export async function openEditor(o: {
     slots.forEach((slot, i) => {
       const pid = starters[i]; if (!pid || pid === '0' || slot === 'DEF') return;
       const [x, y] = PT[i], off = OFFSLOTS.has(slot), nm = short(nameOf(pid)).slice(0, 14), pt = ptsOf(pid);
-      lab += `<g class="lb" data-x="${x}" data-y="${y}" data-off="${off ? 1 : 0}" data-s="${esc(nm.replace(/^.\. /, '').slice(0, 10))}"><text x="0" y="10" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0a0a0c">${esc(nm)}</text>`
+      // gespielt (echte Punkte): Name und Punkte farbig (Offense rot, IDP grün); sonst grau mit Prognose
+      const done = !!pt?.act, tint = done ? (off ? '#b3001b' : '#0b6f63') : '#6b7280';
+      lab += `<g class="lb" data-x="${x}" data-y="${y}" data-off="${off ? 1 : 0}" data-s="${esc(nm.replace(/^.\. /, '').slice(0, 10))}"><text x="0" y="10" text-anchor="middle" font-size="9.5" font-weight="${done ? 800 : 700}" fill="${tint}">${esc(nm)}</text>`
         // zweite Zeile klein: Position · NFL-Team, daneben die Punkte
         + `<text x="0" y="21" text-anchor="middle"><tspan font-size="7.5" font-weight="700" fill="#6b7280">${esc(posOf(pid))}${teamOf(pid) ? ' · ' + esc(teamOf(pid)) : ''}</tspan>`
-        + (pt ? `<tspan dx="4" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" fill="${pt.act ? (off ? '#b3001b' : '#0b6f63') : '#6b7280'}">${f1(pt.v)}${pt.act ? ' ✓' : ''}</tspan>` : '') + `</text></g>`;
+        + (pt ? `<tspan dx="4" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" fill="${tint}">${f1(pt.v)}</tspan>` : '') + `</text></g>`;
     });
     s += `<g class="labs" pointer-events="none" style="paint-order:stroke;stroke:#eef1f4;stroke-width:2.5px;stroke-linejoin:round">${lab}</g>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="${T('Aufstellung als Spielzug', 'Lineup as a play')}">${s}</svg><p class="leg"><i>${f1(12.3)}</i> ${T('Prognose', 'projection')} · <b>${f1(12.3)} ✓</b> ${T('erzielt (Spiel beendet)', 'scored (game final)')} · ${T('Spieler antippen für Alternativen', 'tap a player for alternatives')}</p>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="${T('Aufstellung als Spielzug', 'Lineup as a play')}">${s}</svg><p class="leg"><span style="color:#6b7280"><i>${T('Grau', 'Gray')}</i> = ${T('Prognose', 'projection')}</span> · <b style="color:#b3001b">${T('Farbig', 'Colored')}</b> = ${T('gespielt, echte Punkte', 'played, actual points')} · ${T('Spieler antippen für Alternativen', 'tap a player for alternatives')}</p>`;
   }
 
   /** Setzt jede Beschriftung an die Stelle mit der geringsten Überdeckung (gemessen, nicht geschätzt). */
@@ -280,7 +281,7 @@ export async function openEditor(o: {
     const val = (p: string) => ptsOf(p)?.v ?? -99;
     const item = (p: string, note: string, data: string) => {
       const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status;
-      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${inj ? ' · ' + esc(inj) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) + (pt.act ? ' ✓' : '') : '–'}</span></button>`;
+      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${inj ? ' · ' + esc(inj) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></button>`;
     };
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
     sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Alternativen', 'Alternatives')}"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : T('leer', 'empty')}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
@@ -488,7 +489,7 @@ function injectCss() {
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:#f7f8fa;padding-bottom:4px}
 #ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:pan-y}
 #ffe .fld .z,#ffe .fld .olt{touch-action:none}@media(min-width:860px){#ffe .fld{max-height:calc(100vh - 60px)}}
-#ffe .z.s,#ffe .z.ol{cursor:grab}#ffe .z.lk{cursor:not-allowed;opacity:.75}
+#ffe .z.s,#ffe .z.ol{cursor:grab}#ffe .z.lk{cursor:not-allowed}
 #ffe .z.hint circle,#ffe .z.hint rect{stroke-width:3.5}
 #ffe.dragging .z.s:not(.ok),#ffe.dragging .z.ol:not(.ok){opacity:.3}
 #ffe .z.ok circle,#ffe .z.ok rect{stroke-width:3}#ffe .z.over circle,#ffe .z.over rect{stroke:#ffb400;stroke-width:4.5}
@@ -518,7 +519,7 @@ function injectCss() {
 @media(min-width:700px){#ffe .sheet-bg{align-items:center}#ffe .sheet{border-radius:18px}}
 #ffe .sheet h3{margin:0;font:900 italic 18px Inter,sans-serif}#ffe .sheet h4{margin:12px 0 6px;font:800 12px Inter,sans-serif;color:#6b7280;text-transform:none}
 #ffe .pk{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 12px;margin-bottom:6px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:pointer}
-#ffe .pk small{display:block;font-size:11.5px;color:#6b7280}#ffe .pk .pr{font:900 italic 15px Inter,sans-serif;color:#6b7280}#ffe .pk .pr.act{color:#0a0a0c;font-style:normal}
+#ffe .pk small{display:block;font-size:11.5px;color:#6b7280}#ffe .pk .pr{font:900 italic 15px Inter,sans-serif;color:#6b7280}#ffe .pk .pr.act{color:#b3001b;font-style:normal}
 #ffe .pk:hover{border-color:#e0142a}#ffe .pkcur .pk{background:#f3f4f6;cursor:default}#ffe .pk.clr{justify-content:center;color:#b4121f;font-weight:800}
 .ffe-ghost{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;margin:-18px 0 0 -40px;padding:8px 12px;border-radius:99px;background:#0a0a0c;color:#fff;font:800 13px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#ffe *{transition:none!important}}`;

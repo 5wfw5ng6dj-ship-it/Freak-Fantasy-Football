@@ -2,6 +2,8 @@
 async function liveWaiver(J,B,wk,started){const now=Date.now();if(WAIV&&now-WAIVT<600000)return;
   const gw=LSCH.filter(x=>x.week===wk),allDone=gw.length&&gw.every(x=>x.status==='complete'),tw=allDone?wk+1:wk;if(tw>18)return;
   const LOCK=new Set();if(tw===wk)gw.forEach(x=>{if(x.status&&x.status!=='pre_game'){LOCK.add(x.home);LOCK.add(x.away)}});
+  // Waiver-Prognosen gekürzt über den Live-Dienst (vier Wochen in einem Abruf); ohne Dienst direkt von Sleeper
+  if((!LPRJN||LPRJN.w!==tw)&&!/liveDirekt/.test(location.search)){try{const c=await liveCfg();if(c&&c.supabaseUrl){const r=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/functions/v1/live?l='+encodeURIComponent(LM.league)+'&s='+encodeURIComponent(LM.season)+'&waiver='+tw);if(r.ok){const x=await r.json();if(x&&x.d&&x.f)LPRJN={w:tw,d:x.d,f:x.f}}}}catch(e){}}
   if(!LPRJN||LPRJN.w!==tw){LPRJN={w:tw,d:tw===wk&&LPROJ&&LPROJ.w===wk&&!LPROJ.trim?LPROJ.d:await J(B+'/projections/nfl/regular/'+LM.season+'/'+tw),f:{}}}
   for(const w of [tw+1,tw+2,tw+3])if(w<=18&&!LPRJN.f[w]){try{LPRJN.f[w]=await J(B+'/projections/nfl/regular/'+LM.season+'/'+w)}catch(e){LPRJN.f[w]={}}}
   WAIV=calcWaiver(tw,LPRJN.d,LOCK,LPRJN.f);WAIVT=now}

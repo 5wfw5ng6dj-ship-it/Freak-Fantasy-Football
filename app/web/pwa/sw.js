@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   // Seite und Skript: zuerst Netz (immer aktuell), offline aus dem Speicher. Schriften und Icons: zuerst Speicher.
-  const fresh = /\/(index\.html)?$|loader\.js$|\.webmanifest$/.test(u.pathname);
+  const fresh = /\/(index\.html)?$|loader\.js$|worker\.js$|\.webmanifest$/.test(u.pathname);
   e.respondWith(fresh
     ? fetch(e.request).then(r => { const c = r.clone(); caches.open('shell-' + VERSION).then(k => k.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }))
     : caches.match(e.request).then(h => h || fetch(e.request)));

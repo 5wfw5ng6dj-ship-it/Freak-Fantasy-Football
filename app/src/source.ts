@@ -23,6 +23,8 @@ export class SleeperSource implements Source {
   private season: string | null = null;
   private cache = new Map<string, Promise<any | null>>();
   constructor(readonly leagueId: string, private fetchFn: typeof fetch = fetch, private extra: { picks?: any } = {}) {}
+  /** OL-Wahl nachträglich setzen (die Quelle entsteht beim Start vor den Aufstellungen). */
+  setPicks(picks: any) { this.extra.picks = picks; }
   private get(url: string) {
     if (!this.cache.has(url)) this.cache.set(url, this.fetchFn(url).then(r => (r.ok ? r.json() : null)).catch(() => null));
     return this.cache.get(url)!;

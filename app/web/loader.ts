@@ -6,7 +6,6 @@
  */
 import { buildLeague } from '../src/build.js';
 import { buildExtra } from '../src/extra.js';
-import { SleeperSource } from '../src/source.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, closeEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
@@ -17,6 +16,7 @@ import { idpStarters } from '../src/duels.js';
 import type { Source } from '../src/source.js';
 import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
 import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js';
+import { BrowserSource } from './browsersource.js';
 import { leagueSig } from '../src/sig.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
@@ -51,21 +51,9 @@ const nativeFetch = window.fetch.bind(window);
 window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const m = u.match(/^(?:\.\/)?([a-z_]+)\.json(?:\?.*)?$/);
-  if (m && FILES.includes(m[1])) return files.then(f => new Response(JSON.stringify(f[m[1]]), { headers: { 'content-type': 'application/json' } }));
+  if (m && FILES.includes(m[1])) return files.then(async f => { const v = f[m[1]]; return new Response(JSON.stringify(typeof v === 'function' ? await v() : v), { headers: { 'content-type': 'application/json' } }); });
   return nativeFetch(input as any, init);
 }) as typeof fetch;
-
-// ---------- Spielerdatenbank (15 MB) einmal täglich im Browser-Cache ----------
-async function cachedFetch(url: string): Promise<Response> {
-  if (!url.endsWith('/players/nfl') || !('caches' in window)) return nativeFetch(url);
-  try {
-    const c = await caches.open('ffl-v1'), hit = await c.match(url);
-    if (hit && Date.now() - Number(hit.headers.get('x-ffl-time') || 0) < 20 * 3600e3) return hit;
-    const r = await nativeFetch(url);
-    if (r.ok) { const b = await r.clone().blob(); await c.put(url, new Response(b, { headers: { 'content-type': 'application/json', 'x-ffl-time': String(Date.now()) } })); }
-    return r;
-  } catch { return nativeFetch(url); }
-}
 
 // Lokal gespeicherte Aufstellungen und OL-Wahl (bis Login und Datenbank stehen)
 const storeKey = () => `ffl-lu:${leagueId}`;
@@ -74,6 +62,7 @@ function loadStore(): LocalStore { try { const s = JSON.parse(ls.get(storeKey())
 /** Nur für Tests auf localhost: Rohdaten-Ordner (league.json, stats/w1.json …) statt Sleeper, z. B. künstliche Kaderaufbauten. */
 class StaticSource implements Source {
   constructor(private base: string, private picks: any = null) {}
+  setPicks(p: any) { this.picks = p; }
   json(path: string) { if (path === 'picks' && this.picks) return Promise.resolve(this.picks); return nativeFetch(`${this.base}/${path}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null); }
   nflverseRows() { return Promise.resolve(null); }
   olPositions() { return nativeFetch('../live_meta.json').then(r => r.json()).then(m => m.olpos || null).catch(() => null); }
@@ -85,28 +74,74 @@ interface LeagueCfg { scoringOverride?: ScoringOverride | null; scoringDecided?:
 const cfgKey = () => `ffl-cfg:${leagueId}`;
 const loadCfg = (): LeagueCfg => { try { return JSON.parse(ls.get(cfgKey()) || '{}'); } catch { return {}; } };
 
-class BrowserSource extends SleeperSource {
-  /** Die Liga-Seite liefert die NFL-weiten Fehlschuss-Distanzen in ihrer live_meta.json mit (gleiche Herkunft, kein CORS-Problem). */
-  async nflverseRows(season: string | number) {
-    try { const m = await this.meta(); return String(m.season) === String(season) && Array.isArray(m.fgmiss) ? m.fgmiss : null; } catch { return null; }
+let quickShown = false;
+const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#hub').slice(1)));
+// Reiter „Aufstellen“ sofort zeigen; geöffnet wird, sobald Anmeldung und Aufstellungen geladen sind
+let setLineupOpener!: (f: () => unknown) => void;
+const lineupOpener = new Promise<() => unknown>(r => { setLineupOpener = r; });
+function addLineupTab() {
+  const nav = document.getElementById('nav');
+  if (!nav || document.getElementById('navlu')) return;
+  const tab = document.createElement('a'); tab.id = 'navlu'; tab.href = '#aufstellen'; tab.dataset.v = 'aufstellen'; tab.textContent = T('Aufstellen', 'Lineup');
+  window.addEventListener('ffl-lang', () => { tab.textContent = T('Aufstellen', 'Lineup'); });
+  (nav.querySelector('[data-v="woche"]') || nav.firstElementChild)?.after(tab);
+  tab.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); markNav(true); (await lineupOpener)(); });
+  nav.addEventListener('click', e => { if (!(e.target as Element).closest('#navlu')) closeEditor(); }, true);
+  window.addEventListener('hashchange', () => closeEditor());
+}
+/** Nach eigener Änderung (Aufstellung, Scoring): gespeicherte Berechnung verwerfen und neu laden. */
+async function reloadFresh() { await dropResult(leagueId); location.reload(); }
+/** Hinweis, wenn im Hintergrund neuere Daten gefunden wurden (sie liegen dann schon im Gerätespeicher). */
+function updateToast() {
+  if (document.getElementById('ffl-upd')) return;
+  const d = document.createElement('div'); d.id = 'ffl-upd';
+  d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;display:flex;gap:10px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px 4px 14px 4px;background:#0a0a0c;color:#fff;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 24px)';
+  d.innerHTML = `<span>${T('Neue Daten verfügbar', 'New data available')}</span><button style="font:800 13px Inter,sans-serif;border:0;border-radius:12px 3px 12px 3px;padding:8px 12px;background:#e0142a;color:#fff;cursor:pointer">${T('Aktualisieren', 'Refresh')}</button>`;
+  d.querySelector('button')!.addEventListener('click', () => location.reload());
+  document.body.appendChild(d);
+}
+/** Alle Dateien vollständig (nachzuladende werden jetzt geholt). */
+async function materialize(f: Record<string, any>) {
+  const out: Record<string, any> = {};
+  await Promise.all(Object.entries(f).map(async ([k, v]) => { out[k] = typeof v === 'function' ? await v() : v; }));
+  return out;
+}
+/** Selbst rechnen: im Web Worker (Oberfläche bleibt bedienbar), ohne Worker-Unterstützung im Hauptthread. */
+async function computeLeague(src: any, o: { lineups: any; scoringOverride: any; picks: any }, step: (p: number, t: string) => void): Promise<Record<string, any>> {
+  const label: Record<number, string> = { 20: T('Spielerdatenbank laden (beim ersten Mal ca. 15 MB)', 'Loading player database (about 15 MB the first time)'), 45: T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'), 75: T('Kader, Profile und Statistiken aufbereiten', 'Preparing rosters, profiles and stats') };
+  if (!RAWDIR && typeof Worker !== 'undefined') {
+    try {
+      return await new Promise((res, rej) => {
+        const w = new Worker(new URL('worker.js', location.href).toString());
+        w.onmessage = (e: MessageEvent) => { const m = e.data; if (m.step) step(m.step, label[m.step] || ''); else { w.terminate(); m.ok ? res(m.files) : rej(new Error(m.error)); } };
+        w.onerror = ev => { w.terminate(); rej(new Error(ev.message || 'Worker')); };
+        w.postMessage({ leagueId, metaUrl: new URL('../live_meta.json', location.href).toString(), picks: o.picks, lineups: o.lineups, scoringOverride: o.scoringOverride });
+      });
+    } catch (e) { console.warn('Worker nicht nutzbar, rechne im Hauptthread:', e); }
   }
-  /** OL-Positionen T/G/C (NFL-weit) ebenfalls aus der live_meta.json der Liga-Seite. */
-  async olPositions(season: string | number) {
-    try { const m = await this.meta(); return String(m.season) === String(season) && m.olpos && Object.keys(m.olpos).length ? m.olpos : null; } catch { return null; }
-  }
-  private metaP: Promise<any> | null = null;
-  private meta() { return (this.metaP ||= nativeFetch('../live_meta.json', { cache: 'no-cache' }).then(r => r.json())); }
+  step(20, label[20]); await src.json('players');
+  step(45, label[45]); const data = await buildLeague(src, { lineups: o.lineups, scoringOverride: o.scoringOverride });
+  step(75, label[75]); const extra = await buildExtra(src, data);
+  return { data, ...extra };
 }
 
 // ---------- Vorberechnete Liga vom Server (Daten-Pipeline, ligen/<id>/) ----------
-async function precomputed(id: string, sig: string): Promise<Record<string, unknown> | null> {
+function precomputedIndex(id: string): Promise<any | null> {
+  return nativeFetch(new URL(`../ligen/${id}/index.json`, location.href).toString(), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+}
+/** Pflichtdateien sofort, große Zusatzdateien (opp, raw, hist, live_meta) erst wenn die Seite sie anfragt. */
+const LAZY = new Set(['opp', 'raw', 'hist', 'live_meta']);
+async function precomputed(id: string, meta: any): Promise<Record<string, any> | null> {
   try {
-    const base = new URL(`../ligen/${id}/`, location.href).toString();
-    const meta = await nativeFetch(base + 'index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null));
-    if (!meta || meta.sig !== sig || !Array.isArray(meta.files)) return null;
-    const v = meta.asof ? '?v=' + encodeURIComponent(meta.asof) : '';
-    const parts = await Promise.all(meta.files.map((f: string) => nativeFetch(base + f + '.json' + v).then(r => { if (!r.ok) throw new Error(f); return r.json(); })));
-    return Object.fromEntries(meta.files.map((f: string, i: number) => [f, parts[i]]));
+    if (!Array.isArray(meta.files)) return null;
+    const base = new URL(`../ligen/${id}/`, location.href).toString(), v = meta.asof ? '?v=' + encodeURIComponent(meta.asof) : '';
+    const get = (f: string) => nativeFetch(base + f + '.json' + v).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+    const out: Record<string, any> = {};
+    const now = meta.files.filter((f: string) => !LAZY.has(f));
+    const parts = await Promise.all(now.map(get));
+    now.forEach((f: string, i: number) => { out[f] = parts[i]; });
+    for (const f of meta.files) if (LAZY.has(f)) { let p: Promise<any> | null = null; out[f] = () => (p ||= get(f)); }
+    return out;
   } catch { return null; }
 }
 
@@ -206,64 +241,69 @@ async function run() {
   const step = (pct: number, t: string) => { (el.querySelector('#ffl-bar') as HTMLElement).style.width = pct + '%'; el.querySelector('#ffl-st')!.textContent = t; };
   try {
     step(5, T('Anmeldung prüfen', 'Checking sign-in'));
-    const cfg = await nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const fresh = new URLSearchParams(location.search).has('neu');
+    // Alles Unabhängige gleichzeitig starten: Gerätespeicher, Server-Konfiguration, Liga, Kader, NFL-Woche, Vorberechnung
+    const hitP = fresh || RAWDIR ? Promise.resolve(null) : getResult(leagueId);
+    const src: any = RAWDIR ? new StaticSource(RAWDIR) : new BrowserSource(leagueId, nativeFetch, new URL('../live_meta.json', location.href).toString());
+    const cfgP = nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const LP = src.json('league'), RP = src.json('rosters'), SP = src.json('state');
+    const idxP = RAWDIR || fresh ? Promise.resolve(null) : precomputedIndex(leagueId);
+    // Gespeicherte Ergebnisse dieser Kernversion sofort zeigen; geprüft wird danach im Hintergrund
+    const hit = await hitP;
+    const quick = !!(hit && hit.engine === ENGINE && hit.files && Date.now() - hit.ts < 7 * 24 * 3600e3);
+    if (quick) { quickShown = true; resolveFiles(hit!.files); el.remove(); addLineupTab(); }
+    const cfg = await cfgP; (window as any).fflConfig = cfg || false;
     const cloud = await Cloud.create(leagueId, cfg).catch(() => null);
-    let status: Status | null = null, notice = '';
-    if (cloud?.user) {
-      const tok = new URLSearchParams(location.search).get('einladung');
-      if (tok) {
-        const r = await cloud.redeem(tok);
-        notice = r.error ? `${T('Einladung', 'Invite')}: ${r.error}` : T('Einladung angenommen – du bist jetzt deinem Team zugeordnet.', 'Invite accepted – you are now assigned to your team.');
-        const u = new URL(location.href); u.searchParams.delete('einladung'); history.replaceState(null, '', u.toString());
-      }
-      status = await cloud.status();
-    }
+    step(10, T('Liga laden', 'Loading league'));
+    const L = await LP;
+    if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
+    if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
+    let notice = '';
+    const [status, pub] = await Promise.all([
+      cloud?.user ? (async () => {
+        const tok = new URLSearchParams(location.search).get('einladung');
+        if (tok) {
+          const r = await cloud.redeem(tok);
+          notice = r.error ? `${T('Einladung', 'Invite')}: ${r.error}` : T('Einladung angenommen – du bist jetzt deinem Team zugeordnet.', 'Invite accepted – you are now assigned to your team.');
+          const u = new URL(location.href); u.searchParams.delete('einladung'); history.replaceState(null, '', u.toString());
+        }
+        return cloud.status();
+      })() : Promise.resolve(null as Status | null),
+      // App-Aufstellungen der Liga (öffentlich, für Mitglieder und alle anderen gleich)
+      cloud ? cloud.publicLineups(String(L.season)).catch(() => null) : Promise.resolve(null),
+    ]);
     const member = !!(cloud && status?.roster_id);
-    const L0 = RAWDIR ? await new StaticSource(RAWDIR).json('league') : await new SleeperSource(leagueId).json('league');
-    // Mitglieder: Aufstellungen der Liga; sonst die öffentlichen App-Aufstellungen der Liga (falls aktiviert), sonst die eigenen im Browser
-    const pub = !member && cloud ? await cloud.publicLineups(String(L0?.season ?? '')).catch(() => null) : null;
-    const store = member ? await cloud!.load(String(L0?.season ?? '')) : pub || loadStore();
-    const src: Source = RAWDIR ? new StaticSource(RAWDIR, picksToLegacy(store.ol)) : new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
+    const store = pub || (member ? { lineups: {}, ol: {} } : loadStore());
+    src.setPicks(picksToLegacy(store.ol));
     // Liga-Mitglieder nutzen die Einstellungen der Liga, alle anderen ihre eigenen (nur in diesem Browser)
     const lcfg: LeagueCfg = (member ? status?.settings : loadCfg()) || {};
     const scoringOverride = lcfg.scoringOverride && Object.keys(lcfg.scoringOverride).length ? lcfg.scoringOverride : null;
     const canEdit = member ? !!status?.commish : true;
     const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => { if (member) return (await cloud!.setSettings(c as Record<string, unknown>)) || undefined; ls.set(cfgKey(), JSON.stringify(c)); return undefined; };
-    step(10, T('Liga laden', 'Loading league'));
-    const L = await src.json('league');
-    if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
-    if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
-    // Geräte-Cache: gleiche Liga, gleicher Kader, gleiche Woche, gleiche Aufstellungen und gleiches Scoring → sofort zeigen
-    const [R0, ST0] = await Promise.all([src.json('rosters'), src.json('state')]);
+    const [R0, ST0] = await Promise.all([RP, SP]);
     const sig = leagueSig({ engine: ENGINE, leagueId, league: L, rosters: R0, state: ST0, lineups: store.lineups, ol: store.ol, scoringOverride });
-    const fresh = new URLSearchParams(location.search).has('neu');
-    const hit = fresh ? null : await getResult(leagueId);
-    let data: any, extra: any;
-    // 1. auf diesem Gerät gespeichert, 2. vom Server vorberechnet (gleiche Prüfsumme), 3. selbst rechnen
-    const pre = hit && hit.sig === sig && Date.now() - hit.ts < MAX_AGE ? null : fresh || RAWDIR ? null : await precomputed(leagueId, sig);
-    if (hit && hit.sig === sig && Date.now() - hit.ts < MAX_AGE) {
-      ({ data, ...extra } = hit.files as any);
-      step(90, T('Gespeicherte Berechnung geladen', 'Loaded saved calculation'));
-    } else if (pre) {
-      ({ data, ...extra } = pre);
-      step(90, T('Fertige Berechnung vom Server geladen', 'Loaded precomputed data from the server'));
-      void putResult(leagueId, { sig, ts: Date.now(), files: pre });
-    } else {
-      step(20, T('Spielerdatenbank laden (beim ersten Mal ca. 15 MB)', 'Loading player database (about 15 MB the first time)'));
-      await src.json('players');
-      step(45, T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'));
-      data = await buildLeague(src, { lineups: store.lineups, scoringOverride });
-      step(75, T('Kader, Profile und Statistiken aufbereiten', 'Preparing rosters, profiles and stats'));
-      extra = await buildExtra(src, data);
-      void putResult(leagueId, { sig, ts: Date.now(), files: { data, ...extra } });
+    // 1. Gerätespeicher (Prüfsumme gleich), 2. vom Server vorberechnet (Prüfsumme gleich), 3. selbst rechnen (im Hintergrund-Thread)
+    let files: Record<string, any>;
+    if (hit && hit.sig === sig && Date.now() - hit.ts < MAX_AGE) files = hit.files;
+    else {
+      const meta = await idxP;
+      const pre = meta && meta.sig === sig ? await precomputed(leagueId, meta) : null;
+      if (pre) { step(90, T('Fertige Berechnung vom Server geladen', 'Loaded precomputed data from the server')); files = pre; }
+      else files = await computeLeague(src, { lineups: store.lineups, scoringOverride, picks: picksToLegacy(store.ol) }, step);
+      // vollständig (inkl. nachgeladener Dateien) im Gerät speichern
+      // erst nach dem ersten Bild, damit die nachzuladenden Dateien nicht mit den Pflichtdateien um die Leitung konkurrieren
+      const f0 = files; setTimeout(() => void materialize(f0).then(full => putResult(leagueId, { sig, engine: ENGINE, ts: Date.now(), files: full })), 2500);
+      if (quick) updateToast();
     }
+    const fileOf = (n: string) => Promise.resolve(typeof files[n] === 'function' ? files[n]() : files[n]);
+    const data: any = quick ? hit!.files.data : files.data;
     // dieselben Aufstellungen gelten auch für die Live-Punkte der Seite
     (window as any).fflAppLineups = { lineups: store.lineups || {}, ol: store.ol || {} };
     step(100, T('Fertig', 'Done'));
     document.title = `${data.league} · Freak Fantasy Football`;
     try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (s.me && !data.teams.some((t: any) => t.mgr === s.me)) { delete s.me; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ }
-    resolveFiles({ data, ...extra });
-    el.remove();
+    if (!quick) { resolveFiles(files); el.remove(); addLineupTab(); }
+
     const sug = suggestScoring(data, L.scoring_settings, scoringOverride, leagueId);
     const ctx: Ctx = { b: sug, sc0: L.scoring_settings, idpN: idpStarters(L.roster_positions), league: member, save: saveCfg };
     const duelW = () => [['', ''], ['ein Duell', 'one duel'], ['zwei Duelle', 'two duels'], ['drei Duelle', 'three duels']][sug.count][isEn() ? 1 : 0];
@@ -285,10 +325,9 @@ async function run() {
     // Nach der ersten Anmeldung per Link einmalig auf das Passwort hinweisen (für andere Geräte und die installierte App)
     else if (cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); alertBox(T('Tipp: Lege unter Einstellungen → Konto ein Passwort fest. Dann kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link wieder rein.', 'Tip: set a password under Settings → Account. Then you can sign in on any device and in the installed app without an email link.'), () => accountPanel(cloud, status, data)); }
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
-    const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#hub').slice(1)));
-    const openLineup = () => {
+    const openLineup = async () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
-      const common = { src, data, leagueId, me, meta: extra.live_meta, onSaved: () => location.reload(), asTab: true, onClose: () => markNav(false) };
+      const common = { src, data, leagueId, me, meta: await fileOf('live_meta'), onSaved: () => reloadFresh(), asTab: true, onClose: () => markNav(false) };
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},
@@ -296,16 +335,9 @@ async function run() {
       } else void openEditor({ ...common, store: loadStore(), saveStore: s => ls.set(storeKey(), JSON.stringify(s)) });
       markNav(true); scrollTo(0, 0);
     };
-    const nav = document.getElementById('nav');
-    if (nav && !document.getElementById('navlu')) {
-      const tab = document.createElement('a'); tab.id = 'navlu'; tab.href = '#aufstellen'; tab.dataset.v = 'aufstellen'; tab.textContent = T('Aufstellen', 'Lineup');
-      window.addEventListener('ffl-lang', () => { tab.textContent = T('Aufstellen', 'Lineup'); });
-      (nav.querySelector('[data-v="woche"]') || nav.firstElementChild)?.after(tab);
-      tab.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openLineup(); });
-      nav.addEventListener('click', e => { if (!(e.target as Element).closest('#navlu')) closeEditor(); }, true);
-      window.addEventListener('hashchange', () => closeEditor());
-    }
+    setLineupOpener(openLineup);
   } catch (e: any) {
+    if (quickShown) { console.warn('Hintergrund-Prüfung fehlgeschlagen:', e); return; }
     ls.del(KEY);
     startScreen(e?.message || T('Die Liga konnte nicht berechnet werden.', 'The league could not be calculated.'));
   }
@@ -447,7 +479,7 @@ function setupDialog(c: Ctx) {
     <p class="note">${T('Dieses Scoring führt zu ausgeglichenen Duellen.', 'This scoring leads to balanced duels.')} ${c.league ? T('Es gilt für alle Teams der Liga.', 'It applies to all teams in the league.') : T('Es gilt in diesem Browser.', 'It applies in this browser.')} ${T('Ihr könnt es jederzeit in den Einstellungen unter „Scoring der Liga anpassen“ ändern oder zurücksetzen.', 'You can change or reset it any time in Settings under “Adjust league scoring”.')}</p>
     <div class="row" style="flex-wrap:wrap"><button id="su-ok">${T('Übernehmen', 'Apply')}</button><button class="sec" id="su-no">${T('Bisheriges Scoring behalten', 'Keep current scoring')}</button><button class="sec" id="su-fr">Default Freak Scoring</button></div>
     <p class="err" id="su-err"></p>`);
-  const go = async (cfg: LeagueCfg) => { const e = await c.save(cfg); if (e) { q('#su-err').textContent = e; return; } location.reload(); };
+  const go = async (cfg: LeagueCfg) => { const e = await c.save(cfg); if (e) { q('#su-err').textContent = e; return; } reloadFresh(); };
   q('#su-ok').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: b.scoring }));
   q('#su-no').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: null}));
   q('#su-fr').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: freakOverride(c.sc0) }));
@@ -507,7 +539,7 @@ function scoringPanel(c: Ctx, cur: ScoringOverride | null, canEdit: boolean) {
   q('#sp-save').addEventListener('click', async () => {
     const s = read(), e = await c.save({ scoringDecided: true, scoringOverride: Object.keys(s).length ? s : null });
     if (e) { q('#sp-err').textContent = e; return; }
-    location.reload();
+    reloadFresh();
   });
 }
 

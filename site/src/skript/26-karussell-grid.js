@@ -123,8 +123,18 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   if(s==='available'){el.style.display='inline';$('#instb').onclick=()=>desk.install.request().catch(()=>{})}}catch(e){}}
 (async()=>{
   try{
-    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    // Pflichtdateien gleichzeitig laden; opp/hist/raw (Statistiken, Profile, Historie, Waiver) folgen nach dem ersten Bild
+    const get=(f,d)=>fetch(f+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()}).catch(()=>d);
+    const loadLazy=()=>window.__lazyP=Promise.all([get('opp',{}),get('hist',{}),get('raw',{})]).then(([o,h,r])=>{OPP=o||{};RAW=r||{};
+      // live nachgetragene Transaktionen behalten
+      const cur=HIST;HIST=h||{};for(const n in cur)for(const e of cur[n]){const a=HIST[n]=HIST[n]||[];if(!a.some(x=>x[1]===e[1]&&x[3]===e[3]&&x[4]===e[4]))a.push(e)}
+      OPC=null;window.__lazy=true;if(window.__ready&&$('#pop').hidden){const y=scrollY;try{render()}catch(e){console.error(e)}scrollTo(0,y)}});
+    const [d0,jn,pi,sch,bye,ex,ros]=await Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),get('jn',{}),get('pinfo',{}),get('sched',{}),get('bye',{}),get('extra',{}),get('roster',{})]);
+    D=d0;stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);JN=jn||{};PINFO=pi||{};SCH=sch||{};BYE=bye||{};EX=ex||{};ROS=ros||{};for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9]);
+    PICKS=JSON.parse(JSON.stringify(D.picks||{}));
     compute();window.__ready=true;try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
+    // Zusatzdateien erst nach dem ersten Bild (sie werden für Statistiken, Profile, Historie und Waiver gebraucht)
+    setTimeout(loadLazy,0);
   }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p><p class="orig" style="font-family:monospace;font-size:12px;white-space:pre-wrap">${esc(String(e&&e.message||e))}\n${esc(String(e&&e.stack||'').split('\n').slice(0,3).join('\n'))}</p><p><button onclick="try{localStorage.clear()}catch(_){}location.reload()">${L('Ansicht zurücksetzen und neu laden','Reset view and reload')}</button></p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}
   try{

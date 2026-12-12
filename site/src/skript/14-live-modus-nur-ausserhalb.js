@@ -10,14 +10,14 @@ function berlinNow(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/B
 const LUEL={QB:['QB'],RB:['RB'],WR:['WR'],TE:['TE'],K:['K'],DEF:['DEF'],FLEX:['RB','WR','TE'],REC_FLEX:['WR','TE'],WRRB_FLEX:['WR','RB'],SUPER_FLEX:['QB','RB','WR','TE'],DL:['DL','DE','DT','NT'],LB:['LB','ILB','OLB'],DB:['DB','CB','S','SS','FS'],IDP_FLEX:['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS'],DE:['DE','DL'],DT:['DT','NT','DL'],NT:['NT','DT','DL'],ILB:['ILB','LB'],OLB:['OLB','LB'],CB:['CB','DB'],S:['S','SS','FS','DB'],SS:['SS','S','DB'],FS:['FS','S','DB']};
 let APPLU=null,APPLUT=0;
 async function appLineups(){if(window.fflAppLineups)return window.fflAppLineups;if(APPLU&&Date.now()-APPLUT<60000)return APPLU;
-  try{const inApp=/\/app\//.test(location.pathname),cfg=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(!cfg)throw 0;
+  try{const cfg=await liveCfg();if(!cfg)throw 0;
     APPLU=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/public_lineups',{method:'POST',headers:{apikey:cfg.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({l:String(LM.league),s:String(LM.season)})}).then(r=>r.ok?r.json():null)||{};APPLUT=Date.now()}catch(e){APPLU=APPLU||{}}return APPLU}
 function applyAppLu(wk,mu,lu){const lw=((lu&&lu.lineups)||{})[String(wk)];if(!lw)return mu;const rp=(LM.rp||[]).filter(x=>x!=='BN'),P=LM.players||{};
   return mu.map(x=>{const st=lw[String(x.roster_id)];if(!st||st.length!==rp.length)return x;const own=new Set(x.players||[]),seen=new Set();
     const ok=st.every((pid,i)=>{if(pid==='0')return true;const sl=rp[i],q=sl==='DEF'?['','DEF','',['DEF']]:P[pid];if(!own.has(pid)||seen.has(pid))return false;seen.add(pid);if(!q)return true;const el=LUEL[sl]||[];return [q[1],...(q[3]||[])].some(v=>el.includes(v))});
     return ok?{...x,starters:st}:x})}
 /* Live-Dienst (Supabase Edge Function „live“): ein gebündelter, auf die Liga gekürzter Abruf statt mehrerer großer Sleeper-Abrufe je Browser; Sleeper direkt bleibt Rückfall */
-let LCFG=null;async function liveCfg(){if(LCFG!==null)return LCFG;try{const inApp=/\/app\//.test(location.pathname);LCFG=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false)}catch(e){LCFG=false}return LCFG}
+let LCFG=null;async function liveCfg(){if(LCFG===null&&window.fflConfig!==undefined)LCFG=window.fflConfig;if(LCFG!==null)return LCFG;try{const inApp=/\/app\//.test(location.pathname);LCFG=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false)}catch(e){LCFG=false}return LCFG}
 async function liveFn(LG,Y){const c=await liveCfg();if(!c||!c.supabaseUrl||/liveDirekt/.test(location.search))return null;
   try{const r=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/functions/v1/live?l='+encodeURIComponent(LG)+'&s='+encodeURIComponent(Y),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.state&&Array.isArray(d.matchups)?d:null}catch(e){return null}}
 async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM.season;

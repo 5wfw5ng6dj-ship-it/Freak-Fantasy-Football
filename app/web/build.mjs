@@ -20,6 +20,7 @@ const ENGINE = eh.digest('hex').slice(0, 12);
 // Rechenkern für die Daten-Aktualisierung (Node): tools/engine.mjs, ersetzt die früheren Python-Skripte
 await build({ entryPoints: [join(here, '../src/pipeline.ts')], bundle: true, format: 'esm', platform: 'node', target: 'node18', outfile: join(here, '../../tools/pipeline.mjs'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) }, banner: { js: '// Gebaut aus app/src (Zweig app-dev) mit node app/web/build.mjs – nicht von Hand ändern.' } });
 await build({ entryPoints: [join(here, '../src/site.ts')], bundle: true, format: 'esm', platform: 'node', target: 'node18', outfile: join(here, '../../tools/engine.mjs'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) }, banner: { js: '// Gebaut aus app/src (Zweig app-dev) mit node app/web/build.mjs – nicht von Hand ändern.' } });
+await build({ entryPoints: [join(here, 'worker.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'worker.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
 await build({ entryPoints: [join(here, 'loader.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'loader.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
 let html = readFileSync(site, 'utf8');
 const i = html.indexOf('<script>');

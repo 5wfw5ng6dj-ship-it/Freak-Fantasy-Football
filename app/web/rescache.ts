@@ -20,7 +20,7 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   const db = await open();
   return new Promise((res, rej) => { const q = fn(db.transaction(STORE, mode).objectStore(STORE)); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
 }
-export interface Cached { sig: string; ts: number; files: Record<string, unknown> }
+export interface Cached { sig: string; engine?: string; ts: number; files: Record<string, any> }
 export async function getResult(league: string): Promise<Cached | null> {
   try { return ((await tx('readonly', s => s.get(league))) as Cached) || null; } catch { return null; }
 }

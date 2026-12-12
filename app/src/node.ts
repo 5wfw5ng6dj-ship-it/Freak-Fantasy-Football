@@ -18,7 +18,7 @@ export class FileSource implements Source {
     if (!existsSync(f)) return null;
     try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; }
   }
-  async nflverseCsv() {
+  async nflverseCsv(_season?: string | number) {
     const f = join(this.dir, 'nflverse_week.csv.gz');
     return existsSync(f) ? gunzipSync(readFileSync(f)).toString('utf8') : null;
   }
@@ -26,7 +26,7 @@ export class FileSource implements Source {
     const f = join(this.dir, 'app_lineups.json');
     return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
   }
-  async nflverseRosterCsv() {
+  async nflverseRosterCsv(_season?: string | number) {
     const f = join(this.dir, 'nflverse_roster.csv.gz');
     return existsSync(f) ? gunzipSync(readFileSync(f)).toString('utf8') : null;
   }
@@ -38,4 +38,18 @@ export class NodeSleeperSource extends SleeperSource {
   async nflverseRosterCsv(season: string | number) {
     try { const r = await fetch(`https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_${season}.csv.gz`); if (!r.ok) return null; return gunzipSync(Buffer.from(await r.arrayBuffer())).toString('utf8'); } catch { return null; }
   }
+}
+
+/** Wochen-Cache als Dateien (Server, Daten-Aktualisierung). */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import type { WeekCache } from './weekcache.js';
+export class FileWeekCache implements WeekCache {
+  hits = 0; misses = 0;
+  constructor(readonly dir: string) {}
+  get(k: string) {
+    const f = join(this.dir, k + '.json');
+    if (!existsSync(f)) { this.misses++; return null; }
+    try { const v = JSON.parse(readFileSync(f, 'utf8')); this.hits++; return v; } catch { this.misses++; return null; }
+  }
+  set(k: string, v: any) { mkdirSync(this.dir, { recursive: true }); writeFileSync(join(this.dir, k + '.json'), JSON.stringify(v)); }
 }

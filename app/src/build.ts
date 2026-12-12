@@ -8,6 +8,7 @@ import { REF_LEAGUE, TRACK_KEYS } from './balance.js';
 import { BP_CUSTOM, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
 import { applyLineups, type Lineups } from './lineup.js';
+import { hash64, type WeekCache } from './weekcache.js';
 
 const M: Record<string, string> = { QB: 'QB', RB: 'RBTE', FB: 'RBTE', TE: 'RBTE', WR: 'WR', K: 'K', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
 const OFF = new Set(['QB', 'RBTE', 'WR']);
@@ -19,7 +20,9 @@ const clampF = (x: number) => Math.min(1.2, Math.max(0.8, x));
 const isAlpha = (s: string) => /^[A-Za-z]+$/.test(s);
 
 export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups;
-  /** ligaeigenes Scoring (ligaweit und/oder je IDP-Position) */ scoringOverride?: ScoringOverride | null }
+  /** ligaeigenes Scoring (ligaweit und/oder je IDP-Position) */ scoringOverride?: ScoringOverride | null;
+  /** abgeschlossene Wochen nur neu berechnen, wenn sich ihre Eingaben ändern */ weekCache?: WeekCache;
+  /** Version des Rechenkerns (Teil jedes Cache-Schlüssels) */ engine?: string }
 
 export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const log = opt.log ?? (() => {});
@@ -130,6 +133,19 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     return { t: x.roster_id, qbt, o: orig, p: pl, def: dfn || '', st: pyRound(0.5 * pu + 1.0 * fd, 2), pu, fd, bx, bp: pyRound(bp, 2) };
   }
 
+  // Schlüssel einer abgeschlossenen Woche: alles, was sideOf(…, proj = false) liest – Scoring, Plätze, Matchups (mit Startern und
+  // Sleeper-Punkten), Stats der Starter und der Teams, Spielerdaten der Starter und die Kicker-Distanzen dieser Woche.
+  const SKEY = hash64(JSON.stringify([opt.engine ?? '', SC, SCO, SCG, DG, DSC, rp, TRACK, SKILL, QBS]));
+  function weekKey(w: number, st: Record<string, Stats>, m: any[]): string {
+    const ids = new Set<string>(); for (const x of m) for (const p of x.starters || []) if (p !== '0') ids.add(p);
+    const pl: any[] = [], ss: any[] = [];
+    for (const p of [...ids].sort()) { const q = P[p] || {}; pl.push([p, q.full_name, q.position, q.fantasy_positions, q.team]); ss.push([p, st[p] || null]); }
+    const tm = Object.keys(st).filter(k => k.startsWith('TEAM_')).sort().map(k => [k, st[k].pass_att, st[k].pass_yd]);
+    const mm = m.map(x => [x.roster_id, x.matchup_id, x.starters, x.players_points, x.points]);
+    const nf = nfv ? [...nfv.entries()].filter(([k]) => k.startsWith(w + '|')) : null;
+    return `w${w}-` + hash64(JSON.stringify([SKEY, w, mm, pl, ss, tm, nf]));
+  }
+
   const pairs = (m: any[]) => {
     const g = new Map<number, any[]>();
     for (const x of m) if (x.matchup_id !== null && x.matchup_id !== undefined) { if (!g.has(x.matchup_id)) g.set(x.matchup_id, []); g.get(x.matchup_id)!.push(x); }
@@ -145,7 +161,10 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     if (!st || !m || !(m as any[]).some(x => x.points)) break;
     for (const [tm, s] of Object.entries(st as Record<string, Stats>)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
     CURW = w;
-    weeks.push(pairs(m).map(pr => pr.map(x => sideOf(x, st, false))));
+    const key = opt.weekCache ? weekKey(w, st, m as any[]) : '';
+    let res = key ? await opt.weekCache!.get(key) : null;
+    if (!res) { res = pairs(m).map(pr => pr.map(x => sideOf(x, st, false))); if (key) await opt.weekCache!.set(key, res); }
+    weeks.push(res);
   }
 
   let nxt: any = null; const nw = weeks.length + 1;

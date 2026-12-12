@@ -71,6 +71,11 @@ export class Cloud {
   saveLineup(season: string, week: number, starters: string[]) { return this.call('save_lineup', { l: this.leagueId, s: season, w: week, st: starters }).then(r => r.error); }
   saveOl(season: string, week: number, pick: OLPick) { return this.call('save_ol_pick', { l: this.leagueId, s: season, w: week, p: pick }).then(r => r.error); }
 
+  /** Öffentliche App-Aufstellungen der Liga (auch ohne Anmeldung; zählen für die ganze Liga). */
+  async publicLineups(season: string): Promise<{ lineups: Lineups; ol: Record<string, Record<string, OLPick>> } | null> {
+    const r = await this.call<{ lineups: Lineups; ol: Record<string, Record<string, OLPick>> }>('public_lineups', { l: this.leagueId, s: season });
+    return r.data && (Object.keys(r.data.lineups || {}).length || Object.keys(r.data.ol || {}).length) ? { lineups: r.data.lineups || {}, ol: r.data.ol || {} } : null;
+  }
   /** Alle Aufstellungen und OL-Wahlen der Liga für eine Saison (sichtbar nur für Mitglieder). */
   async load(season: string): Promise<{ lineups: Lineups; ol: Record<string, Record<string, OLPick>> }> {
     const [a, b] = await Promise.all([

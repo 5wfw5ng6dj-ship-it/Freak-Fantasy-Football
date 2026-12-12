@@ -30,11 +30,3 @@ export async function putResult(league: string, v: Cached): Promise<void> {
 export async function dropResult(league: string): Promise<void> {
   try { await tx('readwrite', s => s.delete(league)); } catch { /* egal */ }
 }
-/** Kurze Prüfsumme (SHA-256) über alles, was das Ergebnis beeinflusst. */
-export async function signature(parts: unknown[]): Promise<string> {
-  const txt = JSON.stringify([ENGINE, ...parts]);
-  try {
-    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
-    return Array.from(new Uint8Array(d).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('');
-  } catch { let h = 0; for (let i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0; return String(h) + ':' + txt.length; }
-}

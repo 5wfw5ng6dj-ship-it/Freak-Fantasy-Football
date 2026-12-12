@@ -54,7 +54,17 @@ export function scoringWith(sc0: Sc, ov?: ScoringOverride | null) {
   return { SC, SCO, SCG, DG, extraKeys };
 }
 
-export const pts = (st: Stats, sc: Sc): number => { const t = new PySum(); for (const k in sc) t.add(sc[k] * (st[k] ?? 0)); return t.value; };
+/** Punkte = Σ Gewicht × Stat. Gleiche Reihenfolge und gleiche Neumaier-Summe wie PySum, aber ohne Objekt je Aufruf;
+ *  Summanden 0 werden übersprungen (ändern eine Neumaier-Summe nicht). Spart den Großteil der Rechenzeit. */
+export const pts = (st: Stats, sc: Sc): number => {
+  let f = 0, c = 0;
+  for (const k in sc) {
+    const v = st[k]; if (!v) continue;
+    const x = sc[k] * v; if (!x) continue;
+    const t = f + x; if (Math.abs(f) >= Math.abs(x)) c += (f - t) + x; else c += (x - t) + f; f = t;
+  }
+  return c && isFinite(c) ? f + c : f;
+};
 
 // ---------- exakte Distanzen verschossener FGs (nflverse stats_player_week) ----------
 export type NflverseMisses = Map<string, number[]>; // Schlüssel: `${woche}|${team}|${name}`
@@ -94,20 +104,28 @@ export type MissRow = [number, string, string, number[]];
 export const missRows = (m: NflverseMisses): MissRow[] => [...m.entries()].map(([k, ds]) => { const [w, t, n] = k.split('|'); return [+w, t, n, ds]; });
 export const missesFromRows = (rows: MissRow[]): NflverseMisses => new Map(rows.map(([w, t, n, ds]) => [`${w}|${t}|${n}`, ds]));
 
+/** Einträge je Woche (für die Suche nach Name ohne Team), einmal je Tabelle aufgebaut; Reihenfolge wie in der Tabelle. */
+const WEEK_IDX = new WeakMap<NflverseMisses, Map<number, [number, string, string, number[]][]>>();
+function weekIndex(m: NflverseMisses) {
+  let ix = WEEK_IDX.get(m);
+  if (!ix) { ix = new Map(); for (const [k, ds] of m) { const [w, t, n] = k.split('|'); const ww = +w; if (!ix.has(ww)) ix.set(ww, []); ix.get(ww)!.push([ww, t, n, ds]); } WEEK_IDX.set(m, ix); }
+  return ix;
+}
 /** Ersetzt die Bereichs-Schätzung verschossener FGs durch die exakte Distanz. */
 export function missExact(nfv: NflverseMisses | null, s: Stats, w: number, team: string | undefined, name: string, sc: Sc): [number, any[]] | null {
   const n = s.fgmiss || 0;
   if (!n || !nfv || !nfv.size) return null;
   const key = nk(name);
   let ds = nfv.get(`${w}|${team}|${key}`);
+  const byWeek = weekIndex(nfv).get(w) || [];
   if (ds === undefined) {
-    const c = [...nfv.entries()].filter(([k]) => { const [ww, , kk] = k.split('|'); return +ww === w && kk === key; });
-    ds = c.length === 1 ? c[0][1] : undefined;
+    const c = byWeek.filter(([, , kk]) => kk === key);
+    ds = c.length === 1 ? c[0][3] : undefined;
   }
   if (ds === undefined) {
     const last = key.slice(-6);
-    const c = [...nfv.entries()].filter(([k]) => { const [ww, tt, kk] = k.split('|'); return +ww === w && tt === team && kk.endsWith(last); });
-    ds = c.length === 1 ? c[0][1] : undefined;
+    const c = byWeek.filter(([, tt, kk]) => tt === team && kk.endsWith(last));
+    ds = c.length === 1 ? c[0][3] : undefined;
   }
   if (ds === undefined || ds.length !== pyRound(n)) return null;
   const e = new PySum(); for (const k in sc) if (k.startsWith('fgmiss')) e.add((s[k] || 0) * sc[k]);

@@ -16,7 +16,8 @@ import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
 import { idpStarters } from '../src/duels.js';
 import type { Source } from '../src/source.js';
 import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
-import { getResult, putResult, dropResult, signature, MAX_AGE } from './rescache.js';
+import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js';
+import { leagueSig } from '../src/sig.js';
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -95,6 +96,18 @@ class BrowserSource extends SleeperSource {
   }
   private metaP: Promise<any> | null = null;
   private meta() { return (this.metaP ||= nativeFetch('../live_meta.json', { cache: 'no-cache' }).then(r => r.json())); }
+}
+
+// ---------- Vorberechnete Liga vom Server (Daten-Pipeline, ligen/<id>/) ----------
+async function precomputed(id: string, sig: string): Promise<Record<string, unknown> | null> {
+  try {
+    const base = new URL(`../ligen/${id}/`, location.href).toString();
+    const meta = await nativeFetch(base + 'index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null));
+    if (!meta || meta.sig !== sig || !Array.isArray(meta.files)) return null;
+    const v = meta.asof ? '?v=' + encodeURIComponent(meta.asof) : '';
+    const parts = await Promise.all(meta.files.map((f: string) => nativeFetch(base + f + '.json' + v).then(r => { if (!r.ok) throw new Error(f); return r.json(); })));
+    return Object.fromEntries(meta.files.map((f: string, i: number) => [f, parts[i]]));
+  } catch { return null; }
 }
 
 // ---------- Oberfläche ----------
@@ -207,7 +220,9 @@ async function run() {
     }
     const member = !!(cloud && status?.roster_id);
     const L0 = RAWDIR ? await new StaticSource(RAWDIR).json('league') : await new SleeperSource(leagueId).json('league');
-    const store = member ? await cloud!.load(String(L0?.season ?? '')) : loadStore();
+    // Mitglieder: Aufstellungen der Liga; sonst die öffentlichen App-Aufstellungen der Liga (falls aktiviert), sonst die eigenen im Browser
+    const pub = !member && cloud ? await cloud.publicLineups(String(L0?.season ?? '')).catch(() => null) : null;
+    const store = member ? await cloud!.load(String(L0?.season ?? '')) : pub || loadStore();
     const src: Source = RAWDIR ? new StaticSource(RAWDIR, picksToLegacy(store.ol)) : new BrowserSource(leagueId, cachedFetch as typeof fetch, { picks: picksToLegacy(store.ol) });
     // Liga-Mitglieder nutzen die Einstellungen der Liga, alle anderen ihre eigenen (nur in diesem Browser)
     const lcfg: LeagueCfg = (member ? status?.settings : loadCfg()) || {};
@@ -220,12 +235,19 @@ async function run() {
     if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
     // Geräte-Cache: gleiche Liga, gleicher Kader, gleiche Woche, gleiche Aufstellungen und gleiches Scoring → sofort zeigen
     const [R0, ST0] = await Promise.all([src.json('rosters'), src.json('state')]);
-    const sig = await signature([leagueId, L.scoring_settings, L.roster_positions, L.settings, R0, ST0?.week, ST0?.season_type, store.lineups || {}, store.ol || {}, scoringOverride]);
-    const hit = new URLSearchParams(location.search).has('neu') ? null : await getResult(leagueId);
+    const sig = leagueSig({ engine: ENGINE, leagueId, league: L, rosters: R0, state: ST0, lineups: store.lineups, ol: store.ol, scoringOverride });
+    const fresh = new URLSearchParams(location.search).has('neu');
+    const hit = fresh ? null : await getResult(leagueId);
     let data: any, extra: any;
+    // 1. auf diesem Gerät gespeichert, 2. vom Server vorberechnet (gleiche Prüfsumme), 3. selbst rechnen
+    const pre = hit && hit.sig === sig && Date.now() - hit.ts < MAX_AGE ? null : fresh || RAWDIR ? null : await precomputed(leagueId, sig);
     if (hit && hit.sig === sig && Date.now() - hit.ts < MAX_AGE) {
       ({ data, ...extra } = hit.files as any);
       step(90, T('Gespeicherte Berechnung geladen', 'Loaded saved calculation'));
+    } else if (pre) {
+      ({ data, ...extra } = pre);
+      step(90, T('Fertige Berechnung vom Server geladen', 'Loaded precomputed data from the server'));
+      void putResult(leagueId, { sig, ts: Date.now(), files: pre });
     } else {
       await src.json('players');
       step(45, T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'));

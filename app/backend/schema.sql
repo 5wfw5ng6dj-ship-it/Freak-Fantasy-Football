@@ -237,3 +237,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public_lineups(text, text) from public;
 grant execute on function public_lineups(text, text) to anon, authenticated;
+
+-- ============ Aktivierte Ligen für die Vorberechnung (Daten-Pipeline): nur Liga-ID und Scoring-Einstellung ============
+create or replace function public_leagues() returns table(league_id text, scoring_override jsonb)
+language sql stable security definer set search_path = public as $$
+  select l.league_id, l.settings->'scoringOverride' from leagues l order by l.created_at
+$$;
+revoke execute on function public_leagues() from public;
+grant execute on function public_leagues() to anon, authenticated;

@@ -1949,17 +1949,21 @@ function applyAppLu(wk,mu,lu){const lw=((lu&&lu.lineups)||{})[String(wk)];if(!lw
   return mu.map(x=>{const st=lw[String(x.roster_id)];if(!st||st.length!==rp.length)return x;const own=new Set(x.players||[]),seen=new Set();
     const ok=st.every((pid,i)=>{if(pid==='0')return true;const sl=rp[i],q=sl==='DEF'?['','DEF','',['DEF']]:P[pid];if(!own.has(pid)||seen.has(pid))return false;seen.add(pid);if(!q)return true;const el=LUEL[sl]||[];return [q[1],...(q[3]||[])].some(v=>el.includes(v))});
     return ok?{...x,starters:st}:x})}
+/* Live-Dienst (Supabase Edge Function „live“): ein gebündelter, auf die Liga gekürzter Abruf statt mehrerer großer Sleeper-Abrufe je Browser; Sleeper direkt bleibt Rückfall */
+let LCFG=null;async function liveCfg(){if(LCFG!==null)return LCFG;try{const inApp=/\/app\//.test(location.pathname);LCFG=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false)}catch(e){LCFG=false}return LCFG}
+async function liveFn(LG,Y){const c=await liveCfg();if(!c||!c.supabaseUrl||/liveDirekt/.test(location.search))return null;
+  try{const r=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/functions/v1/live?l='+encodeURIComponent(LG)+'&s='+encodeURIComponent(Y),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.state&&Array.isArray(d.matchups)?d:null}catch(e){return null}}
 async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM.season;
   const J=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
-  try{const st=await J(B+'/state/nfl');const wk=+(st.display_week||st.week);
+  try{const F=await liveFn(LG,Y),st=F?F.state:await J(B+'/state/nfl');const wk=+(st.display_week||st.week),FW=F&&F.week===wk?F:null;if(FW){LSCH=FW.sched;LSCHT=Date.now()}
     if(!LSCH||Date.now()-LSCHT>120000){LSCH=await J('https://api.sleeper.app/schedule/nfl/regular/'+Y);LSCHT=Date.now()}
     const startedWk=LSCH.some(x=>x.week===wk&&x.status&&x.status!=='pre_game');
     try{await liveRosters(J,B,wk);await liveWaiver(J,B,wk,startedWk)}catch(e){}
     LLIVE=false;if(st.season_type!=='regular'||wk<=D.weeks.length||wk>(D.regEnd||14)){if(/^#(team|roster)/.test(location.hash)&&$('#pop').hidden){const y=scrollY;render();scrollTo(0,y)}livePill(L('keine laufende Woche','no live week'),false);return}
     const now=Date.now();
     if(!LSCH||now-LSCHT>120000){LSCH=await J('https://api.sleeper.app/schedule/nfl/regular/'+Y);LSCHT=now}
-    if(!LPROJ||LPROJ.w!==wk||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
-    const res=await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk),appLineups()]),mu=applyAppLu(wk,res[0],res[2]),sta=res[1];
+    if(FW){LPROJ={w:wk,d:FW.proj,trim:1};LPROJT=now}else if(!LPROJ||LPROJ.w!==wk||LPROJ.trim||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
+    const res=FW?[FW.matchups,FW.stats,await appLineups()]:await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk),appLineups()]),mu=applyAppLu(wk,res[0],res[2]),sta=res[1];
     const done=new Set(),live=new Set();for(const x of LSCH){if(x.week!==wk)continue;if(x.status==='complete'){done.add(x.home);done.add(x.away)}else if(x.status&&x.status!=='pre_game'){live.add(x.home);live.add(x.away)}}
     LLIVE=live.size>0;const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||done.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
     const by={};for(const x of mu)if(x.matchup_id!=null)(by[x.matchup_id]=by[x.matchup_id]||[]).push(x);
@@ -2031,7 +2035,7 @@ async function liveRosters(J,B,wk){const now=Date.now();if(LROS&&now-LROST<30000
 async function liveWaiver(J,B,wk,started){const now=Date.now();if(WAIV&&now-WAIVT<600000)return;
   const gw=LSCH.filter(x=>x.week===wk),allDone=gw.length&&gw.every(x=>x.status==='complete'),tw=allDone?wk+1:wk;if(tw>18)return;
   const LOCK=new Set();if(tw===wk)gw.forEach(x=>{if(x.status&&x.status!=='pre_game'){LOCK.add(x.home);LOCK.add(x.away)}});
-  if(!LPRJN||LPRJN.w!==tw){LPRJN={w:tw,d:tw===wk&&LPROJ&&LPROJ.w===wk?LPROJ.d:await J(B+'/projections/nfl/regular/'+LM.season+'/'+tw),f:{}}}
+  if(!LPRJN||LPRJN.w!==tw){LPRJN={w:tw,d:tw===wk&&LPROJ&&LPROJ.w===wk&&!LPROJ.trim?LPROJ.d:await J(B+'/projections/nfl/regular/'+LM.season+'/'+tw),f:{}}}
   for(const w of [tw+1,tw+2,tw+3])if(w<=18&&!LPRJN.f[w]){try{LPRJN.f[w]=await J(B+'/projections/nfl/regular/'+LM.season+'/'+w)}catch(e){LPRJN.f[w]={}}}
   WAIV=calcWaiver(tw,LPRJN.d,LOCK,LPRJN.f);WAIVT=now}
 let WPF=null;

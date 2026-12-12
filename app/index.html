@@ -1947,14 +1947,14 @@ function berlinNow(){const f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/B
 const LUEL={QB:['QB'],RB:['RB'],WR:['WR'],TE:['TE'],K:['K'],DEF:['DEF'],FLEX:['RB','WR','TE'],REC_FLEX:['WR','TE'],WRRB_FLEX:['WR','RB'],SUPER_FLEX:['QB','RB','WR','TE'],DL:['DL','DE','DT','NT'],LB:['LB','ILB','OLB'],DB:['DB','CB','S','SS','FS'],IDP_FLEX:['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS'],DE:['DE','DL'],DT:['DT','NT','DL'],NT:['NT','DT','DL'],ILB:['ILB','LB'],OLB:['OLB','LB'],CB:['CB','DB'],S:['S','SS','FS','DB'],SS:['SS','S','DB'],FS:['FS','S','DB']};
 let APPLU=null,APPLUT=0;
 async function appLineups(){if(window.fflAppLineups)return window.fflAppLineups;if(APPLU&&Date.now()-APPLUT<60000)return APPLU;
-  try{const inApp=/\/app\//.test(location.pathname),cfg=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(!cfg)throw 0;
+  try{const cfg=await liveCfg();if(!cfg)throw 0;
     APPLU=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/public_lineups',{method:'POST',headers:{apikey:cfg.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({l:String(LM.league),s:String(LM.season)})}).then(r=>r.ok?r.json():null)||{};APPLUT=Date.now()}catch(e){APPLU=APPLU||{}}return APPLU}
 function applyAppLu(wk,mu,lu){const lw=((lu&&lu.lineups)||{})[String(wk)];if(!lw)return mu;const rp=(LM.rp||[]).filter(x=>x!=='BN'),P=LM.players||{};
   return mu.map(x=>{const st=lw[String(x.roster_id)];if(!st||st.length!==rp.length)return x;const own=new Set(x.players||[]),seen=new Set();
     const ok=st.every((pid,i)=>{if(pid==='0')return true;const sl=rp[i],q=sl==='DEF'?['','DEF','',['DEF']]:P[pid];if(!own.has(pid)||seen.has(pid))return false;seen.add(pid);if(!q)return true;const el=LUEL[sl]||[];return [q[1],...(q[3]||[])].some(v=>el.includes(v))});
     return ok?{...x,starters:st}:x})}
 /* Live-Dienst (Supabase Edge Function „live“): ein gebündelter, auf die Liga gekürzter Abruf statt mehrerer großer Sleeper-Abrufe je Browser; Sleeper direkt bleibt Rückfall */
-let LCFG=null;async function liveCfg(){if(LCFG!==null)return LCFG;try{const inApp=/\/app\//.test(location.pathname);LCFG=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false)}catch(e){LCFG=false}return LCFG}
+let LCFG=null;async function liveCfg(){if(LCFG===null&&window.fflConfig!==undefined)LCFG=window.fflConfig;if(LCFG!==null)return LCFG;try{const inApp=/\/app\//.test(location.pathname);LCFG=await fetch(inApp?'config.json':'app/config.json',{cache:'no-cache'}).then(r=>r.ok?r.json():false)}catch(e){LCFG=false}return LCFG}
 async function liveFn(LG,Y){const c=await liveCfg();if(!c||!c.supabaseUrl||/liveDirekt/.test(location.search))return null;
   try{const r=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/functions/v1/live?l='+encodeURIComponent(LG)+'&s='+encodeURIComponent(Y),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.state&&Array.isArray(d.matchups)?d:null}catch(e){return null}}
 async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM.season;
@@ -2039,6 +2039,8 @@ async function liveRosters(J,B,wk){const now=Date.now();if(LROS&&now-LROST<30000
 async function liveWaiver(J,B,wk,started){const now=Date.now();if(WAIV&&now-WAIVT<600000)return;
   const gw=LSCH.filter(x=>x.week===wk),allDone=gw.length&&gw.every(x=>x.status==='complete'),tw=allDone?wk+1:wk;if(tw>18)return;
   const LOCK=new Set();if(tw===wk)gw.forEach(x=>{if(x.status&&x.status!=='pre_game'){LOCK.add(x.home);LOCK.add(x.away)}});
+  // Waiver-Prognosen gekürzt über den Live-Dienst (vier Wochen in einem Abruf); ohne Dienst direkt von Sleeper
+  if((!LPRJN||LPRJN.w!==tw)&&!/liveDirekt/.test(location.search)){try{const c=await liveCfg();if(c&&c.supabaseUrl){const r=await fetch(c.supabaseUrl.replace(/\/$/,'')+'/functions/v1/live?l='+encodeURIComponent(LM.league)+'&s='+encodeURIComponent(LM.season)+'&waiver='+tw);if(r.ok){const x=await r.json();if(x&&x.d&&x.f)LPRJN={w:tw,d:x.d,f:x.f}}}}catch(e){}}
   if(!LPRJN||LPRJN.w!==tw){LPRJN={w:tw,d:tw===wk&&LPROJ&&LPROJ.w===wk&&!LPROJ.trim?LPROJ.d:await J(B+'/projections/nfl/regular/'+LM.season+'/'+tw),f:{}}}
   for(const w of [tw+1,tw+2,tw+3])if(w<=18&&!LPRJN.f[w]){try{LPRJN.f[w]=await J(B+'/projections/nfl/regular/'+LM.season+'/'+w)}catch(e){LPRJN.f[w]={}}}
   WAIV=calcWaiver(tw,LPRJN.d,LOCK,LPRJN.f);WAIVT=now}
@@ -2873,8 +2875,18 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
   if(s==='available'){el.style.display='inline';$('#instb').onclick=()=>desk.install.request().catch(()=>{})}}catch(e){}}
 (async()=>{
   try{
-    const res=await fetch('data.json',{cache:'no-cache'});D=await res.json();stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);try{JN=await (await fetch('jn.json',{cache:'no-cache'})).json()}catch(e){JN={}}try{PINFO=await (await fetch('pinfo.json',{cache:'no-cache'})).json()}catch(e){PINFO={}}try{OPP=await (await fetch('opp.json',{cache:'no-cache'})).json()}catch(e){OPP={}}try{HIST=await (await fetch('hist.json',{cache:'no-cache'})).json()}catch(e){HIST={}}try{RAW=await (await fetch('raw.json',{cache:'no-cache'})).json()}catch(e){RAW={}}try{SCH=await (await fetch('sched.json',{cache:'no-cache'})).json()}catch(e){SCH={}}try{BYE=await (await fetch('bye.json',{cache:'no-cache'})).json()}catch(e){BYE={}}try{EX=await (await fetch('extra.json',{cache:'no-cache'})).json()}catch(e){EX={}}try{ROS=await (await fetch('roster.json',{cache:'no-cache'})).json();for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9])}catch(e){ROS={}}PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    // Pflichtdateien gleichzeitig laden; opp/hist/raw (Statistiken, Profile, Historie, Waiver) folgen nach dem ersten Bild
+    const get=(f,d)=>fetch(f+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()}).catch(()=>d);
+    const loadLazy=()=>window.__lazyP=Promise.all([get('opp',{}),get('hist',{}),get('raw',{})]).then(([o,h,r])=>{OPP=o||{};RAW=r||{};
+      // live nachgetragene Transaktionen behalten
+      const cur=HIST;HIST=h||{};for(const n in cur)for(const e of cur[n]){const a=HIST[n]=HIST[n]||[];if(!a.some(x=>x[1]===e[1]&&x[3]===e[3]&&x[4]===e[4]))a.push(e)}
+      OPC=null;window.__lazy=true;if(window.__ready&&$('#pop').hidden){const y=scrollY;try{render()}catch(e){console.error(e)}scrollTo(0,y)}});
+    const [d0,jn,pi,sch,bye,ex,ros]=await Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),get('jn',{}),get('pinfo',{}),get('sched',{}),get('bye',{}),get('extra',{}),get('roster',{})]);
+    D=d0;stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);JN=jn||{};PINFO=pi||{};SCH=sch||{};BYE=bye||{};EX=ex||{};ROS=ros||{};for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9]);
+    PICKS=JSON.parse(JSON.stringify(D.picks||{}));
     compute();window.__ready=true;try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
+    // Zusatzdateien erst nach dem ersten Bild (sie werden für Statistiken, Profile, Historie und Waiver gebraucht)
+    setTimeout(loadLazy,0);
   }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p><p class="orig" style="font-family:monospace;font-size:12px;white-space:pre-wrap">${esc(String(e&&e.message||e))}\n${esc(String(e&&e.stack||'').split('\n').slice(0,3).join('\n'))}</p><p><button onclick="try{localStorage.clear()}catch(_){}location.reload()">${L('Ansicht zurücksetzen und neu laden','Reset view and reload')}</button></p>`}
   try{if(window.claude?.use){desk=await window.claude.use('desktop');installHook()}}catch(e){}
   try{

@@ -7,6 +7,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(process.argv[2] || join(here, '../../index.html'));
+// Website zuerst aus ihren Quelldateien (site/src) bauen, damit App und Website denselben Stand haben
+if (!process.argv[2]) { const { buildSite } = await import('../../site/build.mjs'); writeFileSync(site, buildSite()); }
 const out = resolve(process.argv[3] || join(here, 'out'));
 mkdirSync(out, { recursive: true });
 // Version des Rechenkerns: ändert sich der Kern, verwerfen die Geräte ihre gespeicherten Ergebnisse

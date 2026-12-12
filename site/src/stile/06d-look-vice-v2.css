@@ -1,0 +1,32 @@
+/* Vice */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.anns{display:none}
+
+.anns svg{height:175px;width:auto}
+
+
+.vpager{position:relative;height:calc(100dvh - 120px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border-radius:16px;scrollbar-width:none}
+.vpager::-webkit-scrollbar{display:none}
+.vslot{scroll-snap-align:start;min-height:100%;padding:0 0 14px}
+.vhint{display:flex;justify-content:space-between;align-items:center;font:400 15px Anton,sans-serif;letter-spacing:.05em;color:#ffd36b;margin:0 0 8px}

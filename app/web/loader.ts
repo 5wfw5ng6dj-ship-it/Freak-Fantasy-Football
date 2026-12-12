@@ -229,7 +229,7 @@ async function run() {
     const scoringOverride = lcfg.scoringOverride && Object.keys(lcfg.scoringOverride).length ? lcfg.scoringOverride : null;
     const canEdit = member ? !!status?.commish : true;
     const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => { if (member) return (await cloud!.setSettings(c as Record<string, unknown>)) || undefined; ls.set(cfgKey(), JSON.stringify(c)); return undefined; };
-    step(10, T('Liga und Spielerdatenbank laden (beim ersten Mal ca. 15 MB)', 'Loading league and player database (about 15 MB the first time)'));
+    step(10, T('Liga laden', 'Loading league'));
     const L = await src.json('league');
     if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
     if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
@@ -249,6 +249,7 @@ async function run() {
       step(90, T('Fertige Berechnung vom Server geladen', 'Loaded precomputed data from the server'));
       void putResult(leagueId, { sig, ts: Date.now(), files: pre });
     } else {
+      step(20, T('Spielerdatenbank laden (beim ersten Mal ca. 15 MB)', 'Loading player database (about 15 MB the first time)'));
       await src.json('players');
       step(45, T('Wochen und Prognose berechnen', 'Calculating weeks and forecast'));
       data = await buildLeague(src, { lineups: store.lineups, scoringOverride });

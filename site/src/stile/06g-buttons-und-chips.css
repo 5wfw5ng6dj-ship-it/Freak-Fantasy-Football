@@ -1,0 +1,10 @@
+/* Einheitliche Button-Form: zwei Rundungen (oben links, unten rechts) und zwei Ecken, überall gleich ausgerichtet.
+   Der Radius hängt an der Schriftgröße (em), damit kleine Chips und große Buttons dieselbe Form haben. */
+:root{--rb:.95em .28em .95em .28em}
+html :is(button,select,.chip,.tag,.wside,.lang,.olmore,.qfa,.popback,.gzr,.rlg):not(.tb):not(.pb):not(.bpt):not(.rlink):not(.flow):not(.kfgw):not(.prog){border-radius:var(--rb)!important}
+html .go{border-radius:var(--rb)!important}
+html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),#setp .seg,#ffe .seg,#ffl .lng button){border-radius:var(--rb)!important}
+/* Übersicht: Quoten-Chips und Aktionen in einer Zeile, gleich hoch */
+.chips{align-items:center}
+.chips .chip{display:inline-flex;align-items:center;box-sizing:border-box;min-height:30px!important;padding:5px 11px!important;font:700 12px/1.2 var(--fbody)!important;margin:0}
+.chips .chip.clu{min-width:0!important}

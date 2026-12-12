@@ -1,0 +1,26 @@
+/* ---------- v2: Popups, Hinweise, Pager, Hologramm ---------- */
+.lg-ov{display:none}
+#pop[hidden]{display:none}
+#pop{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
+.pop-bg{position:absolute;inset:0;background:rgba(15,20,30,.28);touch-action:none}
+.pop-win{position:relative;width:min(560px,100%);max-height:74vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px 16px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.pop-t{font-weight:800;font-size:15px;padding-right:36px;margin-bottom:8px}
+.pop-x{position:absolute;top:8px;right:8px;width:34px;height:34px;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:20px;line-height:1}
+.pop-hint{font-size:11px;color:var(--mute);text-align:center;margin-top:10px}
+.pop-body .bk:not([hidden]),.pop-body .bpx:not([hidden]),.pop-body .sxw:not([hidden]),.pop-body .pnl:not([hidden]){display:grid;margin:0}
+.pop-body .pnl{border:0;box-shadow:none;padding:0;background:transparent}
+.hintbtn{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:24px;height:24px;margin-left:8px;vertical-align:middle;cursor:pointer;border-radius:50%;font:800 14px/1 var(--fbody);font-style:normal}
+.hintbtn svg{width:22px;height:22px}
+.mfocus{animation:mf 1.6s ease}
+@keyframes mf{0%,60%{box-shadow:0 0 0 4px var(--acc)}100%{box-shadow:none}}
+.retbar{display:none;margin:0 0 12px}
+.retbar.on{display:block}
+.retbar button{font-weight:700}
+.pbio{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+.bio{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.bio div{padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.bio b{display:block;font:700 20px var(--fnum);line-height:1.1}.bio span{font-size:12px;color:var(--mute)}
+.seas{width:100%;margin-top:8px}
+.holo{display:none}
+.vpager-wrap{display:none}
+.res.ow{}

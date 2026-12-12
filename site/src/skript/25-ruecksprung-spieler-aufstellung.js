@@ -1,0 +1,26 @@
+/* ---------- Rücksprung Spieler → Aufstellung ---------- */
+let RET=null,RESTORE=null;
+function retBar(){return RET?`<div class="retbar on"><button class="pri" data-ret>◀ ${L('Zurück zum Matchup','Back to matchup')}</button></div>`:''}
+function focusCard(mk,open){
+  const el=document.querySelector(`.slot:not(.clone) .card.mu[data-mk="${mk}"]`)||document.querySelector(`.card.mu[data-mk="${mk}"]`);if(!el)return null;
+  const slot=el.closest('.slot'),vs=el.closest('.vslot');
+  if(slot){const c=$('#car');c.scrollLeft=slot.offsetLeft+slot.offsetWidth/2-c.clientWidth/2}
+  if(vs){$('#vp').scrollTop=vs.offsetTop}
+  if(open&&state.look==='grid')el.querySelectorAll('details.lu').forEach(d=>d.open=true)
+  return el;
+}
+function afterRender(){
+  if(!RESTORE)return;const r=RESTORE;RESTORE=null;
+  const el=focusCard(r.mk,r.open);
+  if(el){const fix=()=>{if(r.y!=null&&!el.closest('.vslot'))scrollTo(0,r.y);else if(!el.closest('.vslot'))el.scrollIntoView({block:'start'});else scrollTo(0,0);
+      if(r.vp!=null&&$('#vp')){const vp=$('#vp');vp.style.scrollSnapType='none';vp.scrollTop=r.vp;setTimeout(()=>{vp.style.scrollSnapType=''},400)}};fix();requestAnimationFrame(fix);
+    if(r.flash){el.classList.add('mfocus');setTimeout(()=>el.classList.remove('mfocus'),1700)}
+    if(r.open&&state.look!=='grid')openLineup(el)}
+}
+function openLineup(card,det){const ds=det?[det]:[...card.querySelectorAll('details.lu')];if(!ds.length)return;openPop(ds.map(d=>{const x=d.querySelector('.fields,.pl');return x?x.outerHTML:''}).join(''),det?'Starting Lineup '+((det.closest('.drive')||{}).querySelector?.('.atk-t.on,.atk-v.on')||{textContent:''}).textContent:'Starting Lineup','sheet',card.dataset.mk)}
+
+function fitAtk(){document.querySelectorAll('.atk').forEach(a=>{const t=a.querySelector('.atk-t'),v=a.querySelector('.atk-v');if(!t)return;t.style.fontSize='';t.style.whiteSpace='';t.style.overflowWrap='';if(v){v.style.fontSize='';v.style.whiteSpace='';v.style.overflowWrap=''}let fs=parseFloat(getComputedStyle(t).fontSize),vs=v?parseFloat(getComputedStyle(v).fontSize):0;let n=0;while((t.scrollWidth>t.clientWidth+1||(v&&v.scrollWidth>v.clientWidth+1))&&n<40){n++;let ch=false;if(t.scrollWidth>t.clientWidth+1&&fs>11){fs-=.5;t.style.fontSize=fs+'px';ch=true}if(v&&v.scrollWidth>v.clientWidth+1&&vs>10){vs-=.5;v.style.fontSize=vs+'px';ch=true}if(!ch)break}if(t.scrollWidth>t.clientWidth+1){t.style.whiteSpace='normal';t.style.overflowWrap='anywhere'}if(v&&v.scrollWidth>v.clientWidth+1){v.style.whiteSpace='normal';v.style.overflowWrap='anywhere'}})}
+function fitNames(){fitAtk();if(true){document.querySelectorAll('.card.mu .sb .tm').forEach(el=>{el.style.fontSize='';el.removeAttribute('title');let fs=parseFloat(getComputedStyle(el).fontSize);const lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs*1.15;const long=el.textContent.length>11;if(long){fs=Math.min(fs,13);el.style.fontSize=fs+'px'}while(el.scrollHeight>lh()*2+2&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}});return}
+  document.querySelectorAll('.card.mu .sb .tm').forEach(el=>{el.style.fontSize='';el.style.whiteSpace='';const w=el.clientWidth;if(!w||el.scrollWidth<=w)return;let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&fs>7.5){fs-=.5;el.style.fontSize=fs+'px'}el.title=el.textContent;})}
+try{document.fonts&&document.fonts.ready.then(()=>fitNames())}catch(e){}
+addEventListener('resize',()=>fitNames(),{passive:true});

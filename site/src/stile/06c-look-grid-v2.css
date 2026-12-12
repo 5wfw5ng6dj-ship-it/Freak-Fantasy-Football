@@ -1,0 +1,47 @@
+/* Grid: einheitliches Grün, dünnere Linien, rote/blaue Pillen */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#rain{display:none;position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+
+
+
+
+.holo{position:relative;height:300px}
+.holo .holo3d{position:absolute;left:0;right:0;top:0;bottom:16px;width:100%;height:calc(100% - 16px)}
+.holo .stage{position:absolute;inset:0 0 34px 0;transform-style:preserve-3d;animation:holo-spin 9s linear infinite}
+.holo .stage svg{position:absolute;left:50%;top:0;height:100%;width:auto;transform:translateX(-50%);overflow:visible}
+.holo .stage svg{filter:drop-shadow(0 0 3px #39ff7a)}
+.holo svg g[class^=hx-]{transform-box:view-box;animation:hx 4.5s ease-in-out infinite alternate}
+.holo .hx-helm{--dy:-7px}.holo .hx-head{--dy:-3px}.holo .hx-pads{--dy:-4px}.holo .hx-arms{--dx:0;--dy:-1px}.holo .hx-knee{--dy:2px}.holo .hx-shin{--dy:5px}.holo .hx-legs{--dy:1px}
+@keyframes hx{from{transform:translateY(0)}to{transform:translateY(var(--dy,0))}}
+@media(prefers-reduced-motion:reduce){.holo svg g[class^=hx-]{animation:none}}
+.holo .base{position:absolute;left:12%;right:12%;bottom:10px;height:26px;border-radius:50%;border:1px solid var(--g);box-shadow:0 0 16px rgba(57,255,122,.7),inset 0 0 12px rgba(57,255,122,.6)}
+.holo .beam{position:absolute;left:22%;right:22%;bottom:22px;top:10px;background:linear-gradient(0deg,rgba(57,255,122,.28),rgba(57,255,122,0));clip-path:polygon(10% 100%,90% 100%,100% 0,0 0);pointer-events:none}
+.holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 4px);pointer-events:none;animation:holo-flick 3.2s steps(1) infinite}
+@keyframes holo-spin{to{transform:rotateY(360deg)}}
+@keyframes holo-flick{0%,92%,100%{opacity:1}93%{opacity:.4}95%{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.holo .stage{animation-duration:40s}.holo .scan{animation:none}}

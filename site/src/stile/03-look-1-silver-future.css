@@ -1,0 +1,27 @@
+/* ===== LOOK 1: SILVER FUTURE ===== */
+html[data-look=silver]{color-scheme:light;--fnum:IF,Inter,system-ui,sans-serif;--fbody:IF,Inter,system-ui,sans-serif;
+ --bg:#eceef1;--card:#f6f7f9;--ink:#0a0a0c;--mute:#5b6070;--line:#d3d7de;--turf:#fbfbfc;--turf2:#e3e6eb;--chalk:#0a0a0c;
+ --acc:#ff1a2e;--red:#d4001a;--acc-soft:rgba(255,26,46,.09);--off:#ff1a2e;--off-soft:#ffd6da;--soc:#ff1a2e;--soa:#ff1a2e;--sdc:#29e6d0;--sda:#29e6d0;--def:#0aa89c;--def-soft:#e4e6ea;--loss:#0aa89c}
+html[data-look=silver] body{font-style:italic;background:radial-gradient(120% 60% at 100% 0,#fff 0,#eef0f3 50%,#e6e8ec 100%) fixed}
+html[data-look=silver] header{color:var(--ink);border-bottom:1px solid #c9cdd5;box-shadow:0 6px 18px rgba(30,35,50,.08)}
+html[data-look=silver] header:before{display:none}
+html[data-look=silver] h1,html[data-look=silver] h2{font-weight:900;letter-spacing:-.02em}
+html[data-look=silver] h1:first-letter{color:var(--acc)}
+html[data-look=silver] nav a{color:var(--ink);opacity:.65;border-radius:14px 4px 0 0}
+html[data-look=silver] nav a.on{background:linear-gradient(170deg,#fff,#eceef1);color:var(--acc);opacity:1}
+html[data-look=silver] .looks button,html[data-look=silver] .lang{color:var(--ink);border-color:#c0c5ce;background:linear-gradient(170deg,#fff,#e6e8ec)}
+html[data-look=silver] .looks button[aria-pressed=true]{background:var(--ink);color:#fff}
+html[data-look=silver] .card{background:linear-gradient(170deg,#ffffff 0%,#f1f2f5 40%,#dde0e6 100%);border:1px solid #c9cdd5;border-radius:22px 6px 22px 6px;box-shadow:inset 0 1px 0 #fff,0 6px 14px rgba(30,35,50,.10),0 1px 2px rgba(30,35,50,.12)}
+html[data-look=silver] .grid>.card:nth-child(even),html[data-look=silver] .dgrid>.card:nth-child(even),html[data-look=silver] .kpis>.card:nth-child(even){border-radius:6px 22px 6px 22px}
+html[data-look=silver] select,html[data-look=silver] button:not(.tb):not(.pb):not(.bpt):not(.go),html[data-look=silver] .psearch input{border-radius:14px 4px 14px 4px;background:linear-gradient(170deg,#fff,#e8eaee);border-color:#c9cdd5}
+html[data-look=silver] .wk button.on,html[data-look=silver] button.pri{background:var(--ink)!important;color:#fff}
+html[data-look=silver] .tug{background:#e4e6ea;border-radius:13px 4px 13px 4px;box-shadow:inset 0 2px 3px rgba(0,0,0,.08)}
+html[data-look=silver] .tug .ov{display:none}
+html[data-look=silver] .tug .bd{width:2px;margin-left:-1px;background:#fff;opacity:1}
+html[data-look=silver] .tug .mid{background:#0a0a0c;opacity:1;width:3px;margin-left:-1.5px}
+html[data-look=silver] .seed{border-radius:8px 3px 8px 3px;background:#e4e6ea;color:#0a0a0c}html[data-look=silver] .seed.w{background:var(--acc);color:#fff}
+html[data-look=silver] .st.ok{color:#0aa89c}
+html[data-look=silver] .dots span.on{background:#29e6d0;color:#0a0a0c}
+html[data-look=silver] .bpx,html[data-look=silver] .sxw,html[data-look=silver] .bk{background:rgba(255,255,255,.65);border:1px solid #dde0e6;border-radius:12px 4px 12px 4px}
+html[data-look=silver] .flip{background:var(--ink)}
+html[data-look=silver] .viz.v-silver{display:grid}

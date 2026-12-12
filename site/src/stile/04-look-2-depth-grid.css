@@ -1,0 +1,38 @@
+/* ===== LOOK 2: DEPTH GRID ===== */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+html[data-look=silver] .radar{display:block}
+
+/* Karussell: nur das innere .face wird gedreht, die Scroll-Positionen bleiben stabil */
+
+
+
+
+
+
+
+
+
+
+.cardots i{width:9px;height:9px;border:2px solid #4dff88;display:block}.cardots i.on{background:#4dff88}

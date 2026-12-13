@@ -7,4 +7,16 @@ html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),#setp .s
 /* Übersicht: Quoten-Chips und Aktionen in einer Zeile, gleich hoch */
 .chips{align-items:center}
 .chips .chip{display:inline-flex;align-items:center;box-sizing:border-box;min-height:30px!important;padding:5px 11px!important;font:700 12px/1.2 var(--fbody)!important;margin:0}
-.chips .chip.clu{min-width:0!important}
+.chips .chip.clu{min-width:0!important}/* Feste Größen und eine Zeile: Buttons bleiben beim Umschalten und bei wechselnden Texten an ihrem Platz */
+.wk button{white-space:nowrap}
+.wk button.prog{min-width:0;width:92px;padding:0 6px;font-size:16px}
+.chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chips{gap:6px!important}
+.chips .chip{flex:none;white-space:nowrap;padding:5px 8px!important;font-size:11px!important}
+.chips .chip.cgo{margin-left:auto}
+.lgs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.lgs::-webkit-scrollbar{display:none}
+.lgs button{flex:none;white-space:nowrap}
+#setp .seg button,.qfa,.sfmode button,.popback,.lang,.looks button{white-space:nowrap}
+@media (max-width:374px){.chips{gap:4px!important}.chips .chip{padding:5px 6px!important}}

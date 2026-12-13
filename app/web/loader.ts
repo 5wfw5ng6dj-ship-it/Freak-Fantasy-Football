@@ -157,7 +157,8 @@ const CSS = `
 #ffl button.sec{background:#eef0f3;color:#14171c}
 #ffl .row{display:flex;gap:8px;margin-top:8px}#ffl .row input{flex:1}
 #ffl .or{text-align:center;color:#8a909c;font-size:12.5px;margin:16px 0 0}
-#ffl .lg{display:grid;gap:8px;margin-top:12px}
+#ffl .lg,#ffl-acc-p .lg{display:grid;gap:8px;margin-top:12px}
+#ffl-acc-p .lg button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:#f6f7f9!important;color:#14171c!important;border:1.5px solid #e3e6eb!important;box-shadow:none!important;font-weight:700;width:100%;min-height:52px}#ffl-acc-p .lg button[disabled]{opacity:.55}#ffl-acc-p .lg button.cur{border-color:#e0142a!important}#ffl-acc-p .lg button small,#ffl-acc-p .lg button[disabled]{font-weight:500;color:#6b7280}
 #ffl .lg button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:#f6f7f9;color:#14171c;font-weight:700}
 #ffl .lg button small{font-weight:500;color:#6b7280}#ffl .lg button[disabled]{opacity:.55;cursor:not-allowed}
 #ffl .err{color:#b4121f;font-weight:600;font-size:14px;margin-top:10px}
@@ -189,14 +190,61 @@ function shell(inner: string) {
 }
 const isIdp = (l: any) => (l.roster_positions || []).some((p: string) => ['DL', 'LB', 'DB', 'IDP_FLEX', 'DE', 'DT', 'CB', 'S'].includes(p));
 
+const UKEY = 'ffl-sleeper-user';
+/** Ligen eines Sleeper-Benutzers in der aktuellen Saison (IDP-Ligen zuerst); merkt sich den Namen. */
+async function findLeagues(un: string): Promise<{ u: any; lgs: any[] } | string> {
+  try {
+    const u = await nativeFetch(`${A}/user/${encodeURIComponent(un)}`).then(r => r.json());
+    if (!u || !u.user_id) return T('Diesen Sleeper-Benutzer gibt es nicht.', 'This Sleeper user does not exist.');
+    ls.set(UKEY, un);
+    const st = await nativeFetch(`${A}/state/nfl`).then(r => r.json());
+    const seasons = [st.league_season || st.season, st.season].filter((x: any, i: number, a: any[]) => x && a.indexOf(x) === i);
+    let lgs: any[] = [];
+    for (const s of seasons) { lgs = await nativeFetch(`${A}/user/${u.user_id}/leagues/nfl/${s}`).then(r => r.json()); if (lgs && lgs.length) break; }
+    if (!lgs || !lgs.length) return T('Keine Ligen für diese Saison gefunden.', 'No leagues found for this season.');
+    lgs.sort((a, b) => Number(isIdp(b)) - Number(isIdp(a)));
+    return { u, lgs };
+  } catch { return T('Sleeper ist gerade nicht erreichbar.', 'Sleeper is currently unreachable.'); }
+}
+const leagueButtons = (lgs: any[], cur = '') => lgs.map(l => `<button data-id="${esc(l.league_id)}" class="${l.league_id === cur ? 'cur' : ''}"${isIdp(l) ? '' : ' disabled'}><span>${esc(l.name)}<br><small>${esc(l.total_rosters)} Teams · ${esc(l.season)}${l.league_id === cur ? T(' · aktuell', ' · current') : ''}${isIdp(l) ? '' : T(' · ohne IDP, keine Duelle möglich', ' · no IDP, duels not possible')}</small></span><span>›</span></button>`).join('');
+/** Eigenes Team in der neuen Liga vormerken (Übersicht und Hervorhebungen). */
+function rememberMe(id: string, user: any) {
+  if (!user) return;
+  try { const s = JSON.parse(Storage.prototype.getItem.call(localStorage, `${UIK}:${id}`) || '{}'); s.me = user.display_name; if (!s.lang) s.lang = isEn() ? 'en' : 'de'; Storage.prototype.setItem.call(localStorage, `${UIK}:${id}`, JSON.stringify(s)); } catch { /* egal */ }
+}
+/** Liga wechseln, ohne die aktuelle zu verlassen: Liste der eigenen Ligen (Sleeper-Name gemerkt), sonst Liga-ID. */
+function leaguePanel(curName: string) {
+  const me = (() => { try { return JSON.parse(localStorage.getItem(UIK) || '{}').me || ''; } catch { return ''; } })();
+  const un0 = ls.get(UKEY) || me;
+  const { box, q } = overlay(`<div class="hd2"><h2>${T('Liga wechseln', 'Switch league')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+    <p class="note">${T('Aktuell', 'Current')}: <b>${esc(curName)}</b></p>
+    <form id="lp-u"><label for="lp-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="lp-un" autocomplete="username" value="${esc(un0)}"><button>${T('Ligen zeigen', 'Show leagues')}</button></div></form>
+    <div id="lp-lg" class="lg"></div>
+    <form id="lp-i"><label for="lp-id">${T('Oder Liga-ID', 'Or league ID')}</label><div class="row"><input id="lp-id" inputmode="numeric"><button>${T('Laden', 'Load')}</button></div></form>
+    <p class="err" id="lp-err"></p>`);
+  const go = (id: string, user: any) => { rememberMe(id, user); ls.set(KEY, id); const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', id); location.href = u.toString(); };
+  const search = async () => {
+    const un = (q('#lp-un') as HTMLInputElement).value.trim(); if (!un) return;
+    q('#lp-err').textContent = ''; q('#lp-lg').innerHTML = `<p class="note">${T('Suche …', 'Searching …')}</p>`;
+    const r = await findLeagues(un);
+    if (typeof r === 'string') { q('#lp-lg').innerHTML = ''; q('#lp-err').textContent = r; return; }
+    q('#lp-lg').innerHTML = leagueButtons(r.lgs, leagueId);
+    q('#lp-lg').querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => { if (b.dataset.id === leagueId) box.remove(); else go(b.dataset.id!, r.u); }));
+  };
+  q('#lp-u').addEventListener('submit', e => { e.preventDefault(); void search(); });
+  q('#lp-i').addEventListener('submit', e => { e.preventDefault(); const v = (q('#lp-id') as HTMLInputElement).value.trim(); if (!/^\d{6,}$/.test(v)) { q('#lp-err').textContent = T('Die Liga-ID besteht nur aus Ziffern.', 'The league ID consists of digits only.'); return; } go(v, null); });
+  if (un0) void search();
+}
+
 function startScreen(msg = '') {
   const el = shell(`<p>${T('Duell-Wertung für deine Sleeper-Liga. Gib deinen Sleeper-Benutzernamen oder direkt die Liga-ID ein.', 'Duel scoring for your Sleeper league. Enter your Sleeper username or the league ID.')}</p>
-    <form id="ffl-u"><label for="ffl-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="${T('z. B.', 'e.g.')} Corv29"><button>${T('Ligen suchen', 'Find leagues')}</button></div></form>
+    <form id="ffl-u"><label for="ffl-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="${T('z. B.', 'e.g.')} Corv29" value="${esc(ls.get(UKEY) || '')}"><button>${T('Ligen suchen', 'Find leagues')}</button></div></form>
     <div id="ffl-lg" class="lg"></div>
     <p class="or">${T('oder', 'or')}</p>
     <form id="ffl-i"><label for="ffl-id">${T('Liga-ID', 'League ID')}</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="${T('z. B.', 'e.g.')} 1389959398931070976"><button>${T('Laden', 'Load')}</button></div></form>
     <div class="err" id="ffl-err">${esc(tr(msg))}</div>${installHint()}`);
   el.querySelectorAll<HTMLButtonElement>('[data-lng]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lng as 'de' | 'en'); startScreen(msg); }));
+  if (ls.get(UKEY)) setTimeout(() => (el.querySelector('#ffl-u') as HTMLFormElement)?.requestSubmit(), 0);
   const err = (m: string) => { el.querySelector('#ffl-err')!.textContent = m; };
   el.querySelector('#ffl-i')!.addEventListener('submit', e => {
     e.preventDefault();
@@ -209,27 +257,16 @@ function startScreen(msg = '') {
     const un = (el.querySelector('#ffl-un') as HTMLInputElement).value.trim();
     if (!un) return;
     err(''); const box = el.querySelector('#ffl-lg')!; box.innerHTML = `<p class="st">${T('Suche …', 'Searching …')}</p>`;
-    try {
-      const u = await nativeFetch(`${A}/user/${encodeURIComponent(un)}`).then(r => r.json());
-      if (!u || !u.user_id) { box.innerHTML = ''; return err(T('Diesen Sleeper-Benutzer gibt es nicht.', 'This Sleeper user does not exist.')); }
-      const st = await nativeFetch(`${A}/state/nfl`).then(r => r.json());
-      const seasons = [st.league_season || st.season, st.season].filter((x, i, a) => x && a.indexOf(x) === i);
-      let lgs: any[] = [];
-      for (const s of seasons) { lgs = await nativeFetch(`${A}/user/${u.user_id}/leagues/nfl/${s}`).then(r => r.json()); if (lgs && lgs.length) break; }
-      if (!lgs || !lgs.length) { box.innerHTML = ''; return err(T('Keine Ligen für diese Saison gefunden.', 'No leagues found for this season.')); }
-      lgs.sort((a, b) => Number(isIdp(b)) - Number(isIdp(a)));
-      box.innerHTML = lgs.map(l => `<button data-id="${esc(l.league_id)}"${isIdp(l) ? '' : ' disabled'}><span>${esc(l.name)}<br><small>${esc(l.total_rosters)} Teams · ${esc(l.season)}${isIdp(l) ? '' : T(' · ohne IDP, keine Duelle möglich', ' · no IDP, duels not possible')}</small></span><span>›</span></button>`).join('');
-      box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, u)));
-    } catch { box.innerHTML = ''; err(T('Sleeper ist gerade nicht erreichbar.', 'Sleeper is currently unreachable.')); }
+    const r = await findLeagues(un);
+    if (typeof r === 'string') { box.innerHTML = ''; return err(r); }
+    box.innerHTML = leagueButtons(r.lgs);
+    box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, r.u)));
   });
 }
 
 function choose(id: string, user: any) {
   leagueId = id; ls.set(KEY, id);
-  if (user) {
-    // eigenes Team vormerken, damit Übersicht und Hervorhebungen passen
-    try { const k = nsKey(), s = JSON.parse(localStorage.getItem(UIK) || '{}'); s.me = user.display_name; Storage.prototype.setItem.call(localStorage, k, JSON.stringify(s)); } catch { /* egal */ }
-  }
+  rememberMe(id, user);
   seedLang();
   const u = new URL(location.href); u.searchParams.set('liga', id); history.replaceState(null, '', u.toString());
   run();
@@ -313,7 +350,7 @@ async function run() {
       ...(cloud ? [{ get label() { return cloud.user ? T('Konto', 'Account') : T('Anmelden', 'Sign in'); }, get sub() { return cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? T(' · Kommissar', ' · commissioner') : T(' · Team zugeordnet', ' · team assigned')) : ''}` : T('Aufstellungen für die ganze Liga speichern', 'Save lineups for the whole league'); }, onClick: () => accountPanel(cloud, status, data) }] : []),
       { get label() { return T('Scoring der Liga anpassen', 'Adjust league scoring'); }, get sub() { return `${duelW()} · ${scoringOverride ? T('ligaeigenes Scoring', 'custom league scoring') : T('Scoring der Liga', 'league scoring')}${canEdit ? '' : T(' · nur ansehen', ' · view only')}`; }, onClick: () => scoringPanel(ctx, scoringOverride, canEdit) },
       { get label() { return T('Daten neu berechnen', 'Recalculate data'); }, get sub() { return T('Gespeicherte Berechnung auf diesem Gerät verwerfen', 'Discard the saved calculation on this device'); }, onClick: async () => { await dropResult(leagueId); location.reload(); } },
-      { get label() { return T('Liga wechseln', 'Switch league'); }, sub: data.league, onClick: () => { ls.del(KEY); const u = new URL(location.href); u.searchParams.delete('liga'); location.href = u.toString(); } },
+      { get label() { return T('Liga wechseln', 'Switch league'); }, sub: data.league, onClick: () => leaguePanel(data.league) },
       { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen

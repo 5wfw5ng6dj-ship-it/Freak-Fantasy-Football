@@ -144,7 +144,7 @@ function vHub(){
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div></div>
       ${lu}
-      <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')} ›</button>`:''}<span class="chip cgo">${L('Zum Duell','Open matchup')} ›</span></div></div>`};
+      <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellen','Lineup')}</button>`:''}<span class="chip cgo">${L('Duell','Matchup')}</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
   else if(me&&gLast)hero=heroOf(gLast,lastW,lastW,`${L('Woche','Week')} ${lastW} · ${L('Endstand','Final')}`);
   // ---------- Tabelle ----------

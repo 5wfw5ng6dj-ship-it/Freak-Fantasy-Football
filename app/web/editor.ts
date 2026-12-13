@@ -343,7 +343,7 @@ export async function openEditor(o: {
         </div>
       </div>
       <div class="err">${esc(trList([...errs, ...olErr]).slice(0, 4).join(' · ') || msg)}</div>
-      <footer><button class="opt" id="ffe-opt">${T('Beste Aufstellung', 'Best lineup')}</button><button class="sec" id="ffe-reset">${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>${T('Speichern', 'Save')}</button></footer>
+      <footer><button class="opt" id="ffe-opt" title="${T('Beste Aufstellung nach Duell-Wertung', 'Best lineup under duel scoring')}">${T('Optimal', 'Optimize')}</button><button class="sec" id="ffe-reset" title="${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}">${T('Wie Sleeper', 'From Sleeper')}</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>${T('Speichern', 'Save')}</button></footer>
       <p class="note">${o.cloud ? T('Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.', 'Saved for the whole league. The server also checks players whose game has started.') : T('Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.', 'Saved only in this browser. Sign in to make the lineup count for the whole league.')}</p>
     </div>`;
     bind();
@@ -482,6 +482,7 @@ function injectCss() {
 #ffe .hd{display:flex;justify-content:space-between;align-items:center}#ffe h2{margin:0;font:900 italic 24px/1.1 Anton,Inter,sans-serif}
 #ffe h3{margin:0 0 8px;font:800 italic 15px Inter,sans-serif}
 #ffe .x{width:40px;height:40px;border-radius:50%;border:0;background:#e6e9ee;font-size:22px;cursor:pointer}
+#ffe .meta .lock{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #ffe .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#4b5260;margin:6px 0 2px}#ffe .meta b{color:#e0142a}
 #ffe .hint{font-size:13px;color:#6b7280;margin:4px 0 10px}#ffe .note{font-size:12.5px;color:#6b7280;margin:6px 0}
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -495,8 +496,8 @@ function injectCss() {
 #ffe .z.ok circle,#ffe .z.ok rect{stroke-width:3}#ffe .z.over circle,#ffe .z.over rect{stroke:#ffb400;stroke-width:4.5}
 #ffe .bench{border-radius:14px;padding:10px;background:#fff;border:2px solid transparent}#ffe .bench.ok{border-color:#ffb400}#ffe .bench.over{background:#fff8e6}
 #ffe .grp{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;margin-bottom:8px}#ffe .gl{font:800 12px Inter,sans-serif;color:#6b7280;padding-top:10px}
-#ffe .chips{display:flex;flex-wrap:wrap;gap:6px}
-#ffe .chip{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:grab;touch-action:pan-y;min-width:150px;flex:1 1 150px;max-width:230px}
+#ffe .chips{display:flex;flex-direction:column;gap:6px}
+#ffe .chip{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:grab;touch-action:pan-y;width:100%;box-sizing:border-box}
 #ffe .chip b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .chip small{grid-column:1;font-size:11px;color:#6b7280}
 #ffe .chip .pr{grid-row:1/3;grid-column:2;align-self:center;font:900 italic 14px Inter,sans-serif}
 #ffe .chip .inj{position:absolute;right:6px;top:-7px;font:800 9px Inter,sans-serif;font-style:normal;background:#e0142a;color:#fff;border-radius:4px;padding:1px 4px}
@@ -505,8 +506,9 @@ function injectCss() {
 #ffe .seg{display:inline-flex;border-radius:10px;background:#eef0f3;padding:3px;margin-bottom:8px}#ffe .seg button{border:0;background:none;padding:8px 12px;border-radius:8px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:36px}#ffe .seg .on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #ffe select,#ffe input{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid #cfd4dc;border-radius:10px;background:#fff;-webkit-user-select:text;user-select:text}
 #ffe .chips.ol{margin-top:8px;max-height:220px;overflow:auto}
-#ffe .err{min-height:20px;margin:10px 0 0;color:#b4121f;font-weight:600;font-size:13.5px}
-#ffe footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:6px}
+#ffe .err{min-height:38px;margin:10px 0 0;color:#b4121f;font-weight:600;font-size:13.5px;line-height:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#ffe footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+#ffe footer button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ffe footer button,#ffe .row2 button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:46px;min-height:0;padding:0 16px;line-height:1.15;box-shadow:none;vertical-align:middle;margin:0}
 #ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:#e6e9ee;color:#0a0a0c}#ffe footer .opt{background:#0a0a0c;margin-right:auto}
 #ffe .optsum{display:flex;align-items:center;justify-content:space-around;gap:8px;margin:10px 0;padding:10px;border-radius:12px;background:#f3f4f6;text-align:center}#ffe .optsum small{display:block;font-size:11px;color:#6b7280}#ffe .optsum b{display:block;font:900 italic 18px Inter,sans-serif}#ffe .optsum i{font:800 13px Inter,sans-serif}#ffe .optsum .pos{color:#0b6f63}#ffe .optsum .neg{color:#b4121f}

@@ -1099,11 +1099,13 @@ function canonical(v) {
 function leagueSig(x) {
   const empty = (o) => o && Object.keys(o).length ? o : null;
   return hash64(canonical([
+    // nur die Liga-Einstellungen, die in die Berechnung eingehen – andere Sleeper-Änderungen (Draft-Runden, Waiver …)
+    // machen die vorberechneten Daten nicht ungültig
     x.engine,
     x.leagueId,
     x.league?.scoring_settings,
     x.league?.roster_positions,
-    x.league?.settings,
+    [x.league?.name, x.league?.season, x.league?.settings?.playoff_week_start, x.league?.settings?.playoff_teams],
     x.rosters,
     x.state?.week,
     x.state?.season_type,
@@ -1116,7 +1118,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "f701baa81461" : "dev";
+var ENGINE = true ? "dacb69361287" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");
@@ -1213,6 +1215,40 @@ async function main() {
   const season = String(state.league_season || state.season), cw = +(state.week || 1);
   log(`NFL ${season}, Woche ${cw} (${state.season_type})`);
   await sync(join3(G, "players.json"), `${SL}/players/nfl`, ageH(join3(G, "players.json")) < 20);
+  {
+    const KEEP = [
+      "full_name",
+      "first_name",
+      "last_name",
+      "position",
+      "fantasy_positions",
+      "team",
+      "number",
+      "status",
+      "active",
+      "injury_status",
+      "injury_body_part",
+      "injury_notes",
+      "injury_start_date",
+      "practice_participation",
+      "news_updated",
+      "years_exp",
+      "age",
+      "height",
+      "weight",
+      "college",
+      "gsis_id",
+      "depth_chart_order",
+      "depth_chart_position"
+    ];
+    const P = JSON.parse(readFileSync3(join3(G, "players.json"), "utf8")), slim = {};
+    for (const [id, p] of Object.entries(P)) {
+      const o = {};
+      for (const k of KEEP) if (p[k] != null && p[k] !== "") o[k] = p[k];
+      slim[id] = o;
+    }
+    putIfChanged(join3(ROOT, "spieler.json"), slim);
+  }
   await sync(join3(G, "schedule.json"), `https://api.sleeper.app/schedule/nfl/regular/${season}`, false);
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
   await pool(weeks, 6, async (w) => {

@@ -160,8 +160,16 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     return t;
   };
   const errOf = (vals: Map<Param, number>) => errors(toDuels(pts(vals)));
+  // Solo-Tackle zählt bei jeder IDP-Position immer mehr als ein Assisted Tackle
+  const effOf = (vals: Map<Param, number>, g: string, k: string) => {
+    let v = W0[g]?.[k] ?? 0;
+    for (const [p, x] of vals) if (p.key === k && p.scope === 'all' && p.groups.includes(g as G)) v = x;
+    for (const [p, x] of vals) if (p.key === k && p.scope === g) v = x;
+    return v;
+  };
+  const soloOk = (vals: Map<Param, number>) => IDPG.every(g => !C[g].idp_tkl_solo || effOf(vals, g, 'idp_tkl_solo') > effOf(vals, g, 'idp_tkl_ast'));
   const J = (vals: Map<Param, number>) => {
-    let j = errOf(vals).reduce((a, x) => a + x * x, 0);
+    let j = errOf(vals).reduce((a, x) => a + x * x, 0) + (soloOk(vals) ? 0 : 1e3);
     for (const [p, v] of vals) j += 0.002 * ((v - p.b) / Math.max(p.b, 1)) ** 2;
     return j;
   };
@@ -203,7 +211,7 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
       const j = descend(m);
       for (const [p, v] of [...m]) if (v === p.b) m.delete(p);
       const f = { m, cost: costOf(m), j };
-      if (maxErr(m) <= TOL) keep(f);
+      if (maxErr(m) <= TOL && soloOk(m)) keep(f);
       if (!best || j < best.j) best = f;
     }
     return best;

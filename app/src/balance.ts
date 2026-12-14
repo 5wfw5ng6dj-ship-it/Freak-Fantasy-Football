@@ -92,21 +92,15 @@ export const CAPS = [1.5, 2, 2.5, 3];
 export function suggestScoring(data: any, sc0: Sc, current: ScoringOverride | null = null, leagueId = ''): Suggestion {
   const count = (data.duels || 3) as DuelCount;
   let last: Suggestion | null = null;
-  // Ist die IDP-Seite zu stark, zuerst die Offense anheben: First Down auf höchstens 1, dann IDP-Werte suchen
-  const fdMax = Math.max(...FD_VALUES), up = { all: { rush_fd: fdMax, rec_fd: fdMax } };
-  const s0 = solveFor(data, sc0, current, leagueId, count, CAPS[0]);
-  if (s0.needed && fdBonus(null) < fdMax && s0.errors(s0.before).reduce((a, e) => a + e, 0) > 0) {
-    for (const cap of CAPS) { const s = solveFor(data, sc0, current, leagueId, count, cap, up); if (s.feasible) return s; }
-  }
   for (const cap of CAPS) {
-    const s = cap === CAPS[0] ? s0 : solveFor(data, sc0, current, leagueId, count, cap);
+    const s = solveFor(data, sc0, current, leagueId, count, cap);
     if (!s.needed || s.feasible) return s;
     last = s;
   }
   return last!;
 }
 
-function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId: string, count: DuelCount, cap: number, pre: ScoringOverride | null = null): Suggestion {
+function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId: string, count: DuelCount, cap: number): Suggestion {
   const duels = duelDefs(count);
   let sides: any[] = (data.weeks || []).flat(2), basis = `Wochen 1–${(data.weeks || []).length}`;
   if (!sides.length && data.next) { sides = data.next.games.flat(); basis = `Prognose Woche ${data.next.week}`; }
@@ -132,7 +126,7 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
   const errors = (v: DuelVal[]) => v.map((x, i) => (x.O > 0 ? x.I / (duels[i].ratio * x.O) - 1 : 0));
 
   // ---- Suche im linearen Modell um das Scoring der Liga ----
-  const W0 = weights(sc0, pre), T0 = totals(pre), TL = totals(null);  // TL = Scoring der Liga, T0 = Startpunkt der Suche
+  const W0 = weights(sc0, null), T0 = totals(null), TL = T0;
   const base: Sc = {};
   const params: Param[] = [], posParams: Param[] = [];
   for (const k of ADJ_IDP) {
@@ -149,6 +143,12 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
   {
     const k = 'rec', b = W0.RBTE[k] ?? 0, gs = OFFG.filter(g => C[g][k]);
     if (gs.length && [0, 0.5, 1].includes(b)) { base[k] = b; params.push({ key: k, scope: 'all', groups: gs, lo: 0, hi: 1, b }); }
+  }
+  // First Down (Rush und Receiving zusammen) für RB, TE und WR: 0, 0,5 oder höchstens 1
+  {
+    for (const g of OFFG) { C[g].fd = (C[g].rush_fd || 0) + (C[g].rec_fd || 0); W0[g].fd = W0[g].rush_fd ?? 0; }
+    const b = W0.RBTE.fd, gs = OFFG.filter(g => C[g].fd);
+    if (gs.length && FD_VALUES.includes(b)) { base.fd = b; params.push({ key: 'fd', scope: 'all', groups: gs, lo: Math.min(...FD_VALUES), hi: Math.max(...FD_VALUES), b }); }
   }
   // Boni: dürfen auf 0 fallen oder steigen (bis cap-fach bzw. eine feste Obergrenze, wenn die Liga sie nicht nutzt)
   for (const k of BONUS_IDP) {
@@ -249,13 +249,14 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     }
     vals = box.f ? box.f.m : tops.reduce((a, m) => (J(m) < J(a) ? m : a));
   }
-  const scoring: ScoringOverride = needed && pre?.all ? { all: { ...pre.all } } : {};
-  const changes: Change[] = needed && pre?.all?.rush_fd != null ? [{ key: 'fd', scope: 'all', from: fdBonus(null), to: pre.all.rush_fd }] : [];
+  const scoring: ScoringOverride = {};
+  const changes: Change[] = [];
   const order = [...vals].sort((a, b) => (a[0].scope === 'all' ? 0 : 1) - (b[0].scope === 'all' ? 0 : 1));
   for (const [p, v] of order) {
     const from = p.scope === 'all' ? p.b : (scoring.all?.[p.key] ?? p.b);
     if (v === from) continue;
-    (scoring[p.scope] ||= {})[p.key] = v;
+    if (p.key === 'fd') { (scoring.all ||= {}).rush_fd = v; scoring.all.rec_fd = v; }
+    else (scoring[p.scope] ||= {})[p.key] = v;
     changes.push({ key: p.key, scope: p.scope, from, to: v });
   }
   const before = toDuels(TL), cur = evaluate(current);
@@ -263,6 +264,6 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
   return {
     basis, n: sides.length, count, duels, base, before, after, current: cur, scoring, changes,
     needed, balancedNow: errors(cur).every(e => Math.abs(e) <= TOL), evaluate, errors,
-    cost: costOf(vals) + (changes.some(c => c.key === 'fd') ? 1 : 0), feasible: errors(after).every(e => Math.abs(e) <= TOL),
+    cost: costOf(vals), feasible: errors(after).every(e => Math.abs(e) <= TOL),
   };
 }

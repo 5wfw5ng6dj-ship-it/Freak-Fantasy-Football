@@ -19,7 +19,7 @@ export interface SbLike {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
   from(table: string): { select(cols: string): { eq(c: string, v: unknown): { eq(c: string, v: unknown): PromiseLike<{ data: any[] | null; error: { message: string } | null }> } } };
 }
-export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean; duels?: 1 | 2 | 3 | null } | null }
+export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean; duels?: 1 | 3 | null } | null }
 export interface Member { roster_id: number; email: string | null; invited: boolean }
 
 const msg = (e: { message: string } | null) => (e ? tr(e.message.replace(/^.*?ERROR:\s*/, '')) : null);
@@ -69,11 +69,11 @@ export class Cloud {
   moveMember(from: number, to: number) { return this.call('move_member', { l: this.leagueId, r_from: from, r_to: to }).then(r => r.error); }
   removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
   /** Festgelegte Duelle und Scoring der Liga für alle, die nicht Mitglied sind (null = Liga nicht eingerichtet). */
-  async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 2 | 3 | null } | null> {
+  async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 3 | null } | null> {
     const r = await this.call<{ league_id: string; scoring_override: any; duels?: number | null }[]>('public_leagues', {});
     if (r.error) throw new Error(r.error);
     const x = (r.data || []).find(l => l.league_id === this.leagueId);
-    return x ? { scoringDecided: true, scoringOverride: x.scoring_override || null, duels: ([1, 2, 3] as const).find(n => n === x.duels) ?? null } : null;
+    return x ? { scoringDecided: true, scoringOverride: x.scoring_override || null, duels: ([1, 3] as const).find(n => n === x.duels) ?? null } : null;
   }
   deleteLeague() { return this.call('delete_league', { l: this.leagueId }).then(r => r.error); }
   setSettings(s: Record<string, unknown>) { return this.call('set_settings', { l: this.leagueId, s }).then(r => r.error); }

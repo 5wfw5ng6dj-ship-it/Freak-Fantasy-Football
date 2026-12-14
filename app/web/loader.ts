@@ -12,7 +12,7 @@ import { Cloud, type Status } from './cloud.js';
 import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, BONUS_IDP, BONUS_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
 import { customScoring, type ScoringOverride, type Sc } from '../src/scoring.js';
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
-import { idpStarters, duelCount, type DuelCount } from '../src/duels.js';
+import { idpStarters, duelCount, DUEL_COUNTS, type DuelCount } from '../src/duels.js';
 import type { Source } from '../src/source.js';
 import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
 import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js';
@@ -169,7 +169,7 @@ const CSS = `
 #ffl-acc-p .hd2{display:flex;justify-content:space-between;align-items:center}#ffl-acc-p h2{margin:0;font:900 italic 24px Anton,Inter,sans-serif}#ffl-acc-p h3{margin:14px 0 6px;font:800 italic 15px Inter,sans-serif}
 #ffl-acc-p .x{width:40px;height:40px;border-radius:50%;border:0;background:#e6e9ee;font-size:22px;cursor:pointer}
 #ffl-acc-p label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}#ffl-acc-p input,#ffl-acc-p select{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid #cfd4dc;border-radius:10px;background:#fff}
-#ffl-acc-p .dn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#ffl-acc-p .dn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;white-space:nowrap;padding:6px 4px;background:#f6f7f9!important;color:#14171c!important;border:1.5px solid #e3e6eb!important;box-shadow:none!important}#ffl-acc-p .dn button.cur{border-color:#e0142a!important;background:#fff!important}#ffl-acc-p .dn small{font:600 11px Inter,sans-serif;color:#6b7280;min-height:14px}
+#ffl-acc-p .dn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ffl-acc-p .dn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;white-space:nowrap;padding:6px 4px;background:#f6f7f9!important;color:#14171c!important;border:1.5px solid #e3e6eb!important;box-shadow:none!important}#ffl-acc-p .dn button.cur{border-color:#e0142a!important;background:#fff!important}#ffl-acc-p .dn small{font:600 11px Inter,sans-serif;color:#6b7280;min-height:14px}
 #ffl-acc-p .lgsw{display:flex;gap:4px;margin:0 8px 0 auto}#ffl-acc-p .lgsw button{min-height:32px!important;padding:4px 10px!important;font-size:12px!important;background:#eef0f3!important;color:#14171c!important}#ffl-acc-p .lgsw button.on{background:#14171c!important;color:#fff!important}
 #ffl-act{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99990;display:flex;justify-content:center;pointer-events:none}#ffl-act button{pointer-events:auto;width:min(480px,100%);min-height:52px;border:0;border-radius:14px;background:#e0142a;color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
 body.ffl-actpad{padding-bottom:84px}
@@ -321,7 +321,7 @@ async function run() {
     const scoringOverride = lcfg.scoringOverride && Object.keys(lcfg.scoringOverride).length ? lcfg.scoringOverride : null;
     // Liga in der App noch nicht aktiviert (angemeldet: Status vom Server; sonst Liste der aktivierten Ligen)
     const unclaimed = !!cloud && (cloud.user ? !!status && !status.claimed : pubCfg === null);
-    const sugN = duelCount(L.roster_positions), duels: DuelCount | null = lcfg.duels && [1, 2, 3].includes(lcfg.duels) && lcfg.duels !== sugN ? lcfg.duels : null;
+    const sugN = duelCount(L.roster_positions), duels: DuelCount | null = lcfg.duels && [1, 3].includes(lcfg.duels) && lcfg.duels !== sugN ? lcfg.duels : null;
     const canEdit = member && !!status?.commish;
     const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => (await cloud!.setSettings(c as Record<string, unknown>)) || undefined;
     const [R0, ST0] = await Promise.all([RP, SP]);
@@ -510,7 +510,7 @@ const DUELW = (n: number) => [['', ''], ['1 Duell', '1 duel'], ['2 Duelle', '2 d
 /** Auswahl der Duellzahl: der Vorschlag ist markiert, jede Zahl ist wählbar. */
 function duelPicker(c: Ctx, n: DuelCount) {
   return `<h3>${T('Zahl der Duelle (Drives)', 'Number of duels (drives)')}</h3>
-    <div class="dn">${([1, 2, 3] as DuelCount[]).map(k => `<button type="button" data-dn="${k}" class="${k === n ? 'cur' : ''}">${DUELW(k)}<small>${k === c.sugN ? T('Vorschlag', 'Suggested') : ''}</small></button>`).join('')}</div>
+    <div class="dn">${(DUEL_COUNTS).map(k => `<button type="button" data-dn="${k}" class="${k === n ? 'cur' : ''}">${DUELW(k)}<small>${k === c.sugN ? T('Vorschlag', 'Suggested') : ''}</small></button>`).join('')}</div>
     <p class="note">${T('Die Zahl der Duelle ist nur ein Vorschlag aus euren Kaderplätzen. Jede Liga kann sie selbst wählen. Der Punktevorschlag wird anschließend für die gewählte Zahl berechnet.', 'The number of duels is only a suggestion based on your roster slots. Every league can choose its own. The scoring suggestion is then calculated for the chosen number.')}</p>`;
 }
 const pickN = (c: Ctx, n: DuelCount): Pick<LeagueCfg, 'duels'> => ({ duels: n === c.sugN ? null : n });
@@ -519,14 +519,12 @@ const half = (x: number) => Math.min(30, Math.max(-10, Math.round(x * 2) / 2));
 const lab = (k: string) => statLabel(k, STAT_LABEL[k]);
 const WHY = () => T('In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Schnitt rund 95 % der Punkte der Offense-Seite holt. Die Offense hat dann im Schnitt einen kleinen Vorsprung, und jeder Verteidiger zählt. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.', 'In every duel IDP players defend against offensive players. A duel is fair when the IDP side scores about 95 % of the offense side\'s points on average. The offense then has a small edge on average, and every defender matters. How many points each side scores depends on the number of slots, the number of managers and the scoring.');
 function modeText(c: Ctx, n: DuelCount = c.b.count) {
-  const k = c.sugN, few = c.idpN >= 5 && k === 1;
   const shape = (m: number) => m === 3 ? T('QB gegen DL, RB+TE gegen LB, WR gegen DB.', 'QB vs DL, RB+TE vs LB, WR vs DB.')
-    : m === 2 ? T('RB+TE gegen DL+LB, WR gegen DB. Der QB punktet direkt (volle Punkte und OL-Boost).', 'RB+TE vs DL+LB, WR vs DB. The QB scores directly (full points plus OL boost).')
     : T('RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).', 'RB+TE+WR vs all IDP. The QB scores directly (full points plus OL boost).');
-  const why = isEn() ? `Your league has ${c.idpN} IDP starters${few ? ', but no more DB slots than WR slots' : ''}; we therefore suggest ${DUELW(k)}.`
-    : `Eure Liga hat ${c.idpN} IDP-Starter${few ? ', aber nicht mehr DB- als WR-Plätze' : ''}; wir schlagen deshalb ${DUELW(k)} vor.`;
-  const play = n === k ? T(`Gespielt wird: ${shape(n)}`, `Played: ${shape(n)}`)
-    : T(`Eure Liga spielt abweichend mit ${['', '1 Duell', '2 Duellen', '3 Duellen'][n]}: ${shape(n)}`, `Your league plays with ${DUELW(n)} instead: ${shape(n)}`);
+  const why = c.sugN === 3 ? T(`Eure Liga hat ${c.idpN} IDP-Starter und Plätze für DL, LB und DB; wir schlagen deshalb 3 Duelle vor.`, `Your league has ${c.idpN} IDP starters and slots for DL, LB and DB; we therefore suggest 3 duels.`)
+    : T(`Eure Liga hat ${c.idpN} IDP-Starter, aber nicht für DL, LB und DB je einen Platz; wir schlagen deshalb 1 Duell vor.`, `Your league has ${c.idpN} IDP starters, but not a slot for each of DL, LB and DB; we therefore suggest 1 duel.`);
+  const play = n === c.sugN ? T(`Gespielt wird: ${shape(n)}`, `Played: ${shape(n)}`)
+    : T(`Eure Liga spielt abweichend mit ${n === 3 ? '3 Duellen' : '1 Duell'}: ${shape(n)}`, `Your league plays with ${DUELW(n)} instead: ${shape(n)}`);
   return `${why} ${play}`;
 }
 /** Sprachumschaltung in Dialogen: schaltet App und Website um und zeichnet den Dialog neu. */

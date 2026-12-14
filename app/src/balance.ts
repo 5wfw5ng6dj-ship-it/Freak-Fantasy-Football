@@ -19,7 +19,7 @@ import { fdBonus, FD_VALUES, scoringWith, type ScoringOverride, type Sc } from '
 export const REF_LEAGUE = '1389959398931070976';
 /** IDP-Seite soll rund 95 % der Offense-Punkte holen – in jedem Duell gleich */
 export const TARGET = 0.95;
-export const TARGETS: Record<DuelCount, number[]> = { 3: [TARGET, TARGET, TARGET], 2: [TARGET, TARGET], 1: [TARGET] };
+export const TARGETS: Record<DuelCount, number[]> = { 3: [TARGET, TARGET, TARGET], 1: [TARGET] };
 export const TOL = 0.10;          // ±10 % um das Referenzverhältnis gilt als fair
 type G = 'DL' | 'LB' | 'DB';
 type OG = 'QB' | 'RBTE' | 'WR';

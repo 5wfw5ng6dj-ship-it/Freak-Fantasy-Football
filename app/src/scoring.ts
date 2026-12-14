@@ -42,10 +42,39 @@ const isIdpKey = (k: string) => k.startsWith('idp_');
 /** Freak-Regel: RB, TE und WR bekommen Punkte pro First Down (Rush und Receiving); Standard 0,5, je Liga 0, 0,5 oder 1. */
 export const FD_VALUES = [0, 0.5, 1];
 export function fdBonus(ov?: ScoringOverride | null): number { const v = ov?.all?.rush_fd; return v != null && FD_VALUES.includes(v) ? v : 0.5; }
+/** Stats der Team-Defense (in Freak FF nur direkt, nicht in den Duellen); Stopps gegen den Kicker extra. */
+export const STOP_KEYS = ['def_forced_punts', 'def_4_and_stop'];
+const DEF_EXTRA = ['sack', 'sack_yd', 'int', 'int_ret_yd', 'fum_rec', 'fum_ret_yd', 'ff', 'safe', 'blk_kick', 'blk_kick_ret_yd', 'fg_ret_yd', 'qb_hit', 'tkl', 'tkl_ast', 'tkl_loss', 'tkl_solo', 'fum_rec_td', 'def_td', 'st_td'];
+export const isDefKey = (k: string) => !STOP_KEYS.includes(k) && (/^(pts_allow|yds_allow|def_|bonus_def_)/.test(k) || DEF_EXTRA.includes(k));
+/** Big Plays der Team-Defense: Freak-Werte, eigene Werte der Liga ersetzen bzw. ergänzen sie. */
+export function defWeights(ov?: ScoringOverride | null): Sc {
+  const w: Sc = { ...BP_CUSTOM };
+  for (const [k, v] of Object.entries(ov?.all || {})) if (isDefKey(k)) { if (v) w[k] = v; else delete w[k]; }
+  return w;
+}
+/** Gewichte der Stopps gegen den Kicker (erzwungener Punt, gestoppter 4th Down). */
+export const stopWeights = (ov?: ScoringOverride | null) => ({ pu: ov?.all?.def_forced_punts ?? 0.5, fd: ov?.all?.def_4_and_stop ?? 1 });
+/** Scoring für RB/TE/WR und QB: Freak-Regeln (Fumble 0, Passing-FD 0, QB: Sack/Incompletion 0, INT −2), eigene Werte gehen vor. */
+export function skillScoring(SCO: Sc, ov?: ScoringOverride | null): { SKILL: Sc; QBS: Sc } {
+  const a = ov?.all || {}, FD = fdBonus(ov);
+  const SKILL: Sc = { ...SCO, fum: a.fum ?? 0, rush_fd: FD, rec_fd: FD, pass_fd: a.pass_fd ?? 0 };
+  const QBS: Sc = { ...SKILL, pass_sack: a.pass_sack ?? 0, pass_inc: a.pass_inc ?? 0, pass_int: a.pass_int ?? -2 };
+  return { SKILL, QBS };
+}
+/** Werte, die Freak FF ohne eigene Angaben verwendet (für die Anzeige der Felder mit Freak-Regel). */
+export function freakDefault(k: string, sc0: Sc): number | undefined {
+  const fixed: Sc = { fum: 0, pass_fd: 0, pass_sack: 0, pass_inc: 0, pass_int: -2, def_forced_punts: 0.5, def_4_and_stop: 1 };
+  if (k in fixed) return fixed[k];
+  if (isDefKey(k)) return BP_CUSTOM[k] ?? 0;
+  const c = customScoring(sc0);
+  if (/^(fg|xp)/.test(k) || ['idp_def_td', 'def_st_td', 'pr_yd'].includes(k)) return (c[k] ?? 0) !== (sc0[k] ?? 0) ? c[k] ?? 0 : undefined;
+  return undefined;
+}
 export function scoringWith(sc0: Sc, ov?: ScoringOverride | null) {
   const all = ov?.all || {}, off: Sc = {}, idp: Sc = {};
   for (const k in all) (isIdpKey(k) ? idp : off)[k] = all[k];
-  const SCO: Sc = customScoring({ ...sc0, ...off }), SC: Sc = { ...SCO, ...idp };
+  // Freak-Regeln (customScoring) gelten, eigene Werte der Liga gehen vor
+  const SCO: Sc = { ...customScoring({ ...sc0, ...off }), ...off }, SC: Sc = { ...SCO, ...idp };
   const SCG: Record<string, Sc> = {}, DG: Record<string, Sc> = {};
   for (const g of IDP_GROUPS) {
     const o = ov?.[g]; if (!o || !Object.keys(o).length) continue;
@@ -53,7 +82,7 @@ export function scoringWith(sc0: Sc, ov?: ScoringOverride | null) {
     for (const k in o) if (o[k] !== (SC[k] ?? 0)) DG[g][k] = o[k] - (SC[k] ?? 0);
   }
   /** Stats, deren Abweichung auf Sleeper-Punkte (IDP, K) aufgeschlagen wird – FG/PAT regelt customScoring selbst. */
-  const extraKeys = Object.keys(all).filter(k => !/^(fg|xp)/.test(k));
+  const extraKeys = Object.keys(all).filter(k => !/^(fg|xp)/.test(k) && !isDefKey(k) && !STOP_KEYS.includes(k));
   return { SC, SCO, SCG, DG, extraKeys };
 }
 

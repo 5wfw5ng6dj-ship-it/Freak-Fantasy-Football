@@ -14,7 +14,7 @@
  * Gemessen an den Ø Punkten je Team und Woche; dieselbe Regel gilt für 1, 2 und 3 Duelle.
  */
 import { DUEL_MODES, type DuelCount } from './duels.js';
-import { fdBonus, FD_VALUES, scoringWith, type ScoringOverride, type Sc } from './scoring.js';
+import { fdBonus, FD_VALUES, skillScoring, scoringWith, type ScoringOverride, type Sc } from './scoring.js';
 
 export const REF_LEAGUE = '1389959398931070976';
 /** IDP-Seite soll rund 95 % der Offense-Punkte holen – in jedem Duell gleich */
@@ -74,8 +74,7 @@ export function duelDefs(count: DuelCount): DuelDef[] {
 /** Gewichte je Gruppe so, wie build.ts sie anwendet (Offense mit den festen Duell-Regeln). */
 function weights(sc0: Sc, ov: ScoringOverride | null): Record<string, Sc> {
   const { SC, SCO, SCG } = scoringWith(sc0, ov);
-  const FD = fdBonus(ov), SKILL: Sc = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
-  const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
+  const { SKILL, QBS } = skillScoring(SCO, ov);
   return { QB: QBS, RBTE: SKILL, WR: SKILL, DL: SCG.DL || SC, LB: SCG.LB || SC, DB: SCG.DB || SC };
 }
 

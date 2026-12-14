@@ -49,14 +49,10 @@ export function fieldLabel(k: string): string {
   return k;
 }
 
-const FG = () => T('Freak-Regel: FG 3 Punkte bis 30 Yards, +0,2 je Yard darüber; Fehlschuss nach Distanz', 'Freak rule: FG 3 points up to 30 yards, +0.2 per yard beyond; misses by distance');
 const fixed = (de: string, en: string) => () => T(de, en);
-/** Felder, die Freak FF durch eigene Regeln ersetzt (Wert = was in der App gilt). */
+/** Nicht einzeln einstellbar: First Downs laufen über den Freak-Wert „First Down“ (Reiter Sonstiges). */
 const FIXED: Record<string, () => string> = {
-  fum: fixed('0 (Freak-Regel)', '0 (Freak rule)'), pass_inc: fixed('0 für QB (Freak-Regel)', '0 for QB (Freak rule)'), pass_sack: fixed('0 für QB (Freak-Regel)', '0 for QB (Freak rule)'),
-  pass_int: fixed('−2 für QB (Freak-Regel)', '−2 for QB (Freak rule)'), pass_fd: fixed('0 (Freak-Regel)', '0 (Freak rule)'),
-  rush_fd: fixed('über „First Down“ (unten)', 'via “First down” (below)'), rec_fd: fixed('über „First Down“ (unten)', 'via “First down” (below)'),
-  idp_def_td: fixed('6 (Freak-Regel)', '6 (Freak rule)'), st_td: fixed('6 (Freak-Regel)', '6 (Freak rule)'), pr_yd: fixed('0,1 (Freak-Regel)', '0.1 (Freak rule)'),
+  rush_fd: fixed('über „First Down“ (Sonstiges)', 'via “First down” (Misc)'), rec_fd: fixed('über „First Down“ (Sonstiges)', 'via “First down” (Misc)'),
 };
 
 const has = (keys: string[], k: string) => keys.includes(k);
@@ -74,17 +70,16 @@ export function categories(leagueKeys: string[]): Cat[] {
   const re = (k: string) => k === 'rec' || /^rec_/.test(k) || /^bonus_rec/.test(k) || has(['bonus_fd_te', 'bonus_fd_wr'], k);
   const ki = (k: string) => /^(fg|xp)/.test(k) && k !== 'fg_ret_yd';
   const idp = (k: string) => k.startsWith('idp_') || has(['bonus_tkl_10p', 'bonus_sack_2p'], k);
-  const misc = (k: string) => has(['fum', 'fum_lost', 'kr_yd', 'pr_yd', 'st_td', 'st_ff', 'st_fum_rec', 'st_tkl_solo'], k);
+  const misc = (k: string) => has(['fum', 'fum_lost', 'kr_yd', 'pr_yd', 'st_ff', 'st_fum_rec', 'st_tkl_solo'], k);
   return [
     cat('qb', () => T('Passing', 'Passing'), qb),
     cat('rush', () => T('Rushing', 'Rushing'), ru),
     cat('rec', () => T('Receiving', 'Receiving'), re),
     cat('misc', () => T('Sonstiges', 'Misc'), misc),
     cat('idp', () => 'IDP', idp, () => T('Leere Felder bei DL, LB oder DB = gleicher Wert wie „Alle“. IDP-Werte nur in Schritten von 0,5.', 'Empty DL, LB or DB fields = same value as “All”. IDP values in steps of 0.5 only.')),
-    cat('k', () => T('Kicker', 'Kicking'), ki, () => FG(), k => (/^fg/.test(k) ? T('Freak-Regel', 'Freak rule') : undefined)),
+    cat('k', () => T('Kicker', 'Kicking'), ki, () => T('Wirkt nicht auf das Verhältnis der Duelle – der Kicker punktet direkt. Freak-Standard: FG 3 Punkte bis 30 Yards, +0,2 je Yard darüber, Fehlschuss nach Distanz; eigene Werte ersetzen ihn.', 'Does not affect the duel balance – the kicker scores directly. Freak default: FG 3 points up to 30 yards, +0.2 per yard beyond, misses by distance; custom values replace it.')),
     cat('def', () => T('Team-Defense', 'Team defense'), () => true,
-      () => T('In Freak FF zählt die Team-Defense nur Big Plays mit festen Werten: INT 2, Fumble Recovery 2, Forced Fumble 1, Safety 4, Blocked Kick 2, TD 6. Dazu Stopps gegen den Kicker.', 'In Freak FF the team defense only counts big plays with fixed values: INT 2, fumble recovery 2, forced fumble 1, safety 4, blocked kick 2, TD 6. Plus stops against the kicker.'),
-      () => T('Freak-Regel', 'Freak rule')),
+      () => T('Wirkt nicht auf das Verhältnis der Duelle – die Team-Defense punktet direkt. Freak-Standard: nur Big Plays (INT 2, Fumble Recovery 2, Forced Fumble 1, Safety 4, Blocked Kick 2, TD 6), alles andere 0; erzwungener Punt 0,5 und 4th-Down-Stop 1 senken den Kicker-Boden des Gegners.', 'Does not affect the duel balance – the team defense scores directly. Freak default: big plays only (INT 2, fumble recovery 2, forced fumble 1, safety 4, blocked kick 2, TD 6), everything else 0; forced punt 0.5 and 4th-down stop 1 lower the opponent\'s kicker floor.')),
   ];
 }
 /** Schrittweite je Feld: IDP 0,5 (außer Yards), Yards 0,01, sonst 0,1. */

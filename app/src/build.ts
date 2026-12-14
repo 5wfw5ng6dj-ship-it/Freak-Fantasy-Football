@@ -5,7 +5,7 @@
 import { pyRound, PySum, pySum } from './pyround.js';
 import { duelCount, type DuelCount } from './duels.js';
 import { REF_LEAGUE, TRACK_KEYS } from './balance.js';
-import { BP_CUSTOM, fdBonus, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
+import { BP_CUSTOM, isDefKey, STOP_KEYS, defWeights, stopWeights, skillScoring, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
 import { applyLineups, type Lineups } from './lineup.js';
 import { hash64, type WeekCache } from './weekcache.js';
@@ -50,9 +50,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   // Abweichung vom Sleeper-Scoring für Spieler, deren Punkte aus Sleeper kommen (IDP in abgeschlossenen Wochen)
   for (const k in SC) if ((['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_') || extraKeys.includes(k)) && SC[k] !== (SC0[k] ?? 0)) DSC[k] = SC[k] - (SC0[k] ?? 0);
   const U: Record<string, any> = Object.fromEntries((users as any[]).map(u => [u.user_id, u]));
-  const BP = BP_CUSTOM;
-  const FD = fdBonus(opt.scoringOverride), SKILL: Sc = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
-  const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
+  const BP = defWeights(opt.scoringOverride), STW = stopWeights(opt.scoringOverride);
+  const { SKILL, QBS } = skillScoring(SCO, opt.scoringOverride);
   const offpos = (pid: string) => { for (const f of [P[pid].position, ...(P[pid].fantasy_positions || [])]) if (OFF.has(M[f])) return M[f]; return undefined; };
   const group = (slot: string, pid: string): string | undefined => {
     if (slot === 'FLEX' || slot === 'REC_FLEX' || slot === 'SUPER_FLEX' || slot === 'WRRB_FLEX') return offpos(pid);
@@ -133,7 +132,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
       }
     }
     const bps = new PySum(); for (const k in BP) bps.add(BP[k] * (ds[k] ?? 0)); const bp = bps.value;
-    return { t: x.roster_id, qbt, o: orig, p: pl, def: dfn || '', st: pyRound(0.5 * pu + 1.0 * fd, 2), pu, fd, bx, bp: pyRound(bp, 2) };
+    return { t: x.roster_id, qbt, o: orig, p: pl, def: dfn || '', st: pyRound(STW.pu * pu + STW.fd * fd, 2), pu, fd, bx, bp: pyRound(bp, 2) };
   }
 
   // Schlüssel einer abgeschlossenen Woche: alles, was sideOf(…, proj = false) liest – Scoring, Plätze, Matchups (mit Startern und
@@ -264,7 +263,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     if (DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
   }
   const data = {
-    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), olp: olproj, ol, picks: picksAll, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
+    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), ...(opt.scoringOverride?.all && Object.keys(opt.scoringOverride.all).some(k => isDefKey(k) || STOP_KEYS.includes(k)) ? { bpw: BP, stw: STW } : {}), olp: olproj, ol, picks: picksAll, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
     playoffTeams: L.settings.playoff_teams, teams, weeks, next: nxt, fut, po, regEnd: REG,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));

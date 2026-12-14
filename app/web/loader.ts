@@ -10,7 +10,7 @@ import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, closeEditor, type LocalStore } from './editor.js';
 import { Cloud, type Status } from './cloud.js';
 import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, BONUS_IDP, BONUS_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
-import { customScoring, fdBonus, type ScoringOverride, type Sc } from '../src/scoring.js';
+import { customScoring, fdBonus, freakDefault, type ScoringOverride, type Sc } from '../src/scoring.js';
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
 import { idpStarters, duelCount, DUEL_COUNTS, type DuelCount } from '../src/duels.js';
 import { synthSource } from './synth.js';
@@ -606,16 +606,18 @@ const anyLabel = (k: string) => (STAT_LABEL[k] || k === 'fd' ? lab(k) : fieldLab
 function customEditor(c: Ctx, start: ScoringOverride, done: (ov: ScoringOverride) => void) {
   const cats = categories(Object.keys(c.sc0));
   const sv = (k: string) => c.sc0[k] ?? 0;
+  // Ausgangswert in Freak FF: Freak-Regel (Kicker, Team-Defense, Fumble …), sonst der Sleeper-Wert
+  const base = (k: string) => freakDefault(k, c.sc0) ?? sv(k);
   const allV: Record<string, number> = { ...(start.all || {}) };
   let fd = fdBonus(start); delete allV.rush_fd; delete allV.rec_fd;
   const pos: Record<'DL' | 'LB' | 'DB', Record<string, number>> = { DL: { ...(start.DL || {}) }, LB: { ...(start.LB || {}) }, DB: { ...(start.DB || {}) } };
-  const cur = (k: string) => allV[k] ?? sv(k);
+  const cur = (k: string) => allV[k] ?? base(k);
   let tab = cats[0].id;
   const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.className = 'ffl-ed2'; document.body.appendChild(box);
   const snap = (k: string, v: number) => { const st = fieldStep(k); return Math.min(50, Math.max(-50, Math.round(Math.round(v / st) * st * 100) / 100)); };
   const result = (): ScoringOverride => {
     const ov: ScoringOverride = {};
-    for (const [k, v] of Object.entries(allV)) if (v !== sv(k)) (ov.all ||= {})[k] = v;
+    for (const [k, v] of Object.entries(allV)) if (v !== base(k)) (ov.all ||= {})[k] = v;
     if (fd !== fdBonus(null)) { (ov.all ||= {}).rush_fd = fd; ov.all.rec_fd = fd; }
     for (const g of ['DL', 'LB', 'DB'] as const) for (const [k, v] of Object.entries(pos[g])) if (v !== cur(k)) (ov[g] ||= {})[k] = v;
     return ov;
@@ -626,12 +628,12 @@ function customEditor(c: Ctx, start: ScoringOverride, done: (ov: ScoringOverride
     const nChg = Object.keys(result().all || {}).length + (['DL', 'LB', 'DB'] as const).reduce((a, g) => a + Object.keys(result()[g] || {}).length, 0);
     const inp = (k: string, g: string, v: number | undefined, ph = '') => `<input type="number" inputmode="decimal" step="${fieldStep(k)}" data-k="${k}" data-g="${g}" value="${v ?? ''}" placeholder="${ph}">`;
     const row = (f: { key: string; label: string; fixed?: string }) => {
-      const chg = !f.fixed && cur(f.key) !== sv(f.key);
+      const chg = !f.fixed && cur(f.key) !== base(f.key), fr = freakDefault(f.key, c.sc0) !== undefined;
       if (f.fixed) return `<tr class="fx"><td>${esc(f.label)}</td><td>${nf(sv(f.key), 2)}</td><td colspan="${idp ? 4 : 1}"><small>${esc(f.fixed)}</small></td></tr>`;
-      return `<tr${chg ? ' class="chg"' : ''}><td>${esc(f.label)}</td><td>${nf(sv(f.key), 2)}</td><td>${inp(f.key, 'all', cur(f.key))}</td>${idp ? (['DL', 'LB', 'DB'] as const).map(g => `<td>${f.key.startsWith('idp_') ? inp(f.key, g, pos[g][f.key], '=') : ''}</td>`).join('') : ''}</tr>`;
+      return `<tr${chg ? ' class="chg"' : ''}><td>${esc(f.label)}${fr ? ` <small>${T('Freak-Standard', 'Freak default')} ${nf(base(f.key), 2)}</small>` : ''}</td><td>${nf(sv(f.key), 2)}</td><td>${inp(f.key, 'all', cur(f.key))}</td>${idp ? (['DL', 'LB', 'DB'] as const).map(g => `<td>${f.key.startsWith('idp_') ? inp(f.key, g, pos[g][f.key], '=') : ''}</td>`).join('') : ''}</tr>`;
     };
     box.innerHTML = `<div class="box" style="width:min(680px,100%)"><div class="hd2"><h2>${T('Eigene Werte', 'Custom values')}</h2>${langBar()}<button class="x" aria-label="${T('Fertig', 'Done')}">×</button></div>
-      <p class="note">${T('Alle Scoring-Felder von Sleeper. „Sleeper“ = Wert eurer Liga bei Sleeper, daneben der Wert in Freak FF. Felder mit Freak-Regel sind fest.', 'All Sleeper scoring fields. “Sleeper” = your league\'s value on Sleeper, next to it the value in Freak FF. Fields with a Freak rule are fixed.')} <b>${T(`${nChg} Abweichungen`, `${nChg} changes`)}</b></p>
+      <p class="note">${T('Alle Scoring-Felder von Sleeper. „Sleeper“ = Wert eurer Liga bei Sleeper, daneben der Wert in Freak FF. Wo Freak FF eine eigene Regel hat, steht dort der Freak-Standard.', 'All Sleeper scoring fields. “Sleeper” = your league\'s value on Sleeper, next to it the value in Freak FF. Where Freak FF has its own rule, it starts from the Freak default.')} <b>${T(`${nChg} Abweichungen`, `${nChg} changes`)}</b></p>
       <div class="tabs">${cats.map(x => `<button type="button" data-tab="${x.id}" class="${x.id === tab ? 'cur' : ''}">${x.label()}</button>`).join('')}</div>
       ${ct.note ? `<p class="note">${esc(ct.note())}</p>` : ''}
       <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>${idp ? T('Alle', 'All') : 'Freak FF'}</th>${idp ? '<th>DL</th><th>LB</th><th>DB</th>' : ''}</tr></thead><tbody>
@@ -669,7 +671,8 @@ function setupDialog(c: Ctx) {
     const empty = !Object.keys(ov).some(g => Object.keys((ov as any)[g] || {}).length);
     const ev = b.evaluate(empty ? null : ov);
     const diffRows = rows.filter((r, i) => vals[i] !== r.sleeper);
-    const label = (r: SRow) => `${anyLabel(r.key)}${r.scope === 'all' ? '' : ` <small>${T('nur', 'only')} ${r.scope}</small>`}${r.key === 'fd' ? ` <small>${T('Freak-Regel, Standard 0,5', 'Freak rule, default 0.5')}</small>` : ''}`;
+    const fdef = (k: string) => (k === 'fd' ? undefined : freakDefault(k, c.sc0));
+    const label = (r: SRow) => `${anyLabel(r.key)}${r.scope === 'all' ? '' : ` <small>${T('nur', 'only')} ${r.scope}</small>`}${r.key === 'fd' ? ` <small>${T('Freak-Regel, Standard 0,5', 'Freak rule, default 0.5')}</small>` : fdef(r.key) !== undefined ? ` <small>${T('Freak-Standard', 'Freak default')} ${nf(fdef(r.key)!, 2)}</small>` : ''}`;
     const modeTxt = { sug: T('Fairer Vorschlag', 'Fair suggestion'), sleeper: T('Sleeper-Scoring unverändert', 'Keep Sleeper scoring'), own: T('Eigene Werte', 'Custom values') };
     q('#su-body').innerHTML = `<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2>${langBar()}</div>
     ${confirm ? `<p>${T('Bitte prüfen und bestätigen. <b>Danach stehen Duelle und Scoring fest</b> – ändern geht nur, wenn die Liga entfernt und neu eingerichtet wird.', 'Please check and confirm. <b>The duels and scoring are then fixed</b> – they can only be changed by removing the league and setting it up again.')}</p>

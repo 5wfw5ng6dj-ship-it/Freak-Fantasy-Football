@@ -491,7 +491,7 @@ const pickN = (c: Ctx, n: DuelCount): Pick<LeagueCfg, 'duels'> => ({ duels: n ==
 const nf = (x: number, d = 1) => x.toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d });
 const half = (x: number) => Math.min(30, Math.max(-10, Math.round(x * 2) / 2));
 const lab = (k: string) => statLabel(k, STAT_LABEL[k]);
-const WHY = () => T('In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie in unserer Referenzliga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.', 'In every duel IDP players defend against offensive players. A duel is fair when the IDP side scores about as many points relative to the offense as in our reference league. How many points each side scores depends on the number of slots, the number of managers and the scoring.');
+const WHY = () => T('In jedem Duell verteidigen IDP-Spieler gegen Offense-Spieler. Fair ist ein Duell, wenn die IDP-Seite im Verhältnis zur Offense etwa so viele Punkte holt wie im Freak-Standard (Sleeper-Standard mit 0,5 PPR, IDP ohne Boni, Passing-TD 6 und QB-Boni für 300 und 400 Passing-Yards) in einer großen IDP-Liga. Wie viele Punkte jede Seite holt, hängt von der Zahl der Plätze, der Zahl der Manager und dem Scoring ab.', 'In every duel IDP players defend against offensive players. A duel is fair when the IDP side scores about as many points relative to the offense as in the Freak standard (Sleeper standard with 0.5 PPR, IDP without bonuses, 6-point passing TDs and QB bonuses for 300 and 400 passing yards) in a large IDP league. How many points each side scores depends on the number of slots, the number of managers and the scoring.');
 function modeText(c: Ctx, n: DuelCount = c.b.count) {
   const k = c.sugN, few = c.idpN >= 5 && k === 1;
   const shape = (m: number) => m === 3 ? T('QB gegen DL, RB+TE gegen LB, WR gegen DB.', 'QB vs DL, RB+TE vs LB, WR vs DB.')
@@ -513,7 +513,7 @@ function overlay(html: string, wide = false) {
 function shareTable(b: Suggestion, cols: [string, DuelVal[]][]) {
   return `<table class="bal sh"><thead><tr><th>${T('Duell', 'Duel')}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}<th>${T('Ziel', 'Target')}</th></tr></thead><tbody>
   ${b.duels.map((d, i) => `<tr><td>${d.label}</td>${cols.map(([, v]) => { const e = b.errors(v)[i], ok = Math.abs(e) <= TOL; return `<td${ok ? '' : ' style="color:#c2410c"'}>${nf(v[i].O)} : ${nf(v[i].I)}<br><small>IDP ${Math.round((v[i].I / v[i].O) * 100)} %</small></td>`; }).join('')}<td>${Math.round(d.ratio * 100)} %</td></tr>`).join('')}
-  </tbody></table><p class="note">${T(`Ø Punkte je Team und Woche: Offense : IDP (${esc(b.basis)}). Ziel = IDP-Anteil an der Offense wie in der Referenzliga, ±10 % gelten als fair.`, `Avg points per team and week: offense : IDP (${esc(tr(b.basis))}). Target = IDP share of offense as in the reference league; ±10 % counts as fair.`)}</p>`;
+  </tbody></table><p class="note">${T(`Ø Punkte je Team und Woche: Offense : IDP (${esc(b.basis)}). Ziel = IDP-Anteil an der Offense wie im Freak-Standard, ±10 % gelten als fair.`, `Avg points per team and week: offense : IDP (${esc(tr(b.basis))}). Target = IDP share of offense as in the Freak standard; ±10 % counts as fair.`)}</p>`;
 }
 function changeList(c: Ctx, ov: ScoringOverride) {
   const rows = c.b.changes.length ? c.b.changes : [];

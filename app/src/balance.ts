@@ -10,16 +10,19 @@
  * dass bei weniger Plätzen oder weniger Teams bessere Spieler starten. Die Punkte jeder Gruppe sind linear in den
  * Gewichten (Σ Stat × Gewicht), deshalb lässt sich jeder Vorschlag ohne Neuberechnung der Liga bewerten.
  *
- * Referenz „IDP Dynasty“ (16 Teams; 3 DL, 3 LB, 4 DB + IDP-Flex), Wochen 1–13 der Saison 2026:
- *   Ø DL 27,50 / Ø QB 28,16 = 0,976 · Ø LB 40,35 / Ø RB+TE 44,81 = 0,901 · Ø DB 36,47 / Ø WR 38,26 = 0,953
- *   alle IDP / alle Offense = 104,32 / 111,23 = 0,938 (Ziel für zusammengelegte Duelle)
+ * Zielwerte aus dem Freak-Standard: Sleeper-Standard (0,5 PPR, IDP ohne Boni) plus QB-Boni (Passing-TD 6, je 3 Punkte
+ * ab 300 und ab 400 Passing-Yards), gemessen im großen Format der Liga „IDP Dynasty“ (16 Teams; 3 DL, 3 LB, 4 DB +
+ * IDP-Flex; Wochen 1–13 der Saison 2026): Ø QB 21,2 · RB+TE 36,4 · WR 35,0 · DL 34,8 · LB 46,9 · DB 45,2.
+ * Je Duellmodus wird das Muster so skaliert, dass alle IDP zusammen 0,938 der beteiligten Offense holen (wie bisher):
+ *   3 Duelle: QB↔DL 1,123 · RB+TE↔LB 0,882 · WR↔DB 0,885
+ *   2 Duelle: RB+TE↔DL+LB 1,183 · WR↔DB 0,682
+ *   1 Duell:  RB+TE+WR↔alle IDP 0,938
  */
 import { DUEL_MODES, type DuelCount } from './duels.js';
 import { fdBonus, FD_VALUES, scoringWith, type ScoringOverride, type Sc } from './scoring.js';
 
 export const REF_LEAGUE = '1389959398931070976';
-export const REF_RATIO = { DL: 0.976, LB: 0.901, DB: 0.953 } as const;
-export const REF_ALL = 0.938;
+export const TARGETS: Record<DuelCount, number[]> = { 3: [1.123, 0.882, 0.885], 2: [1.183, 0.682], 1: [0.938] };
 export const TOL = 0.10;          // ±10 % um das Referenzverhältnis gilt als fair
 type G = 'DL' | 'LB' | 'DB';
 type OG = 'QB' | 'RBTE' | 'WR';
@@ -33,12 +36,12 @@ export const BONUS_IDP = ['bonus_tkl_10p', 'bonus_sack_2p', 'idp_pass_def_3p'];
 /** Obergrenze, falls die Liga den Bonus bisher gar nicht nutzt. */
 const BONUS_MAX: Record<string, number> = { bonus_tkl_10p: 5, bonus_sack_2p: 4, idp_pass_def_3p: 5 };
 /** Positionsabhängiges PPR von Sleeper (z. B. TE-Premium): Zusatzpunkte je Catch für eine Position. */
-export const BONUS_OFF = ['bonus_rec_rb', 'bonus_rec_te', 'bonus_rec_wr'];
+export const BONUS_OFF = ['bonus_rec_rb', 'bonus_rec_te', 'bonus_rec_wr', 'bonus_pass_yd_300', 'bonus_pass_yd_400'];
 export const TRACK_KEYS = [...ADJ_IDP, ...ADJ_OFF, ...BONUS_IDP, ...BONUS_OFF];
 export const STAT_LABEL: Record<string, string> = {
   idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assisted Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit',
   idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery',
-  rec: 'Reception (PPR)', fd: 'First Down (RB, TE, WR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD',
+  rec: 'Reception (PPR)', fd: 'First Down (RB, TE, WR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD', bonus_pass_yd_300: 'QB-Bonus 300+ Passing-Yards', bonus_pass_yd_400: 'QB-Bonus 400+ Passing-Yards',
   bonus_tkl_10p: 'Bonus 10+ Tackles', bonus_sack_2p: 'Bonus 2+ Sacks', idp_pass_def_3p: 'Bonus 3+ Pässe verteidigt',
   bonus_rec_rb: 'PPR-Bonus RB', bonus_rec_te: 'PPR-Bonus TE', bonus_rec_wr: 'PPR-Bonus WR',
 };
@@ -65,9 +68,9 @@ export interface Suggestion {
 const snap = (x: number) => Math.round(x * 2) / 2;
 
 export function duelDefs(count: DuelCount): DuelDef[] {
-  return DUEL_MODES[count].filter(([, d]) => d.length).map(([o, d]) => ({
+  return DUEL_MODES[count].filter(([, d]) => d.length).map(([o, d], i) => ({
     off: o as OG[], def: d as G[], label: `${o.map(x => LAB[x]).join('+')} ↔ ${d.map(x => LAB[x]).join('+')}`,
-    ratio: count === 3 ? REF_RATIO[d[0] as G] : REF_ALL,
+    ratio: TARGETS[count][i],
   }));
 }
 
@@ -143,6 +146,11 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
   {
     const k = 'rec', b = W0.RBTE[k] ?? 0, gs = OFFG.filter(g => C[g][k]);
     if (gs.length && [0, 0.5, 1].includes(b)) { base[k] = b; params.push({ key: k, scope: 'all', groups: gs, lo: 0, hi: 1, b }); }
+  }
+  // QB-Boni (nur der QB): Passing-TD höchstens 6, je höchstens 3 Punkte ab 300 und ab 400 Passing-Yards
+  for (const [k, top] of [['pass_td', 6], ['bonus_pass_yd_300', 3], ['bonus_pass_yd_400', 3]] as [string, number][]) {
+    const b = W0.QB[k] ?? 0; if (!C.QB[k] || b >= top) continue;
+    base[k] = b; params.push({ key: k, scope: 'all', groups: ['QB'], lo: b, hi: top, b });
   }
   // First Down (Rush und Receiving zusammen) für RB, TE und WR: 0, 0,5 oder höchstens 1
   {

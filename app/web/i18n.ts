@@ -24,7 +24,7 @@ const STAT_EN: Record<string, string> = {
   idp_tkl_solo: 'Solo tackle', idp_tkl_ast: 'Assisted tackle', idp_tkl_loss: 'Tackle for loss', idp_sack: 'Sack', idp_qb_hit: 'QB hit',
   idp_pass_def: 'Pass defended', idp_int: 'Interception', idp_ff: 'Forced fumble', idp_fum_rec: 'Fumble recovery',
   bonus_tkl_10p: 'Bonus 10+ tackles', bonus_sack_2p: 'Bonus 2+ sacks', idp_pass_def_3p: 'Bonus 3+ passes defended',
-  rec: 'Reception (PPR)', fd: 'First down (RB, TE, WR)', rec_td: 'Receiving TD', rush_td: 'Rushing TD', pass_td: 'Passing TD',
+  rec: 'Reception (PPR)', fd: 'First down (RB, TE, WR)', rec_td: 'Receiving TD', rush_td: 'Rushing TD', pass_td: 'Passing TD', bonus_pass_yd_300: 'QB bonus 300+ passing yards', bonus_pass_yd_400: 'QB bonus 400+ passing yards',
   bonus_rec_rb: 'PPR bonus RB', bonus_rec_te: 'PPR bonus TE', bonus_rec_wr: 'PPR bonus WR',
 };
 export const statLabel = (k: string, de: string | undefined) => (isEn() ? STAT_EN[k] || de || k : de || k);

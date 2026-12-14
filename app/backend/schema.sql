@@ -208,6 +208,10 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_commish(l) then raise exception 'Nur der Kommissar kann Liga-Einstellungen ändern'; end if;
   if jsonb_typeof(s) <> 'object' then raise exception 'Ungültige Einstellungen'; end if;
+  -- Duelle und Scoring werden einmal beim Einrichten festgelegt; ändern nur über Entfernen und neu Einrichten
+  if coalesce((select (settings->>'scoringDecided')::boolean from leagues where league_id = l), false) then
+    raise exception 'Die Liga ist bereits eingerichtet. Ändern geht nur, wenn die Liga entfernt und neu eingerichtet wird.';
+  end if;
   -- Ligaeigenes Scoring: {all: {Stat: Zahl}, DL|LB|DB: {idp_…: Zahl}} zwischen −50 und 50;
   -- IDP-Stats (außer Yards) nur in Schritten von 0,5
   if s ? 'scoringOverride' and s->'scoringOverride' <> 'null'::jsonb then
@@ -228,6 +232,15 @@ begin
 end $$;
 grant execute on function set_settings to authenticated;
 revoke execute on function set_settings from anon, public;
+-- Liga ganz entfernen (Mitglieder, Einladungen, Aufstellungen, OL-Wahl, Einstellungen); danach neu aktivierbar
+create or replace function delete_league(l text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_commish(l) then raise exception 'Nur der Kommissar kann die Liga entfernen'; end if;
+  delete from leagues where league_id = l;
+end $$;
+grant execute on function delete_league to authenticated;
+revoke execute on function delete_league from anon, public;
 -- Hilfsfunktionen nur für eingeloggte Nutzer (sonst ohnehin immer „nein“)
 revoke execute on function my_roster, is_commish, is_member from anon, public;
 grant execute on function my_roster, is_commish, is_member to authenticated;

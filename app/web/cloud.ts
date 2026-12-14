@@ -67,6 +67,13 @@ export class Cloud {
   createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }
   members() { return this.call<Member[]>('league_members', { l: this.leagueId }).then(r => ({ data: r.data || [], error: r.error })); }
   removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
+  /** Festgelegte Duelle und Scoring der Liga für alle, die nicht Mitglied sind (null = Liga nicht eingerichtet). */
+  async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 2 | 3 | null } | null> {
+    const r = await this.call<{ league_id: string; scoring_override: any; duels?: number | null }[]>('public_leagues', {});
+    const x = (r.data || []).find(l => l.league_id === this.leagueId);
+    return x ? { scoringDecided: true, scoringOverride: x.scoring_override || null, duels: ([1, 2, 3] as const).find(n => n === x.duels) ?? null } : null;
+  }
+  deleteLeague() { return this.call('delete_league', { l: this.leagueId }).then(r => r.error); }
   setSettings(s: Record<string, unknown>) { return this.call('set_settings', { l: this.leagueId, s }).then(r => r.error); }
   saveLineup(season: string, week: number, starters: string[]) { return this.call('save_lineup', { l: this.leagueId, s: season, w: week, st: starters }).then(r => r.error); }
   saveOl(season: string, week: number, pick: OLPick) { return this.call('save_ol_pick', { l: this.leagueId, s: season, w: week, p: pick }).then(r => r.error); }

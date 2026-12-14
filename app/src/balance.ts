@@ -10,19 +10,16 @@
  * dass bei weniger Plätzen oder weniger Teams bessere Spieler starten. Die Punkte jeder Gruppe sind linear in den
  * Gewichten (Σ Stat × Gewicht), deshalb lässt sich jeder Vorschlag ohne Neuberechnung der Liga bewerten.
  *
- * Zielwerte aus dem Freak-Standard: Sleeper-Standard (0,5 PPR, IDP ohne Boni) mit Passing-TD 6, gemessen im großen
- * Format der Liga „IDP Dynasty“ (16 Teams; 3 DL, 3 LB, 4 DB + IDP-Flex; Wochen 1–13 der Saison 2026):
- * Ø QB 20,5 · RB+TE 36,4 · WR 35,0 · DL 34,8 · LB 46,9 · DB 45,2.
- * Je Duellmodus wird das Muster so skaliert, dass alle IDP zusammen 0,938 der beteiligten Offense holen (wie bisher):
- *   3 Duelle: QB↔DL 1,153 · RB+TE↔LB 0,875 · WR↔DB 0,878
- *   2 Duelle: RB+TE↔DL+LB 1,183 · WR↔DB 0,682
- *   1 Duell:  RB+TE+WR↔alle IDP 0,938
+ * Ziel für jedes Duell: Die IDP-Seite holt rund 95 % der Punkte der Offense-Seite (±10 % gelten als fair).
+ * Gemessen an den Ø Punkten je Team und Woche; dieselbe Regel gilt für 1, 2 und 3 Duelle.
  */
 import { DUEL_MODES, type DuelCount } from './duels.js';
 import { fdBonus, FD_VALUES, scoringWith, type ScoringOverride, type Sc } from './scoring.js';
 
 export const REF_LEAGUE = '1389959398931070976';
-export const TARGETS: Record<DuelCount, number[]> = { 3: [1.153, 0.875, 0.878], 2: [1.183, 0.682], 1: [0.938] };
+/** IDP-Seite soll rund 95 % der Offense-Punkte holen – in jedem Duell gleich */
+export const TARGET = 0.95;
+export const TARGETS: Record<DuelCount, number[]> = { 3: [TARGET, TARGET, TARGET], 2: [TARGET, TARGET], 1: [TARGET] };
 export const TOL = 0.10;          // ±10 % um das Referenzverhältnis gilt als fair
 type G = 'DL' | 'LB' | 'DB';
 type OG = 'QB' | 'RBTE' | 'WR';

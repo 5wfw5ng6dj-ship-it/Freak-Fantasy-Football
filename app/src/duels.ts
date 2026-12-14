@@ -2,9 +2,10 @@
  * Duell-Varianten. Ligen mit wenigen IDP-Plätzen spielen weniger Duelle, damit die Defense nicht künstlich
  * aufgepumpt werden muss:
  *   3 Duelle (≥ 9 IDP-Starter): QB ↔ DL, RB+TE ↔ LB, WR ↔ DB
- *   2 Duelle (5–8, davon ≥ 3 DB-Plätze): QB punktet direkt, RB+TE ↔ DL+LB, WR ↔ DB
- *     (mit weniger als 3 DB-Plätzen wäre WR ↔ DB nur mit extremen Werten fair → 1 Duell)
- *   1 Duell  (≤ 4, oder 5–8 mit < 3 DB-Plätzen): QB punktet direkt, RB+TE+WR ↔ DL+LB+DB
+ *   2 Duelle (5–8, mehr DB- als reine WR-Plätze): QB punktet direkt, RB+TE ↔ DL+LB, WR ↔ DB
+ *     (sonst stünden mehr WR gegen weniger DB, WR ↔ DB wäre nur mit extremen Werten fair → 1 Duell;
+ *      Flex-Plätze verteilen sich im Schnitt etwa gleich auf beide Seiten)
+ *   1 Duell  (≤ 4, oder 5–8 mit DB-Plätzen ≤ WR-Plätzen): QB punktet direkt, RB+TE+WR ↔ DL+LB+DB
  * „Direkt“ = volle Punkte inkl. OL-Boost, ohne K-Boden. Der K-Boden verteilt sich auf die echten Duelle:
  * max(0, (K − Stops) / Anzahl Duelle), der Kicker ist also insgesamt gleich viel wert.
  */
@@ -22,8 +23,10 @@ export const idpStarters = (rp: string[]) => rp.filter(s => IDP_SLOTS.has(s)).le
 const DB_SLOTS = new Set(['DB', 'CB', 'S', 'SS', 'FS']);
 /** Reine DB-Plätze (ohne IDP-Flex). */
 export const dbSlots = (rp: string[]) => rp.filter(s => DB_SLOTS.has(s)).length;
-/** Anzahl der Duelle streng aus den IDP-Plätzen. */
+/** Reine WR-Plätze (ohne Flex). */
+export const wrSlots = (rp: string[]) => rp.filter(s => s === 'WR').length;
+/** Anzahl der Duelle streng aus den Kaderplätzen. */
 export function duelCount(rp: string[]): DuelCount {
   const n = idpStarters(rp);
-  return n >= 9 ? 3 : n >= 5 && dbSlots(rp) >= 3 ? 2 : 1;
+  return n >= 9 ? 3 : n >= 5 && dbSlots(rp) > wrSlots(rp) ? 2 : 1;
 }

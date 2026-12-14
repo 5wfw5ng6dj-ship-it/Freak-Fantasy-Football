@@ -60,9 +60,10 @@ var IDP_SLOTS = /* @__PURE__ */ new Set(["DL", "DE", "DT", "NT", "LB", "ILB", "O
 var idpStarters = (rp) => rp.filter((s) => IDP_SLOTS.has(s)).length;
 var DB_SLOTS = /* @__PURE__ */ new Set(["DB", "CB", "S", "SS", "FS"]);
 var dbSlots = (rp) => rp.filter((s) => DB_SLOTS.has(s)).length;
+var wrSlots = (rp) => rp.filter((s) => s === "WR").length;
 function duelCount(rp) {
   const n = idpStarters(rp);
-  return n >= 9 ? 3 : n >= 5 && dbSlots(rp) >= 3 ? 2 : 1;
+  return n >= 9 ? 3 : n >= 5 && dbSlots(rp) > wrSlots(rp) ? 2 : 1;
 }
 
 // src/scoring.ts
@@ -1070,7 +1071,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "55dade2b7240" : "dev";
+var ENGINE = true ? "f8eb4f32861e" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

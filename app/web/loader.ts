@@ -483,10 +483,10 @@ function modeCore(c: Ctx) {
   const n = c.b.count, few = c.idpN >= 5 && n === 1;
   if (isEn()) return n === 3 ? `Your league has ${c.idpN} IDP starters and therefore plays three duels: QB vs DL, RB+TE vs LB, WR vs DB.`
     : n === 2 ? `Your league has ${c.idpN} IDP starters and therefore plays two duels: RB+TE vs DL+LB, WR vs DB. The QB scores directly (full points plus OL boost).`
-    : `Your league has ${c.idpN} IDP starters${few ? ', but fewer than three DB slots,' : ''} and therefore plays one duel: RB+TE+WR vs all IDP. The QB scores directly (full points plus OL boost).${few ? ' A separate WR vs DB duel would only be fair with extreme values given so few DBs.' : ''}`;
+    : `Your league has ${c.idpN} IDP starters${few ? ', but no more DB slots than WR slots,' : ''} and therefore plays one duel: RB+TE+WR vs all IDP. The QB scores directly (full points plus OL boost).${few ? ' A separate WR vs DB duel would put more WRs against fewer DBs and only be fair with extreme values.' : ''}`;
   return n === 3 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit drei Duellen: QB gegen DL, RB+TE gegen LB, WR gegen DB.`
     : n === 2 ? `Eure Liga hat ${c.idpN} IDP-Starter und spielt deshalb mit zwei Duellen: RB+TE gegen DL+LB, WR gegen DB. Der QB punktet direkt (volle Punkte und OL-Boost).`
-    : `Eure Liga hat ${c.idpN} IDP-Starter${few ? `, aber weniger als drei DB-Plätze,` : ''} und spielt deshalb mit einem Duell: RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).${few ? ' Ein eigenes Duell WR gegen DB wäre mit so wenigen DB nur mit extremen Werten fair.' : ''}`;
+    : `Eure Liga hat ${c.idpN} IDP-Starter${few ? `, aber nicht mehr DB- als WR-Plätze,` : ''} und spielt deshalb mit einem Duell: RB+TE+WR gegen alle IDP. Der QB punktet direkt (volle Punkte und OL-Boost).${few ? ' Ein eigenes Duell WR gegen DB stellte mehr WR gegen weniger DB und wäre nur mit extremen Werten fair.' : ''}`;
 }
 function overlay(html: string, wide = false) {
   const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.innerHTML = `<div class="box"${wide ? ' style="width:min(640px,100%)"' : ''}>${html}</div>`; document.body.appendChild(box);

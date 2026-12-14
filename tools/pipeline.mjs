@@ -56,14 +56,10 @@ var pySum = (xs) => {
 };
 
 // src/duels.ts
-var IDP_SLOTS = /* @__PURE__ */ new Set(["DL", "DE", "DT", "NT", "LB", "ILB", "OLB", "DB", "CB", "S", "SS", "FS", "IDP_FLEX"]);
-var idpStarters = (rp) => rp.filter((s) => IDP_SLOTS.has(s)).length;
-var DB_SLOTS = /* @__PURE__ */ new Set(["DB", "CB", "S", "SS", "FS"]);
-var dbSlots = (rp) => rp.filter((s) => DB_SLOTS.has(s)).length;
-var wrSlots = (rp) => rp.filter((s) => s === "WR").length;
+var GROUP_SLOTS = { DL: ["DL", "DE", "DT", "NT"], LB: ["LB", "ILB", "OLB"], DB: ["DB", "CB", "S", "SS", "FS"] };
 function duelCount(rp) {
-  const n = idpStarters(rp);
-  return n >= 9 ? 3 : n >= 5 && dbSlots(rp) > wrSlots(rp) ? 2 : 1;
+  const flex = rp.includes("IDP_FLEX");
+  return Object.values(GROUP_SLOTS).every((g) => flex || rp.some((s) => g.includes(s))) ? 3 : 1;
 }
 
 // src/scoring.ts
@@ -1102,7 +1098,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "23950737d790" : "dev";
+var ENGINE = true ? "cea44841acd5" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");
@@ -1245,7 +1241,7 @@ async function main() {
       const R = await src.json("rosters"), ST = await src.json("state");
       const runOne = async (outDir, override, duels = null) => {
         const data = await buildLeague(src, { log: () => {
-        }, weekCache, engine: ENGINE, scoringOverride: override || null, duels: [1, 2, 3].includes(duels) ? duels : null });
+        }, weekCache, engine: ENGINE, scoringOverride: override || null, duels: [1, 3].includes(duels) ? duels : null });
         const extra = await buildExtra(src, data, { log: () => {
         } });
         const files = { data, ...extra };
@@ -1259,7 +1255,7 @@ async function main() {
       }
       const out = join3(ROOT, "ligen", id);
       const r = await runOne(out, lg.scoring_override, lg.duels);
-      const sig = leagueSig({ engine: ENGINE, leagueId: id, league: L, rosters: R, state: ST, lineups: app.lineups, ol: app.ol, scoringOverride: lg.scoring_override, duels: [1, 2, 3].includes(lg.duels) ? lg.duels : null });
+      const sig = leagueSig({ engine: ENGINE, leagueId: id, league: L, rosters: R, state: ST, lineups: app.lineups, ol: app.ol, scoringOverride: lg.scoring_override, duels: [1, 3].includes(lg.duels) ? lg.duels : null });
       const old = existsSync3(join3(out, "index.json")) ? JSON.parse(readFileSync3(join3(out, "index.json"), "utf8")) : null;
       const asof = r.changed || !old?.asof ? (/* @__PURE__ */ new Date()).toISOString() : old.asof;
       const meta = { league: id, name: L.name, season, sig, engine: ENGINE, asof, weeks: r.data.weeks.length, next: r.data.next?.week ?? null, files: r.names };

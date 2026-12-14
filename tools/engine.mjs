@@ -87,10 +87,28 @@ function fdBonus(ov) {
   const v = ov?.all?.rush_fd;
   return v != null && FD_VALUES.includes(v) ? v : 0.5;
 }
+var STOP_KEYS = ["def_forced_punts", "def_4_and_stop"];
+var DEF_EXTRA = ["sack", "sack_yd", "int", "int_ret_yd", "fum_rec", "fum_ret_yd", "ff", "safe", "blk_kick", "blk_kick_ret_yd", "fg_ret_yd", "qb_hit", "tkl", "tkl_ast", "tkl_loss", "tkl_solo", "fum_rec_td", "def_td", "st_td"];
+var isDefKey = (k) => !STOP_KEYS.includes(k) && (/^(pts_allow|yds_allow|def_|bonus_def_)/.test(k) || DEF_EXTRA.includes(k));
+function defWeights(ov) {
+  const w = { ...BP_CUSTOM };
+  for (const [k, v] of Object.entries(ov?.all || {})) if (isDefKey(k)) {
+    if (v) w[k] = v;
+    else delete w[k];
+  }
+  return w;
+}
+var stopWeights = (ov) => ({ pu: ov?.all?.def_forced_punts ?? 0.5, fd: ov?.all?.def_4_and_stop ?? 1 });
+function skillScoring(SCO, ov) {
+  const a = ov?.all || {}, FD = fdBonus(ov);
+  const SKILL = { ...SCO, fum: a.fum ?? 0, rush_fd: FD, rec_fd: FD, pass_fd: a.pass_fd ?? 0 };
+  const QBS = { ...SKILL, pass_sack: a.pass_sack ?? 0, pass_inc: a.pass_inc ?? 0, pass_int: a.pass_int ?? -2 };
+  return { SKILL, QBS };
+}
 function scoringWith(sc0, ov) {
   const all = ov?.all || {}, off = {}, idp = {};
   for (const k in all) (isIdpKey(k) ? idp : off)[k] = all[k];
-  const SCO = customScoring({ ...sc0, ...off }), SC = { ...SCO, ...idp };
+  const SCO = { ...customScoring({ ...sc0, ...off }), ...off }, SC = { ...SCO, ...idp };
   const SCG = {}, DG = {};
   for (const g of IDP_GROUPS) {
     const o = ov?.[g];
@@ -99,7 +117,7 @@ function scoringWith(sc0, ov) {
     DG[g] = {};
     for (const k in o) if (o[k] !== (SC[k] ?? 0)) DG[g][k] = o[k] - (SC[k] ?? 0);
   }
-  const extraKeys = Object.keys(all).filter((k) => !/^(fg|xp)/.test(k));
+  const extraKeys = Object.keys(all).filter((k) => !/^(fg|xp)/.test(k) && !isDefKey(k) && !STOP_KEYS.includes(k));
   return { SC, SCO, SCG, DG, extraKeys };
 }
 var pts = (st, sc) => {
@@ -319,9 +337,8 @@ async function buildLeague(src, opt = {}) {
   const DSC = {};
   for (const k in SC) if ((["st_td", "pr_yd", "idp_def_td", "def_st_td"].includes(k) || k.startsWith("idp_") || extraKeys.includes(k)) && SC[k] !== (SC0[k] ?? 0)) DSC[k] = SC[k] - (SC0[k] ?? 0);
   const U = Object.fromEntries(users.map((u) => [u.user_id, u]));
-  const BP = BP_CUSTOM;
-  const FD = fdBonus(opt.scoringOverride), SKILL = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
-  const QBS = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
+  const BP = defWeights(opt.scoringOverride), STW = stopWeights(opt.scoringOverride);
+  const { SKILL, QBS } = skillScoring(SCO, opt.scoringOverride);
   const offpos = (pid) => {
     for (const f of [P[pid].position, ...P[pid].fantasy_positions || []]) if (OFF.has(M[f])) return M[f];
     return void 0;
@@ -441,7 +458,7 @@ async function buildLeague(src, opt = {}) {
     const bps = new PySum();
     for (const k in BP) bps.add(BP[k] * (ds[k] ?? 0));
     const bp = bps.value;
-    return { t: x.roster_id, qbt, o: orig, p: pl, def: dfn || "", st: pyRound(0.5 * pu + 1 * fd, 2), pu, fd, bx, bp: pyRound(bp, 2) };
+    return { t: x.roster_id, qbt, o: orig, p: pl, def: dfn || "", st: pyRound(STW.pu * pu + STW.fd * fd, 2), pu, fd, bx, bp: pyRound(bp, 2) };
   }
   const SKEY = hash64(JSON.stringify([opt.engine ?? "", SC, SCO, SCG, DG, DSC, rp, TRACK, SKILL, QBS]));
   function weekKey(w, st, m) {
@@ -608,6 +625,7 @@ async function buildLeague(src, opt = {}) {
     rp,
     ...opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {},
     ...DC !== 3 ? { duels: DC } : {},
+    ...opt.scoringOverride?.all && Object.keys(opt.scoringOverride.all).some((k) => isDefKey(k) || STOP_KEYS.includes(k)) ? { bpw: BP, stw: STW } : {},
     olp: olproj,
     ol,
     picks: picksAll,
@@ -699,8 +717,7 @@ async function buildExtra(src, D, opt = {}) {
   await Promise.all([2023, 2024, 2025, 2026].map(async (y) => {
     SEAS[y] = await src.json(`season_${y}`) || {};
   }));
-  const FD = fdBonus(D.scoringOverride), SKILL = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
-  const QBS = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
+  const { SKILL, QBS } = skillScoring(SCO, D.scoringOverride);
   const spts = (s) => {
     const t = new PySum();
     for (const k in s) {
@@ -1073,7 +1090,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "d146406fce56" : "dev";
+var ENGINE = true ? "f701baa81461" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

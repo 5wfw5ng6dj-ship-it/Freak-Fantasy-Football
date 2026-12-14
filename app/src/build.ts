@@ -59,7 +59,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     // Einzelpositionen anderer Ligen (DE, DT, CB, S …) auf die Duellgruppen abbilden
     return ({ RB: 'RBTE', TE: 'RBTE' } as Record<string, string>)[slot] ?? M[slot] ?? slot;
   };
-  const teams = (R as any[]).map(r => { const u = U[r.owner_id]; return { id: r.roster_id, mgr: u.display_name, name: (u.metadata || {}).team_name || '', div: r.settings.division }; });
+  // Teams ohne Manager (Liga noch nicht voll): Platzhaltername, damit die Liga trotzdem lädt
+  const teams = (R as any[]).map(r => { const u = U[r.owner_id]; return { id: r.roster_id, mgr: u?.display_name || `Team ${r.roster_id}`, name: (u?.metadata || {}).team_name || '', div: r.settings?.division }; });
   const done = state.season_type !== 'regular' ? 99 : state.week - 1;
   const DONE = new Set<string>();
   const ACT: Record<string, Stats> = {};

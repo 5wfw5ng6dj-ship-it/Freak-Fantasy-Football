@@ -337,7 +337,7 @@ async function buildLeague(src, opt = {}) {
   };
   const teams = R.map((r) => {
     const u = U[r.owner_id];
-    return { id: r.roster_id, mgr: u.display_name, name: (u.metadata || {}).team_name || "", div: r.settings.division };
+    return { id: r.roster_id, mgr: u?.display_name || `Team ${r.roster_id}`, name: (u?.metadata || {}).team_name || "", div: r.settings?.division };
   });
   const done = state.season_type !== "regular" ? 99 : state.week - 1;
   const DONE = /* @__PURE__ */ new Set();
@@ -1076,7 +1076,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "e001dfe415e9" : "dev";
+var ENGINE = true ? "c7d5e740dcd4" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

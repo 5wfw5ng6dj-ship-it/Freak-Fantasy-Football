@@ -112,7 +112,8 @@ function vHub(){
   // ---------- Dein Spiel ----------
   let hero='';
   const gNow=me&&RN?RN.find(g=>g.A.t===me.id||g.B.t===me.id):null;
-  const lastW=R.length,gLast=me&&lastW?R[lastW-1].find(g=>g.A.t===me.id||g.B.t===me.id):null;
+  // letzte gespielte Woche (Liga kann mitten in der Saison starten: frühere Wochen sind leer)
+  const lastW=(()=>{for(let i=R.length;i>0;i--)if(R[i-1].length)return i;return 0})(),gLast=me&&lastW?R[lastW-1].find(g=>g.A.t===me.id||g.B.t===me.id):null;
   const heroOf=(g,wk,goto,tag)=>{const i=g.A.t===me.id?0:1,my=i?g.rb:g.ra,op=i?g.ra:g.rb,ot=i?g.A.t:g.B.t;
     const q=goto==='p'&&D.next&&D.next.isLive?rnpOf(g.A.t,g.B.t):null;
     const cell=(x,mine)=>{if(!x)return '<span></span>';const good=mine?!x.fg:x.fg;return `<span class="dv" style="color:${good?CM:CO}">${x.fg?'FG ':'+'}${f1(x.val)}</span>`};

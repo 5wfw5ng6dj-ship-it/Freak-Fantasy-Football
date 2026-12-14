@@ -30,7 +30,7 @@ function findP(ws,name){for(const g of ws)for(const sd of g){const p=sd.p.find(p
 function searchHits(q){q=q.trim().toLowerCase();if(!q)return [];return playerIndex().filter(e=>e.n.toLowerCase().includes(q)).slice(0,12)}
 function hitList(q){const h=searchHits(q);if(!q.trim())return '';if(!h.length)return `<p class="orig">${L('Kein Spieler gefunden.','No player found.')}</p>`;
   return h.map(e=>`<button data-player="${esc(e.n)}"><span>${jn(e.n)}${esc(e.n)}</span><i>${esc(e.pos)} · ${esc(GL[e.g]||e.g)} · ${e.c}× ${L('aufgestellt','started')}</i></button>`).join('')}
-function defaultPlayer(){const me=Object.values(T).find(t=>t.mgr===ME);const src=D.next?D.next.games:D.weeks[D.weeks.length-1];for(const g of src)for(const sd of g)if(me&&sd.t===me.id){const q=sd.p.find(p=>p[2]==='QB'&&p[8]!=='ol');if(q)return q[0]}return playerIndex()[0]?.n}
+function defaultPlayer(){const me=Object.values(T).find(t=>t.mgr===ME);const src=D.next?D.next.games:([...D.weeks].reverse().find(w=>w.length)||[]);for(const g of src)for(const sd of g)if(me&&sd.t===me.id){const q=sd.p.find(p=>p[2]==='QB'&&p[8]!=='ol');if(q)return q[0]}return playerIndex()[0]?.n}
 let RADW={n:null,i:0},CUR=null,PWL=[],PWI=0,PWN='';
 let RADOPEN=false,RADLG=false;
 function wrapLab(t,m){const parts=String(t).split(/(?<=-)|\s+/).filter(Boolean),out=[];let cur='';for(const p of parts){const sep=cur&&!cur.endsWith('-')?' ':'';if(cur&&(cur+sep+p).length>m){out.push(cur);cur=p}else cur=cur+sep+p}if(cur)out.push(cur);return out}

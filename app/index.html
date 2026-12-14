@@ -2918,6 +2918,9 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
     }
   }catch(e){}
 })();
+// Sprache von außen umschalten (Dialoge der Liga-App)
+window.fflSetLang=l=>{LANG=state.lang=l;save();try{localStorage.setItem('ffl-lang',l)}catch(_){}window.dispatchEvent(new Event('ffl-lang'));if(D)render()};
+
 </script>
 </body>
 </html>

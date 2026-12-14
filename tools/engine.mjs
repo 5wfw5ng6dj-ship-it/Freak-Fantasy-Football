@@ -632,7 +632,7 @@ async function buildLeague(src, opt = {}) {
     league: L.name,
     season: L.season,
     asof: now.toISOString().slice(0, 10),
-    playoffTeams: L.settings.playoff_teams,
+    playoffTeams: NOPO ? 0 : L.settings.playoff_teams,
     teams,
     weeks,
     next: nxt,
@@ -1090,7 +1090,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "dacb69361287" : "dev";
+var ENGINE = true ? "c0fb87992b7f" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

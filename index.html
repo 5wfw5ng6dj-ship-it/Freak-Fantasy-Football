@@ -2559,9 +2559,13 @@ function vHub(){
     const luRow=p=>`<li><span class="lp">${esc(SL[p[4]]||p[4]||p[1]||'')}</span>${gdot(p[0])}<span class="ln">${esc(sn(p[0]))}${p[5]?` <i class="inj" title="${esc(p[5])}">${esc(p[5][0])}</i>`:''}</span><b>${f1(p[3])}</b></li>`;
     // alle Kaderplätze der Liga in ihrer Reihenfolge, auch leere (z. B. IDP-Flex nicht besetzt)
     const IDPS=new Set(['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS','IDP_FLEX']),rest=pl.slice(),luR={o:[],d:[]};
-    for(const sl of (D.rp||[])){if(sl==='DEF'||sl==='BN')continue;const j=rest.findIndex(p=>p[4]===sl),p=j>=0?rest.splice(j,1)[0]:null;
+    // Team-DEF: zählt im Freak Scoring über ihre Stops gegen den gegnerischen Kicker (Punt 0,5, 4th-Down-Stop 1)
+    const tdot=t=>{const nx=D.next||{},st=!t?'':(nx.live||[]).includes(t)?'on':(nx.done||[]).includes(t)?'fin':'pre';return `<i class="gd ${st}"></i>`};
+    const defRow=()=>side.def?`<li title="${L('Stops gegen den gegnerischen Kicker','Stops against the opposing kicker')}"><span class="lp">DEF</span>${tdot(side.def)}<span class="ln">${esc(side.def)} DEF</span><b>${f1(side.st||0)}</b></li>`:`<li class="emp"><span class="lp">DEF</span><i></i><span class="ln">${L('leer','empty')}</span><b>–</b></li>`;
+    for(const sl of (D.rp||[])){if(sl==='BN')continue;if(sl==='DEF'){luR.def=defRow();continue}const j=rest.findIndex(p=>p[4]===sl),p=j>=0?rest.splice(j,1)[0]:null;
       (IDPS.has(sl)?luR.d:luR.o).push(p?luRow(p):`<li class="emp"><span class="lp">${esc(SL[sl]||sl)}</span><i></i><span class="ln">${L('leer','empty')}</span><b>–</b></li>`)}
     for(const p of rest)(DG.includes(p[2])?luR.d:luR.o).push(luRow(p));
+    if(luR.def)luR.d.push(luR.def);
     const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${(gs===OG?luR.o:luR.d).join('')}</ul></div>`;
     const lu=pl.length?`<div class="hlu" data-nogo="1">${luCol(OG,'Offense')}${luCol(DG,'Defense')}</div>`:'';
     const canLu=!!document.getElementById('navlu')&&goto==='p';

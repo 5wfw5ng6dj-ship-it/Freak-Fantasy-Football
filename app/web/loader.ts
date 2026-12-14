@@ -170,6 +170,9 @@ const CSS = `
 #ffl-acc-p .x{width:40px;height:40px;border-radius:50%;border:0;background:#e6e9ee;font-size:22px;cursor:pointer}
 #ffl-acc-p label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}#ffl-acc-p input,#ffl-acc-p select{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid #cfd4dc;border-radius:10px;background:#fff}
 #ffl-acc-p .dn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#ffl-acc-p .dn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;white-space:nowrap;padding:6px 4px;background:#f6f7f9!important;color:#14171c!important;border:1.5px solid #e3e6eb!important;box-shadow:none!important}#ffl-acc-p .dn button.cur{border-color:#e0142a!important;background:#fff!important}#ffl-acc-p .dn small{font:600 11px Inter,sans-serif;color:#6b7280;min-height:14px}
+#ffl-acc-p .lgsw{display:flex;gap:4px;margin:0 8px 0 auto}#ffl-acc-p .lgsw button{min-height:32px!important;padding:4px 10px!important;font-size:12px!important;background:#eef0f3!important;color:#14171c!important}#ffl-acc-p .lgsw button.on{background:#14171c!important;color:#fff!important}
+#ffl-act{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99990;display:flex;justify-content:center;pointer-events:none}#ffl-act button{pointer-events:auto;width:min(480px,100%);min-height:52px;border:0;border-radius:14px;background:#e0142a;color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+body.ffl-actpad{padding-bottom:84px}
 #ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
 #ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
 #ffl-acc-p .mem{display:grid;gap:6px}#ffl-acc-p .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p .mr small{display:block;color:#6b7280;font-size:12px;overflow-wrap:anywhere}
@@ -308,14 +311,16 @@ async function run() {
       // App-Aufstellungen der Liga (öffentlich, für Mitglieder und alle anderen gleich)
       cloud ? cloud.publicLineups(String(L.season)).catch(() => null) : Promise.resolve(null),
       // Duelle und Scoring, wie sie der Kommissar festgelegt hat (für alle, die nicht Mitglied sind)
-      cloud ? cloud.publicSettings().catch(() => null) : Promise.resolve(null),
+      cloud ? cloud.publicSettings().catch(() => undefined) : Promise.resolve(undefined),
     ]);
     const member = !!(cloud && status?.roster_id);
     const store = pub || (member ? { lineups: {}, ol: {} } : loadStore());
     src.setPicks(picksToLegacy(store.ol));
     // Duelle und Scoring legt nur der Kommissar beim Einrichten fest; alle anderen sehen die Liga so (sonst Vorschlag und Sleeper-Scoring)
-    const lcfg: LeagueCfg = (member ? status?.settings : pubCfg) || {};
+    const lcfg: LeagueCfg = (member ? status?.settings : pubCfg ?? null) || {};
     const scoringOverride = lcfg.scoringOverride && Object.keys(lcfg.scoringOverride).length ? lcfg.scoringOverride : null;
+    // Liga in der App noch nicht aktiviert (angemeldet: Status vom Server; sonst Liste der aktivierten Ligen)
+    const unclaimed = !!cloud && (cloud.user ? !!status && !status.claimed : pubCfg === null);
     const sugN = duelCount(L.roster_positions), duels: DuelCount | null = lcfg.duels && [1, 2, 3].includes(lcfg.duels) && lcfg.duels !== sugN ? lcfg.duels : null;
     const canEdit = member && !!status?.commish;
     const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => (await cloud!.setSettings(c as Record<string, unknown>)) || undefined;
@@ -357,12 +362,14 @@ async function run() {
       { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
-    if (!lcfg.scoringDecided && canEdit) {
+    const setupOpen = !lcfg.scoringDecided && canEdit;
+    if (setupOpen) {
       setupDialog(ctx);
     }
     if (notice) alertBox(notice);
     // Nach der ersten Anmeldung per Link einmalig auf das Passwort hinweisen (für andere Geräte und die installierte App)
-    else if (cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); alertBox(T('Tipp: Lege unter Einstellungen → Konto ein Passwort fest. Dann kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link wieder rein.', 'Tip: set a password under Settings → Account. Then you can sign in on any device and in the installed app without an email link.'), () => accountPanel(cloud, status, data)); }
+    // Passwort-Hinweis nicht über dem Einrichtungsdialog (kommt beim nächsten Öffnen)
+    else if (!setupOpen && cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); alertBox(T('Tipp: Lege unter Einstellungen → Konto ein Passwort fest. Dann kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link wieder rein.', 'Tip: set a password under Settings → Account. Then you can sign in on any device and in the installed app without an email link.'), () => accountPanel(cloud, status, data)); }
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
     const openLineup = async () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
@@ -375,11 +382,21 @@ async function run() {
       markNav(true); scrollTo(0, 0);
     };
     setLineupOpener(openLineup);
+    if (unclaimed && cloud) activateBar(() => accountPanel(cloud, status, data));
   } catch (e: any) {
     if (quickShown) { console.warn('Hintergrund-Prüfung fehlgeschlagen:', e); return; }
     ls.del(KEY);
     startScreen(e?.message || T('Die Liga konnte nicht berechnet werden.', 'The league could not be calculated.'));
   }
+}
+
+/** Schwebende Leiste unten, solange die Liga in der App nicht aktiviert ist: führt zur Anmeldung bzw. Aktivierung. */
+function activateBar(open: () => void) {
+  if (document.getElementById('ffl-act')) return;
+  const d = document.createElement('div'); d.id = 'ffl-act';
+  const paint = () => { d.innerHTML = `<button type="button">${T('Liga aktivieren', 'Activate League')}</button>`; d.querySelector('button')!.addEventListener('click', open); };
+  paint(); window.addEventListener('ffl-lang', paint);
+  document.body.appendChild(d); document.body.classList.add('ffl-actpad');
 }
 
 // ---------- Konto: Anmelden, Liga aktivieren, Mitglieder verwalten ----------
@@ -412,9 +429,10 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
     if (cloud.user) body += `<h3>${T('Passwort', 'Password')}</h3><p class="note">${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
       <form id="acc-setpw" class="pwr"><input type="email" autocomplete="username" value="${esc(cloud.user.email || '')}" hidden><input id="acc-npw" type="password" autocomplete="new-password" minlength="8" placeholder="${T('Neues Passwort (mind. 8 Zeichen)', 'New password (min. 8 characters)')}" required><button>${T('Passwort speichern', 'Save password')}</button></form>
       <div class="row"><button class="sec" id="acc-out">${T('Abmelden', 'Sign out')}</button></div>`;
-    box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Konto', 'Account')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
+    box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Konto', 'Account')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
     box.querySelector('.x')!.addEventListener('click', close);
     box.addEventListener('click', e => { if (e.target === box) close(); });
+    bindLang(box, () => void paint());
     const err = (t: string, ok = false) => { const e = box.querySelector('#acc-err')!; e.textContent = t; e.classList.toggle('ok', ok); };
     const mail = () => (box.querySelector('#acc-mail') as HTMLInputElement).value.trim();
     box.querySelector('#acc-login')?.addEventListener('submit', async e => {
@@ -503,6 +521,13 @@ function modeText(c: Ctx, n: DuelCount = c.b.count) {
     : T(`Eure Liga spielt abweichend mit ${['', '1 Duell', '2 Duellen', '3 Duellen'][n]}: ${shape(n)}`, `Your league plays with ${DUELW(n)} instead: ${shape(n)}`);
   return `${why} ${play}`;
 }
+/** Sprachumschaltung in Dialogen: schaltet App und Website um und zeichnet den Dialog neu. */
+const langBar = () => `<div class="lgsw"><button type="button" data-lsw="de" class="${isEn() ? '' : 'on'}">DE</button><button type="button" data-lsw="en" class="${isEn() ? 'on' : ''}">EN</button></div>`;
+function bindLang(root: ParentNode, repaint: () => void) {
+  root.querySelectorAll<HTMLButtonElement>('[data-lsw]').forEach(b => b.addEventListener('click', () => {
+    const l = b.dataset.lsw as 'de' | 'en'; setLang(l); (window as any).fflSetLang?.(l); repaint();
+  }));
+}
 function overlay(html: string, wide = false) {
   const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.innerHTML = `<div class="box"${wide ? ' style="width:min(640px,100%)"' : ''}>${html}</div>`; document.body.appendChild(box);
   box.querySelector('.x')?.addEventListener('click', () => box.remove());
@@ -527,7 +552,7 @@ function setupDialog(c: Ctx) {
   const go = async (cfg: LeagueCfg) => { const e = await c.save({ ...cfg, ...pickN(c, n) }); if (e) { q('#su-err').textContent = e; return; } reloadFresh(); };
   const paint = () => {
     const b = c.forN(n), nch = b.needed ? b.changes.length : 0;
-    q('#su-body').innerHTML = `<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2></div>
+    q('#su-body').innerHTML = `<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2>${langBar()}</div>
     <p>${WHY()}</p><p>${modeText(c, n)}</p>${duelPicker(c, n)}
     <h3>${T('Punktevorschlag', 'Scoring suggestion')}</h3>
     ${nch ? `<p>${T(`Mit eurem bisherigen Scoring wären diese Duelle unausgeglichen. Wir schlagen deshalb vor, <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b> eures Scorings anzupassen – nur in Schritten von 0,5, alles andere bleibt wie bei euch. Es bleiben echte Stats eines echten Spieltags, kein Faktor, kein Aufschlag.`, `With your current scoring these duels would be unbalanced. We therefore suggest adjusting <b>${nch === 1 ? 'one value' : `${nch} values`}</b> of your scoring – only in steps of 0.5, everything else stays as it is. They remain real stats from a real game week, no multiplier, no bonus.`)}</p>
@@ -537,6 +562,7 @@ function setupDialog(c: Ctx) {
     <div class="row" style="flex-wrap:wrap">${nch ? `<button id="su-ok">${T('Vorschlag übernehmen', 'Apply suggestion')}</button><button class="sec" id="su-no">${T('Bisheriges Scoring behalten', 'Keep current scoring')}</button>` : `<button id="su-no">${T('Übernehmen', 'Apply')}</button>`}<button class="sec" id="su-fr">Default Freak Scoring</button></div>
     <p class="err" id="su-err"></p>`;
     box.querySelectorAll<HTMLButtonElement>('[data-dn]').forEach(x => x.addEventListener('click', () => { n = +x.dataset.dn! as DuelCount; paint(); }));
+    bindLang(q('#su-body'), paint);
     q('#su-ok')?.addEventListener('click', () => go({ scoringDecided: true, scoringOverride: b.scoring }));
     q('#su-no').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: null }));
     q('#su-fr').addEventListener('click', () => go({ scoringDecided: true, scoringOverride: freakOverride(c.sc0) }));

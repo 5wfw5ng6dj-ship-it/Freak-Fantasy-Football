@@ -70,6 +70,7 @@ export class Cloud {
   /** Festgelegte Duelle und Scoring der Liga für alle, die nicht Mitglied sind (null = Liga nicht eingerichtet). */
   async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 2 | 3 | null } | null> {
     const r = await this.call<{ league_id: string; scoring_override: any; duels?: number | null }[]>('public_leagues', {});
+    if (r.error) throw new Error(r.error);
     const x = (r.data || []).find(l => l.league_id === this.leagueId);
     return x ? { scoringDecided: true, scoringOverride: x.scoring_override || null, duels: ([1, 2, 3] as const).find(n => n === x.duels) ?? null } : null;
   }

@@ -133,17 +133,15 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     const b = W0.DL[k] ?? 0; if (!(b > 0)) continue;
     base[k] = b;
     // höchstens das cap-Fache (mindestens +0,5), damit sich kein Stat fremd anfühlt (Stufe 1: Sack 6,5 → max. 10)
-    const lo = Math.max(0.5, snap(b / 2)), hi = Math.max(b + 0.5, snap(b * cap));
+    // nach unten genauso stufenweise gelockert wie nach oben (Stufe 1: halber Wert)
+    const lo = Math.max(0.5, snap(b / (cap + 0.5))), hi = Math.max(b + 0.5, snap(b * cap));
     if (IDPG.some(g => C[g][k])) params.push({ key: k, scope: 'all', groups: IDPG, lo, hi, b });
     for (const g of IDPG) if (C[g][k]) posParams.push({ key: k, scope: g, groups: [g], lo, hi, b });
   }
-  for (const k of ADJ_OFF) {
-    const b = W0.RBTE[k] ?? 0; if (!(b > 0)) continue;
-    base[k] = b;
-    const gs = OFFG.filter(g => C[g][k]); if (!gs.length) continue;
-    // Offense: PPR darf auf 0, Touchdowns höchstens ±25 % (gelockert wird nur bei IDP)
-    const td = 0.25;
-    params.push({ key: k, scope: 'all', groups: gs, lo: k === 'rec' ? 0 : Math.max(1, snap(b * (1 - td))), hi: k === 'rec' ? Math.max(1, snap(b * 2)) : Math.max(b + 0.5, snap(b * (1 + td))), b });
+  // Offense: nur PPR, und nur zwischen 0, 0,5 und 1 (Non-PPR, Half-PPR, Full-PPR); alle anderen Offense-Werte bleiben
+  {
+    const k = 'rec', b = W0.RBTE[k] ?? 0, gs = OFFG.filter(g => C[g][k]);
+    if (gs.length && [0, 0.5, 1].includes(b)) { base[k] = b; params.push({ key: k, scope: 'all', groups: gs, lo: 0, hi: 1, b }); }
   }
   // Boni: dürfen auf 0 fallen oder steigen (bis cap-fach bzw. eine feste Obergrenze, wenn die Liga sie nicht nutzt)
   for (const k of BONUS_IDP) {
@@ -151,11 +149,6 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     if (!IDPG.some(g => C[g][k])) continue;
     base[k] = b;
     params.push({ key: k, scope: 'all', groups: IDPG, lo: 0, hi: Math.max(snap(b * cap), BONUS_MAX[k]), b });
-  }
-  for (const k of BONUS_OFF) {
-    const b = W0.RBTE[k] ?? 0, gs = OFFG.filter(g => C[g][k]); if (!gs.length) continue;
-    base[k] = b;
-    params.push({ key: k, scope: 'all', groups: gs, lo: 0, hi: b + 1, b });
   }
   // Wert eines Stats je Gruppe: Positionswert vor ligaweitem Wert vor Liga-Wert
   const pts = (vals: Map<Param, number>) => {

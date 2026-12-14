@@ -311,7 +311,7 @@ async function buildLeague(src, opt = {}) {
   const SC0 = L.scoring_settings;
   const { SC, SCO, SCG, DG, extraKeys } = scoringWith(SC0, opt.scoringOverride);
   const DC = opt.duels || duelCount(L.roster_positions);
-  const TRACK = opt.scoringOverride || L.league_id !== REF_LEAGUE ? [.../* @__PURE__ */ new Set([...TRACK_KEYS, ...Object.values(opt.scoringOverride || {}).flatMap((o) => Object.keys(o || {}))])] : null;
+  const TRACK = opt.scoringOverride || opt.track || L.league_id !== REF_LEAGUE ? [.../* @__PURE__ */ new Set([...TRACK_KEYS, ...opt.track || [], ...Object.values(opt.scoringOverride || {}).flatMap((o) => Object.keys(o || {}))])] : null;
   let nfv = null;
   nfv = await loadMisses(src, L.season);
   log2("nflverse-Kicker:", nfv ? nfv.size : 0);
@@ -1099,7 +1099,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "555e04255960" : "dev";
+var ENGINE = true ? "d146406fce56" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

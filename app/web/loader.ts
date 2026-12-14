@@ -14,6 +14,7 @@ import { customScoring, fdBonus, type ScoringOverride, type Sc } from '../src/sc
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
 import { idpStarters, duelCount, DUEL_COUNTS, type DuelCount } from '../src/duels.js';
 import { synthSource } from './synth.js';
+import { categories, fieldLabel, fieldStep } from './scorefields.js';
 import type { Source } from '../src/source.js';
 import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
 import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js';
@@ -170,7 +171,8 @@ const CSS = `
 #ffl-acc-p .hd2{display:flex;justify-content:space-between;align-items:center}#ffl-acc-p h2{margin:0;font:900 italic 24px Anton,Inter,sans-serif}#ffl-acc-p h3{margin:14px 0 6px;font:800 italic 15px Inter,sans-serif}
 #ffl-acc-p .x{width:40px;height:40px;border-radius:50%;border:0;background:#e6e9ee;font-size:22px;cursor:pointer}
 #ffl-acc-p label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}#ffl-acc-p input,#ffl-acc-p select{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid #cfd4dc;border-radius:10px;background:#fff}
-#ffl-acc-p .dn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ffl-acc-p .dn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;white-space:nowrap;padding:6px 4px;background:#f6f7f9!important;color:#14171c!important;border:1.5px solid #e3e6eb!important;box-shadow:none!important}#ffl-acc-p .dn button.cur{border-color:#e0142a!important;background:#fff!important}#ffl-acc-p .dn3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}#ffl-acc-p .dn3 button{white-space:normal;font-size:12px;line-height:1.2}#ffl-acc-p .ed b.chg{color:#e0142a}#ffl-acc-p .ed input{width:72px;padding:6px;font-size:15px}
+#ffl-acc-p .dn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ffl-acc-p .dn button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;white-space:nowrap;padding:6px 4px;background:#f6f7f9!important;color:#14171c!important;border:1.5px solid #e3e6eb!important;box-shadow:none!important}#ffl-acc-p .dn button.cur{border-color:#e0142a!important;background:#fff!important}#ffl-acc-p.ffl-ed2{z-index:99998}#ffl-acc-p.ffl-ed2 .scroll{overflow-x:auto}#ffl-acc-p.ffl-ed2 .ed td:first-child{min-width:130px;overflow-wrap:normal;word-break:normal}#ffl-acc-p.ffl-ed2 .ed input{width:62px;padding:6px 4px}#ffl-acc-p .tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:2px}#ffl-acc-p .tabs button{flex:none;min-height:36px!important;padding:6px 12px!important;font-size:13px!important;background:#eef0f3!important;color:#14171c!important;white-space:nowrap}#ffl-acc-p .tabs button.cur{background:#14171c!important;color:#fff!important}#ffl-acc-p .ed tr.chg td:first-child{color:#e0142a;font-weight:700}#ffl-acc-p .ed tr.fx td{color:#6b7280}#ffl-acc-p .ed select{width:72px;padding:6px;font-size:15px}
+#ffl-acc-p .dn3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}#ffl-acc-p .dn3 button{white-space:normal;font-size:12px;line-height:1.2}#ffl-acc-p .ed b.chg{color:#e0142a}#ffl-acc-p .ed input{width:72px;padding:6px;font-size:15px}
 #ffl-acc-p .dn small{font:600 11px Inter,sans-serif;color:#6b7280;min-height:14px}
 #ffl-acc-p .lgsw{display:flex;gap:4px;margin:0 8px 0 auto}#ffl-acc-p .lgsw button{min-height:32px!important;padding:4px 10px!important;font-size:12px!important;background:#eef0f3!important;color:#14171c!important}#ffl-acc-p .lgsw button.on{background:#14171c!important;color:#fff!important}
 #ffl-act{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99990;display:flex;justify-content:center;pointer-events:none}#ffl-act button{pointer-events:auto;width:min(480px,100%);min-height:52px;border:0;border-radius:14px;background:#e0142a;color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
@@ -369,15 +371,16 @@ async function run() {
     // Erstes Anlegen der Liga: einmalig ein ausgeglichenes IDP-Scoring vorschlagen
     const setupOpen = !lcfg.scoringDecided && canEdit;
     if (setupOpen) {
-      if ((data.weeks || []).length) setupDialog(mkCtx(data, false));
-      else {
-        const wait = overlay(`<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2></div><p>${T('Noch keine gespielten Wochen in dieser Liga – der Vorschlag wird an einem simulierten Draft mit den bisherigen Spielwochen der Saison berechnet …', 'No games played in this league yet – the suggestion is calculated from a simulated draft using this season\'s games so far …')}</p>`, true);
-        try {
-          const weeksSoFar = ST0?.season_type === 'regular' ? Math.max(0, (ST0.week || 1) - 1) : 17;
-          const sd = await buildLeague(await synthSource(src, L, R0 as any[], weeksSoFar), { lineups: {}, scoringOverride: null, duels: null });
-          wait.box.remove(); setupDialog(mkCtx(sd, true));
-        } catch (e) { console.warn('Simulierter Draft fehlgeschlagen:', e); wait.box.remove(); setupDialog(mkCtx(data, false)); }
-      }
+      // eigene Berechnung mit allen bearbeitbaren Stats, damit jede Änderung im Verhältnis sichtbar wird
+      const track = [...categories(Object.keys(L.scoring_settings || {})).flatMap(k => k.fields).filter(x => !x.fixed).map(x => x.key), 'rush_fd', 'rec_fd'];
+      const sim = !(data.weeks || []).length;
+      const wait = overlay(`<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2></div><p>${sim ? T('Noch keine gespielten Wochen in dieser Liga – der Vorschlag wird an einem simulierten Draft mit den bisherigen Spielwochen der Saison berechnet …', 'No games played in this league yet – the suggestion is calculated from a simulated draft using this season\'s games so far …') : T('Der Vorschlag wird berechnet …', 'Calculating the suggestion …')}</p>`, true);
+      try {
+        const weeksSoFar = ST0?.season_type === 'regular' ? Math.max(0, (ST0.week || 1) - 1) : 17;
+        const sd = sim ? await buildLeague(await synthSource(src, L, R0 as any[], weeksSoFar), { lineups: {}, scoringOverride: null, duels: null, track })
+          : await buildLeague(src, { lineups: store.lineups, scoringOverride: null, duels: null, track });
+        wait.box.remove(); setupDialog(mkCtx(sd, sim));
+      } catch (e) { console.warn('Berechnung für die Einrichtung fehlgeschlagen:', e); wait.box.remove(); setupDialog(mkCtx(data, false)); }
     }
     if (notice) alertBox(notice);
     // Nach der ersten Anmeldung per Link einmalig auf das Passwort hinweisen (für andere Geräte und die installierte App)
@@ -587,51 +590,99 @@ function rowValue(r: SRow, ov: ScoringOverride | null): number {
   if (ov?.all?.[k] != null) return ov.all[k];
   return r.sleeper;
 }
-/** Aus der Tabelle ein Scoring bauen (nur Abweichungen vom Sleeper-Scoring). */
-function rowsToOverride(rows: SRow[], vals: number[]): ScoringOverride {
-  const ov: ScoringOverride = {};
-  rows.forEach((r, i) => {
-    if (r.scope !== 'all') return;
-    const v = vals[i]; if (v === r.sleeper) return;
-    if (r.key === 'fd') { (ov.all ||= {}).rush_fd = v; ov.all.rec_fd = v; } else (ov.all ||= {})[r.key] = v;
-  });
-  rows.forEach((r, i) => {
-    if (r.scope === 'all') return;
-    const allV = ov.all?.[r.key] ?? r.sleeper;
-    if (vals[i] !== allV) (ov[r.scope] ||= {})[r.key] = vals[i];
-  });
-  return ov;
+/** Zusätzliche Zeilen für alles, was ein Scoring über die Grundzeilen hinaus ändert. */
+function extraRows(c: Ctx, rows: SRow[], ov: ScoringOverride | null): SRow[] {
+  const out = [...rows], has = (k: string, sc: SRow['scope']) => out.some(r => r.key === k && r.scope === sc);
+  for (const [k] of Object.entries(ov?.all || {})) { const kk = k === 'rush_fd' || k === 'rec_fd' ? 'fd' : k; if (!has(kk, 'all')) out.push({ key: kk, scope: 'all', sleeper: kk === 'fd' ? fdBonus(null) : c.sc0[k] ?? 0, step: fieldStep(k) }); }
+  for (const g of ['DL', 'LB', 'DB'] as const) for (const k of Object.keys(ov?.[g] || {})) if (!has(k, g)) out.push({ key: k, scope: g, sleeper: c.sc0[k] ?? 0, step: fieldStep(k) });
+  return out;
+}
+const anyLabel = (k: string) => (STAT_LABEL[k] || k === 'fd' ? lab(k) : fieldLabel(k));
+
+/**
+ * Fenster „Eigene Werte“: alle Scoring-Felder von Sleeper in Reitern. Beim Schließen (× oder „Fertig“) gelten die
+ * Werte und die Einrichtung zeigt das Verhältnis der Duelle damit.
+ */
+function customEditor(c: Ctx, start: ScoringOverride, done: (ov: ScoringOverride) => void) {
+  const cats = categories(Object.keys(c.sc0));
+  const sv = (k: string) => c.sc0[k] ?? 0;
+  const allV: Record<string, number> = { ...(start.all || {}) };
+  let fd = fdBonus(start); delete allV.rush_fd; delete allV.rec_fd;
+  const pos: Record<'DL' | 'LB' | 'DB', Record<string, number>> = { DL: { ...(start.DL || {}) }, LB: { ...(start.LB || {}) }, DB: { ...(start.DB || {}) } };
+  const cur = (k: string) => allV[k] ?? sv(k);
+  let tab = cats[0].id;
+  const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.className = 'ffl-ed2'; document.body.appendChild(box);
+  const snap = (k: string, v: number) => { const st = fieldStep(k); return Math.min(50, Math.max(-50, Math.round(Math.round(v / st) * st * 100) / 100)); };
+  const result = (): ScoringOverride => {
+    const ov: ScoringOverride = {};
+    for (const [k, v] of Object.entries(allV)) if (v !== sv(k)) (ov.all ||= {})[k] = v;
+    if (fd !== fdBonus(null)) { (ov.all ||= {}).rush_fd = fd; ov.all.rec_fd = fd; }
+    for (const g of ['DL', 'LB', 'DB'] as const) for (const [k, v] of Object.entries(pos[g])) if (v !== cur(k)) (ov[g] ||= {})[k] = v;
+    return ov;
+  };
+  const finish = () => { box.remove(); done(result()); };
+  const paint = () => {
+    const ct = cats.find(x => x.id === tab)!, idp = tab === 'idp';
+    const nChg = Object.keys(result().all || {}).length + (['DL', 'LB', 'DB'] as const).reduce((a, g) => a + Object.keys(result()[g] || {}).length, 0);
+    const inp = (k: string, g: string, v: number | undefined, ph = '') => `<input type="number" inputmode="decimal" step="${fieldStep(k)}" data-k="${k}" data-g="${g}" value="${v ?? ''}" placeholder="${ph}">`;
+    const row = (f: { key: string; label: string; fixed?: string }) => {
+      const chg = !f.fixed && cur(f.key) !== sv(f.key);
+      if (f.fixed) return `<tr class="fx"><td>${esc(f.label)}</td><td>${nf(sv(f.key), 2)}</td><td colspan="${idp ? 4 : 1}"><small>${esc(f.fixed)}</small></td></tr>`;
+      return `<tr${chg ? ' class="chg"' : ''}><td>${esc(f.label)}</td><td>${nf(sv(f.key), 2)}</td><td>${inp(f.key, 'all', cur(f.key))}</td>${idp ? (['DL', 'LB', 'DB'] as const).map(g => `<td>${f.key.startsWith('idp_') ? inp(f.key, g, pos[g][f.key], '=') : ''}</td>`).join('') : ''}</tr>`;
+    };
+    box.innerHTML = `<div class="box" style="width:min(680px,100%)"><div class="hd2"><h2>${T('Eigene Werte', 'Custom values')}</h2>${langBar()}<button class="x" aria-label="${T('Fertig', 'Done')}">×</button></div>
+      <p class="note">${T('Alle Scoring-Felder von Sleeper. „Sleeper“ = Wert eurer Liga bei Sleeper, daneben der Wert in Freak FF. Felder mit Freak-Regel sind fest.', 'All Sleeper scoring fields. “Sleeper” = your league\'s value on Sleeper, next to it the value in Freak FF. Fields with a Freak rule are fixed.')} <b>${T(`${nChg} Abweichungen`, `${nChg} changes`)}</b></p>
+      <div class="tabs">${cats.map(x => `<button type="button" data-tab="${x.id}" class="${x.id === tab ? 'cur' : ''}">${x.label()}</button>`).join('')}</div>
+      ${ct.note ? `<p class="note">${esc(ct.note())}</p>` : ''}
+      <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>${idp ? T('Alle', 'All') : 'Freak FF'}</th>${idp ? '<th>DL</th><th>LB</th><th>DB</th>' : ''}</tr></thead><tbody>
+      ${ct.fields.map(row).join('')}
+      ${tab === 'misc' ? `<tr${fd !== fdBonus(null) ? ' class="chg"' : ''}><td>${lab('fd')} <small>${T('Freak-Regel', 'Freak rule')}</small></td><td>–</td><td><select data-fd>${[0, 0.5, 1].map(v => `<option value="${v}"${v === fd ? ' selected' : ''}>${nf(v)}</option>`).join('')}</select></td></tr>` : ''}
+      </tbody></table></div>
+      <div class="row" style="flex-wrap:wrap"><button id="ce-done">${T('Fertig – Verhältnis ansehen', 'Done – show the effect')}</button><button class="sec" id="ce-reset">${T('Reiter auf Sleeper zurücksetzen', 'Reset tab to Sleeper')}</button></div></div>`;
+    box.querySelector('.x')!.addEventListener('click', finish);
+    box.querySelector('#ce-done')!.addEventListener('click', finish);
+    bindLang(box, paint);
+    box.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(x => x.addEventListener('click', () => { tab = x.dataset.tab!; paint(); }));
+    box.querySelector('#ce-reset')!.addEventListener('click', () => { for (const f of ct.fields) { delete allV[f.key]; for (const g of ['DL', 'LB', 'DB'] as const) delete pos[g][f.key]; } if (tab === 'misc') fd = fdBonus(null); paint(); });
+    box.querySelector<HTMLSelectElement>('[data-fd]')?.addEventListener('change', e => { fd = +(e.target as HTMLSelectElement).value; paint(); });
+    box.querySelectorAll<HTMLInputElement>('input[data-k]').forEach(i => i.addEventListener('change', () => {
+      const k = i.dataset.k!, g = i.dataset.g!, raw = i.value.trim().replace(',', '.');
+      if (g === 'all') { if (raw === '') delete allV[k]; else allV[k] = snap(k, +raw || 0); }
+      else { const P = pos[g as 'DL' | 'LB' | 'DB']; if (raw === '') delete P[k]; else P[k] = snap(k, +raw || 0); }
+      setTimeout(paint);  // nicht mitten im Eingabe-Ereignis neu zeichnen
+    }));
+  };
+  paint();
 }
 /**
  * Einmal beim ersten Anlegen der Liga (Kommissar nach dem Aktivieren): erst die Zahl der Duelle, dann das Scoring.
  * Die Tabelle zeigt jeden Wert mit Sleeper-Wert und neuem Wert; gewählt wird ausdrücklich zwischen Vorschlag,
- * Sleeper-Scoring und eigenen Werten, gespeichert erst nach einer Bestätigung.
+ * Sleeper-Scoring und eigenen Werten (Fenster mit allen Feldern), gespeichert erst nach einer Bestätigung.
  */
 function setupDialog(c: Ctx) {
   const { box, q } = overlay('<div id="su-body"></div>', true);
-  let n = c.n, mode: 'sug' | 'sleeper' | 'own' = 'sug', own: number[] | null = null, confirm = false;
+  let n = c.n, mode: 'sug' | 'sleeper' | 'own' = 'sug', own: ScoringOverride | null = null, confirm = false;
   const paint = () => {
-    const b = c.forN(n), rows = scoringRows(c, b), nch = b.needed ? b.changes.length : 0;
-    const sugVals = rows.map(r => rowValue(r, b.scoring));
-    const vals = mode === 'sug' ? sugVals : mode === 'sleeper' ? rows.map(r => r.sleeper) : (own ||= [...sugVals]);
-    const ov = rowsToOverride(rows, vals), ev = b.evaluate(Object.keys(ov).length ? ov : null);
-    const diff = rows.filter((r, i) => vals[i] !== r.sleeper).length;
-    const label = (r: SRow) => `${lab(r.key)}${r.scope === 'all' ? '' : ` <small>${T('nur', 'only')} ${r.scope}</small>`}${r.key === 'fd' ? ` <small>${T('Freak-Regel, Standard 0,5', 'Freak rule, default 0.5')}</small>` : ''}`;
-    const cell = (r: SRow, i: number) => mode === 'own'
-      ? `<input type="number" inputmode="decimal" step="${r.step}" data-i="${i}" value="${vals[i]}">`
-      : `<b${vals[i] !== r.sleeper ? ' class="chg"' : ''}>${nf(vals[i], r.step < 0.5 ? 1 : 1)}</b>`;
+    const b = c.forN(n), nch = b.needed ? b.changes.length : 0;
+    const ov: ScoringOverride = mode === 'sug' ? b.scoring : mode === 'sleeper' ? {} : (own ||= JSON.parse(JSON.stringify(b.scoring)));
+    const rows = extraRows(c, scoringRows(c, b), ov), vals = rows.map(r => rowValue(r, ov));
+    const empty = !Object.keys(ov).some(g => Object.keys((ov as any)[g] || {}).length);
+    const ev = b.evaluate(empty ? null : ov);
+    const diffRows = rows.filter((r, i) => vals[i] !== r.sleeper);
+    const label = (r: SRow) => `${anyLabel(r.key)}${r.scope === 'all' ? '' : ` <small>${T('nur', 'only')} ${r.scope}</small>`}${r.key === 'fd' ? ` <small>${T('Freak-Regel, Standard 0,5', 'Freak rule, default 0.5')}</small>` : ''}`;
     const modeTxt = { sug: T('Fairer Vorschlag', 'Fair suggestion'), sleeper: T('Sleeper-Scoring unverändert', 'Keep Sleeper scoring'), own: T('Eigene Werte', 'Custom values') };
     q('#su-body').innerHTML = `<div class="hd2"><h2>${T('Scoring für eure Liga', 'Scoring for your league')}</h2>${langBar()}</div>
     ${confirm ? `<p>${T('Bitte prüfen und bestätigen. <b>Danach stehen Duelle und Scoring fest</b> – ändern geht nur, wenn die Liga entfernt und neu eingerichtet wird.', 'Please check and confirm. <b>The duels and scoring are then fixed</b> – they can only be changed by removing the league and setting it up again.')}</p>
-      <ul class="chg"><li><span>${T('Duelle', 'Duels')}</span><b>${DUELW(n)}</b></li><li><span>${T('Scoring', 'Scoring')}</span><b>${modeTxt[mode]}</b></li><li><span>${T('Abweichungen von Sleeper', 'Changes from Sleeper')}</span><b>${diff}</b></li></ul>
-      ${diff ? `<ul class="chg">${rows.map((r, i) => vals[i] !== r.sleeper ? `<li><span>${label(r)}</span><b>${nf(r.sleeper)} → ${nf(vals[i])}</b></li>` : '').join('')}</ul>` : ''}
+      <ul class="chg"><li><span>${T('Duelle', 'Duels')}</span><b>${DUELW(n)}</b></li><li><span>${T('Scoring', 'Scoring')}</span><b>${modeTxt[mode]}</b></li><li><span>${T('Abweichungen von Sleeper', 'Changes from Sleeper')}</span><b>${diffRows.length}</b></li></ul>
+      ${diffRows.length ? `<ul class="chg">${rows.map((r, i) => vals[i] !== r.sleeper ? `<li><span>${label(r)}</span><b>${r.key === 'fd' ? '' : `${nf(r.sleeper, 2)} → `}${nf(vals[i], 2)}</b></li>` : '').join('')}</ul>` : ''}
       <div class="row" style="flex-wrap:wrap"><button id="su-fix">${T('Endgültig festlegen', 'Confirm and lock')}</button><button class="sec" id="su-back">${T('Zurück', 'Back')}</button></div>`
     : `<p>${WHY()}</p><p>${modeText(c, n)}</p>${duelPicker(c, n)}
     <h3>${T('Scoring', 'Scoring')}</h3>
     <p>${c.simulated ? T(`Noch keine gespielten Wochen in eurer Liga: Gemessen wird an einem simulierten Draft – die besten Spieler der bisherigen Saison, reihum auf die Kaderplätze aller ${c.teams} Teams verteilt (${esc(b.basis)}).`, `No games played in your league yet: measured with a simulated draft – this season's best players, spread snake-style across the roster slots of all ${c.teams} teams (${esc(tr(b.basis))}).`) + ' ' : ''}${nch ? T(`Mit dem Sleeper-Scoring eurer Liga wären die Duelle unausgeglichen. Der faire Vorschlag ändert <b>${nch === 1 ? 'einen Wert' : `${nch} Werte`}</b>.`, `With your league's Sleeper scoring the duels would be unbalanced. The fair suggestion changes <b>${nch === 1 ? 'one value' : `${nch} values`}</b>.`) : T('Mit dem Sleeper-Scoring eurer Liga sind die Duelle schon ausgeglichen.', 'With your league\'s Sleeper scoring the duels are already balanced.')}</p>
     <div class="dn dn3">${(['sug', 'sleeper', 'own'] as const).map(m => `<button type="button" data-md="${m}" class="${m === mode ? 'cur' : ''}">${modeTxt[m]}</button>`).join('')}</div>
-    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>${T('Freak FF', 'Freak FF')}</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr><td>${label(r)}</td><td>${r.key === 'fd' ? '–' : nf(r.sleeper)}</td><td>${cell(r, i)}</td></tr>`).join('')}
+    ${mode === 'own' ? `<div class="row" style="margin:0 0 8px"><button type="button" id="su-edit">${T('Eigene Werte bearbeiten (alle Felder)', 'Edit custom values (all fields)')}</button></div>` : ''}
+    <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>Freak FF</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td>${label(r)}</td><td>${r.key === 'fd' ? '–' : nf(r.sleeper, r.step < 0.1 ? 2 : 1)}</td><td><b${vals[i] !== r.sleeper ? ' class="chg"' : ''}>${nf(vals[i], r.step < 0.1 ? 2 : 1)}</b></td></tr>`).join('')}
     </tbody></table></div>
     <p class="note">${T('„Sleeper“ = euer Scoring bei Sleeper, „Freak FF“ = so wird in der App gezählt. Geänderte Werte sind rot. Alles, was hier nicht steht, bleibt wie bei Sleeper.', '“Sleeper” = your scoring on Sleeper, “Freak FF” = how the app counts. Changed values are red. Everything not listed stays as on Sleeper.')}</p>
     <h3>${T('So wirken die Werte', 'The effect')}</h3>${shareTable(b, [[T('Sleeper', 'Sleeper'), b.before], [modeTxt[mode], ev]])}
@@ -639,17 +690,14 @@ function setupDialog(c: Ctx) {
     <div class="row"><button id="su-next">${T('Weiter zur Bestätigung', 'Continue to confirm')}</button></div>`}
     <p class="err" id="su-err"></p>`;
     bindLang(q('#su-body'), paint);
+    const edit = () => customEditor(c, own || {}, o => { own = o; paint(); });
     box.querySelectorAll<HTMLButtonElement>('[data-dn]').forEach(x => x.addEventListener('click', () => { n = +x.dataset.dn! as DuelCount; own = null; paint(); }));
-    box.querySelectorAll<HTMLButtonElement>('[data-md]').forEach(x => x.addEventListener('click', () => { mode = x.dataset.md as typeof mode; paint(); }));
-    box.querySelectorAll<HTMLInputElement>('input[data-i]').forEach(inp => inp.addEventListener('change', () => {
-      const r = rows[+inp.dataset.i!], v = r1(Math.round((+inp.value.replace(',', '.') || 0) / r.step) * r.step);
-      own![+inp.dataset.i!] = Math.min(50, Math.max(-50, v)); paint();
-    }));
+    box.querySelectorAll<HTMLButtonElement>('[data-md]').forEach(x => x.addEventListener('click', () => { const was = mode; mode = x.dataset.md as typeof mode; paint(); if (mode === 'own' && was !== 'own') edit(); }));
+    q('#su-edit')?.addEventListener('click', edit);
     q('#su-next')?.addEventListener('click', () => { confirm = true; paint(); q('#su-body').scrollIntoView(); });
     q('#su-back')?.addEventListener('click', () => { confirm = false; paint(); });
     q('#su-fix')?.addEventListener('click', async () => {
-      const so = Object.keys(ov).length ? ov : null;
-      const e = await c.save({ scoringDecided: true, scoringOverride: so, ...pickN(c, n) }); if (e) { q('#su-err').textContent = e; return; } reloadFresh();
+      const e = await c.save({ scoringDecided: true, scoringOverride: empty ? null : ov, ...pickN(c, n) }); if (e) { q('#su-err').textContent = e; return; } reloadFresh();
     });
   };
   paint();

@@ -327,7 +327,8 @@ async function run() {
     const unclaimed = !!cloud && (cloud.user ? !!status && !status.claimed : pubCfg === null);
     const sugN = duelCount(L.roster_positions), duels: DuelCount | null = lcfg.duels && [1, 3].includes(lcfg.duels) && lcfg.duels !== sugN ? lcfg.duels : null;
     const canEdit = member && !!status?.commish;
-    const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => (await cloud!.setSettings(c as Record<string, unknown>)) || undefined;
+    // nach dem Festlegen gleich auf dem Server nachrechnen lassen (Duelle und Scoring der Liga)
+    const saveCfg = async (c: LeagueCfg): Promise<string | undefined> => { const e = await cloud!.setSettings(c as Record<string, unknown>); if (!e) await cloud!.recompute(); return e || undefined; };
     const [R0, ST0] = await Promise.all([RP, SP]);
     const sig = leagueSig({ engine: ENGINE, leagueId, league: L, rosters: R0, state: ST0, lineups: store.lineups, ol: store.ol, scoringOverride, duels });
     // 1. Gerätespeicher (Prüfsumme gleich), 2. vom Server vorberechnet (Prüfsumme gleich), 3. selbst rechnen (im Hintergrund-Thread)
@@ -475,6 +476,7 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
     box.querySelector('#acc-claim')?.addEventListener('click', async () => {
       const r = await cloud.claim(data.league, +(box.querySelector('#acc-team') as HTMLSelectElement).value);
       if (r) return err(r);
+      await cloud.recompute();
       location.reload();
     });
     box.querySelector('#acc-out')?.addEventListener('click', async () => { await cloud.signOut(); location.reload(); });

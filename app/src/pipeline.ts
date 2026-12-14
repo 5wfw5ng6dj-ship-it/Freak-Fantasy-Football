@@ -76,6 +76,14 @@ async function main() {
   const season = String(state.league_season || state.season), cw = +(state.week || 1);
   log(`NFL ${season}, Woche ${cw} (${state.season_type})`);
   await sync(join(G, 'players.json'), `${SL}/players/nfl`, ageH(join(G, 'players.json')) < 20);
+  // schlanke Spielerliste für die App (statt ~15 MB von Sleeper): nur die Felder, die Engine, Editor und Website nutzen
+  {
+    const KEEP = ['full_name', 'first_name', 'last_name', 'position', 'fantasy_positions', 'team', 'number', 'status', 'active', 'injury_status', 'injury_body_part',
+      'injury_notes', 'injury_start_date', 'practice_participation', 'news_updated', 'years_exp', 'age', 'height', 'weight', 'college', 'gsis_id', 'depth_chart_order', 'depth_chart_position'];
+    const P = JSON.parse(readFileSync(join(G, 'players.json'), 'utf8')) as Record<string, Record<string, unknown>>, slim: Record<string, Record<string, unknown>> = {};
+    for (const [id, p] of Object.entries(P)) { const o: Record<string, unknown> = {}; for (const k of KEEP) if (p[k] != null && p[k] !== '') o[k] = p[k]; slim[id] = o; }
+    putIfChanged(join(ROOT, 'spieler.json'), slim);
+  }
   await sync(join(G, 'schedule.json'), `https://api.sleeper.app/schedule/nfl/regular/${season}`, false);
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
   // abgeschlossene Wochen ändern sich nach den Stat-Korrekturen nicht mehr: nur die letzten zwei und alles ab jetzt neu laden

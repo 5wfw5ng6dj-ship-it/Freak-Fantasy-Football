@@ -62,6 +62,13 @@ export class Cloud {
     const r = await this.call<Status>('my_status', { l: this.leagueId });
     return r.data ?? { claimed: false, roster_id: null, commish: false };
   }
+  /** Server-Berechnung der Liga anstoßen (nur Kommissar); wartet höchstens 2 s, Fehler sind egal. */
+  async recompute() {
+    try {
+      const inv = (this.sb as any).functions?.invoke?.('nachrechnen', { body: { league: this.leagueId } });
+      if (inv) await Promise.race([inv, new Promise(r => setTimeout(r, 2000))]);
+    } catch { /* ohne Nachrechnen weiter – der nächste planmäßige Lauf holt es nach */ }
+  }
   claim(name: string, rosterId: number) { return this.call('claim_league', { l: this.leagueId, n: name, my_roster_id: rosterId }).then(r => r.error); }
   redeem(token: string) { return this.call<{ league_id: string; roster_id: number }>('redeem_invite', { t: token }); }
   createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }

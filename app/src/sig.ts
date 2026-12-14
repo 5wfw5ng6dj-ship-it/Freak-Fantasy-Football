@@ -19,7 +19,10 @@ export interface SigInput {
 export function leagueSig(x: SigInput): string {
   const empty = (o: any) => (o && Object.keys(o).length ? o : null);
   return hash64(canonical([
-    x.engine, x.leagueId, x.league?.scoring_settings, x.league?.roster_positions, x.league?.settings,
+    // nur die Liga-Einstellungen, die in die Berechnung eingehen – andere Sleeper-Änderungen (Draft-Runden, Waiver …)
+    // machen die vorberechneten Daten nicht ungültig
+    x.engine, x.leagueId, x.league?.scoring_settings, x.league?.roster_positions,
+    [x.league?.name, x.league?.season, x.league?.settings?.playoff_week_start, x.league?.settings?.playoff_teams],
     x.rosters, x.state?.week, x.state?.season_type, empty(x.lineups), empty(x.ol), empty(x.scoringOverride as any),
     // nur wenn ligaeigen gewählt, damit bestehende Prüfsummen gleich bleiben
     ...(x.duels ? [x.duels] : []),

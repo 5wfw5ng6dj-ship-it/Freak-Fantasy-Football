@@ -25,6 +25,14 @@ export class BrowserSource extends SleeperSource {
   async olPositions(season: string | number) {
     try { const m = await this.meta(); return String(m.season) === String(season) && m.olpos && Object.keys(m.olpos).length ? m.olpos : null; } catch { return null; }
   }
+  /** Spieler: schlanke Liste vom eigenen Server (spieler.json neben live_meta.json), sonst Sleepers Gesamtliste. */
+  private playersP: Promise<any> | null = null;
+  async json(path: string): Promise<any | null> {
+    if (path !== 'players') return super.json(path);
+    return (this.playersP ||= this.raw(new URL('spieler.json', this.metaUrl).toString())
+      .then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(p => (p && Object.keys(p).length > 1000 ? p : super.json('players'))));
+  }
   private metaP: Promise<any> | null = null;
   private meta() { return (this.metaP ||= this.raw(this.metaUrl, { cache: 'no-cache' }).then(r => r.json())); }
 }

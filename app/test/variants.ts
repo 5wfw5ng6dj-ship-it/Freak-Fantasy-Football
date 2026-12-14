@@ -14,16 +14,9 @@ export const VARIANTS: Record<string, string[]> = {
   '2te-wrrb': ['QB', 'RB', 'WR', 'WR', 'TE', 'TE', 'WRRB_FLEX', 'REC_FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DB', 'IDP_FLEX', 'IDP_FLEX', 'DEF'],
   'std-3db': ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DB', 'DEF'],
   'std-2duelle': ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'DEF'],
-  // Reddit-Testliga: 1 QB, 1 RB, 1 WR, 3 Flex, K, DEF, 2 DL, 2 LB, 2 DB, 1 IDP-Flex; Offense Standard 0,5 PPR
-  'testliga-halfppr': ['QB', 'RB', 'WR', 'FLEX', 'FLEX', 'FLEX', 'K', 'DEF', 'DL', 'DL', 'LB', 'LB', 'DB', 'DB', 'IDP_FLEX'],
 };
-/** Sleeper-Standard 0,5 PPR für die Offense; alle Offense-Boni der Referenzliga aus */
-const HALF_PPR = { pass_yd: 0.04, pass_td: 4, pass_int: -1, pass_2pt: 2, rush_yd: 0.1, rush_td: 6, rush_2pt: 2, rec: 0.5, rec_yd: 0.1, rec_td: 6, rec_2pt: 2, fum_lost: -2, fum: 0,
-  pass_cmp: 0, pass_inc: 0, pass_sack: 0, bonus_rec_yd_100: 0, bonus_rec_yd_200: 0, bonus_rush_yd_100: 0, bonus_rush_yd_200: 0, bonus_pass_yd_300: 0, bonus_pass_yd_400: 0,
-  pass_td_40p: 0, pass_td_50p: 0, rush_td_40p: 0, rush_td_50p: 0, rec_td_40p: 0, rec_td_50p: 0 };
 /** Ligen mit eigenem (üblichem Sleeper-) Scoring statt des Scorings der Referenzliga */
 const SCORING: Record<string, Record<string, number>> = {
-  'testliga-halfppr': HALF_PPR,
   'std-3db': { pass_td: 4, pass_int: -2, pass_yd: 0.04, rec: 1, rec_td: 6, rush_td: 6, idp_tkl_solo: 1, idp_tkl_ast: 0.5, idp_tkl_loss: 1, idp_sack: 3, idp_qb_hit: 0.5, idp_pass_def: 1, idp_int: 3, idp_ff: 3, idp_fum_rec: 2, bonus_tkl_10p: 0, bonus_sack_2p: 0, idp_pass_def_3p: 0 },
   'std-2duelle': { pass_td: 4, pass_int: -2, pass_yd: 0.04, rec: 1, rec_td: 6, rush_td: 6, idp_tkl_solo: 1, idp_tkl_ast: 0.5, idp_tkl_loss: 1, idp_sack: 3, idp_qb_hit: 0.5, idp_pass_def: 1, idp_int: 3, idp_ff: 3, idp_fum_rec: 2, bonus_tkl_10p: 0, bonus_sack_2p: 0, idp_pass_def_3p: 0 },
 };
@@ -32,9 +25,7 @@ const FLEXY = (s: string) => /FLEX/.test(s);
 const [raw, outDir] = process.argv.slice(2);
 const J = (p: string) => JSON.parse(readFileSync(join(raw, p), 'utf8'));
 const P = J('players.json'), L0 = J('league.json');
-const ONLY = process.argv[4];
 for (const [name, rp] of Object.entries(VARIANTS)) {
-  if (ONLY && name !== ONLY) continue;
   const d = resolve(outDir, name, 'raw'); rmSync(resolve(outDir, name), { recursive: true, force: true }); mkdirSync(join(d, 'matchups'), { recursive: true });
   for (const f of readdirSync(raw)) if (f !== 'league.json' && f !== 'matchups') symlinkSync(join(resolve(raw), f), join(d, f));
   const bench = Array(Math.max(0, L0.roster_positions.length - rp.length + 6)).fill('BN');

@@ -16,7 +16,7 @@ Die Website auf `main` bleibt davon unberührt, bis der Kern vollständig ist un
 | `src/lineup.ts` – eigene Aufstellungen ersetzen die Sleeper-Starter (mit Prüfung gegen Kader der Woche und Kaderplätze) | fertig, getestet |
 | `backend/schema.sql` – Supabase: Logins, Mitglieder, Aufstellungen, OL-Wahl, Sperre je Spieler zum Kickoff | fertig, gegen Postgres 16 getestet |
 | `web/editor.ts` – Aufstellungs-Editor im Playbook-Look: Drag & Drop (Maus, Finger) oder Antippen, OL als ganze Line oder 5 Einzelspieler, Sperren nach ESPN-Spielstatus | fertig, speichert vorerst im Browser |
-| `web/cloud.ts` + Kontofenster – Login per E-Mail-Link, Liga aktivieren (Kommissar), Einladungslinks je Team, Mitglieder entfernen, gemeinsames Speichern | fertig, Ablauf gegen Postgres getestet (`test/cloud/`); aktiv sobald `app/config.json` existiert |
+| `web/cloud.ts` + Kontofenster – Login per E-Mail-Code oder -Link (Link löst erst nach Klick ein, scannerfest; Vorlagen in `backend/mail`, Einrichtung in `backend/MAIL-EINRICHTEN.md`), Liga aktivieren (Kommissar), Einladungslinks je Team, Mitglieder entfernen, gemeinsames Speichern | fertig, Ablauf gegen Postgres getestet (`test/cloud/`); aktiv sobald `app/config.json` existiert |
 | PWA – Manifest, Icons, Service Worker, Installationshinweis | fertig |
 | `src/optimize.ts` – Optimierer nach Duell-Wertung (Vorsprung inkl. K-Floor, Stops, Big Plays, OL-Wahl), Knopf „Beste Aufstellung“ | fertig, getestet (`test/optimize.ts`, Abgleich mit der Website) |
 | `src/balance.ts` – Duell-Balance: IDP-Faktor je Gruppe für Ligen mit weniger IDP, Vorschlag aus dem Punkteverhältnis zur Referenzliga | fertig (`test/balance.ts`) |

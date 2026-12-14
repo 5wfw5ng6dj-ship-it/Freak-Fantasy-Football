@@ -8,7 +8,7 @@ import { buildLeague } from '../src/build.js';
 import { buildExtra } from '../src/extra.js';
 import { picksToLegacy } from '../src/olpick.js';
 import { openEditor, closeEditor, type LocalStore } from './editor.js';
-import { Cloud, type Status } from './cloud.js';
+import { Cloud, mailLinkFromHash, type Status } from './cloud.js';
 import { suggestScoring, TOL, ADJ_IDP, ADJ_OFF, BONUS_IDP, BONUS_OFF, STAT_LABEL, type Suggestion, type DuelVal } from '../src/balance.js';
 import { customScoring, fdBonus, freakDefault, type ScoringOverride, type Sc } from '../src/scoring.js';
 import { FREAK_DEFAULT, freakOverride } from '../src/presets.js';
@@ -297,6 +297,7 @@ async function run() {
     if (quick) { quickShown = true; resolveFiles(hit!.files); el.remove(); addLineupTab(); }
     const cfg = await cfgP; (window as any).fflConfig = cfg || false;
     const cloud = await Cloud.create(leagueId, cfg).catch(() => null);
+    if (cloud) await confirmMailLink(cloud);
     step(10, T('Liga laden', 'Loading league'));
     const L = await LP;
     if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
@@ -428,8 +429,9 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
       body = `<p>${T('Mit Anmeldung gilt deine Aufstellung für die ganze Liga.', 'When signed in, your lineup counts for the whole league.')}</p>
         <form id="acc-login"><label for="acc-mail">${T('E-Mail', 'Email')}</label><input id="acc-mail" type="email" autocomplete="email" required>
         <label for="acc-pw">${T('Passwort', 'Password')}</label><input id="acc-pw" type="password" autocomplete="current-password">
-        <div class="row" style="flex-wrap:wrap"><button id="acc-pwin">${T('Mit Passwort anmelden', 'Sign in with password')}</button><button class="sec" id="acc-link" type="button">${T('Link per E-Mail senden', 'Email me a link')}</button></div></form>
-        <p class="note">${T('Beim ersten Mal (oder ohne Passwort) meldest du dich über den Link per E-Mail an. Danach kannst du im Konto ein Passwort festlegen und kommst damit auf jedem Gerät und in der installierten App wieder rein. Passwort vergessen? Einfach den Link anfordern und ein neues festlegen.', 'The first time (or without a password) you sign in with the email link. Afterwards you can set a password in your account and use it on any device and in the installed app. Forgot your password? Request the link and set a new one.')}</p>`;
+        <div class="row" style="flex-wrap:wrap"><button id="acc-pwin">${T('Mit Passwort anmelden', 'Sign in with password')}</button><button class="sec" id="acc-link" type="button">${T('Code per E-Mail senden', 'Email me a code')}</button></div></form>
+        <form id="acc-code" class="pwr" hidden><input id="acc-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" placeholder="${T('Code aus der E-Mail', 'Code from the email')}" required><button>${T('Code bestätigen', 'Confirm code')}</button></form>
+        <p class="note">${T('Beim ersten Mal (oder ohne Passwort) meldest du dich mit dem Code oder Link aus der E-Mail an. Danach kannst du im Konto ein Passwort festlegen und kommst damit auf jedem Gerät und in der installierten App wieder rein. Passwort vergessen? Einfach den Link anfordern und ein neues festlegen.', 'The first time (or without a password) you sign in with the code or link from the email. Afterwards you can set a password in your account and use it on any device and in the installed app. Forgot your password? Request the link and set a new one.')}</p>`;
     } else if (!status?.claimed) {
       body = `${who()}.</p><p>${T(`„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.`, `“${esc(data.league)}” is not activated in the app yet. Whoever activates it becomes commissioner and invites the others by link.`)}</p>
         <label for="acc-team">${T('Dein Team', 'Your team')}</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
@@ -463,7 +465,16 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
     });
     box.querySelector('#acc-link')?.addEventListener('click', async () => {
       const m = mail(); if (!/.+@.+\..+/.test(m)) return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email address first.'));
-      const r = authMsg(await cloud.signIn(m)); err(r ? `${T('Fehler', 'Error')}: ${r}` : T(`Link an ${m} gesendet. Öffne ihn auf diesem Gerät, dann bist du angemeldet.`, `Link sent to ${m}. Open it on this device to sign in.`), !r);
+      const r = authMsg(await cloud.signIn(m)); err(r ? `${T('Fehler', 'Error')}: ${r}` : T(`E-Mail an ${m} gesendet. Gib den Code hier ein – oder öffne den Link auf diesem Gerät.`, `Email sent to ${m}. Enter the code here – or open the link on this device.`), !r);
+      if (!r) { const f = box.querySelector('#acc-code') as HTMLFormElement; f.hidden = false; (f.querySelector('#acc-otp') as HTMLInputElement).focus(); }
+    });
+    box.querySelector('#acc-code')?.addEventListener('submit', async e => {
+      e.preventDefault(); const code = (box.querySelector('#acc-otp') as HTMLInputElement).value.replace(/\s+/g, '');
+      if (!/^\d{6,10}$/.test(code)) return err(T('Bitte den Code aus der E-Mail eingeben.', 'Please enter the code from the email.'));
+      err(T('Anmelden …', 'Signing in …'));
+      const r = authMsg(await cloud.verifyCode(mail(), code));
+      if (r) return err(r);
+      location.reload();
     });
     box.querySelector('#acc-setpw')?.addEventListener('submit', async e => {
       e.preventDefault(); const pw = (box.querySelector('#acc-npw') as HTMLInputElement).value;
@@ -516,6 +527,35 @@ async function install() {
   if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; }
   else if (isIos) alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und „Zum Home-Bildschirm“ wählen.', 'Use as an app: in Safari tap Share at the bottom and choose “Add to Home Screen”.'));
 }
+/**
+ * Bestätigungslink aus der E-Mail (#ffl-th=…): erst nach Klick auf „Anmelden“ einlösen.
+ * Link-Scanner öffnen den Link nur, klicken aber nicht – der Token bleibt für den Menschen gültig.
+ * Query-Parameter wie ?einladung=… bleiben erhalten und werden danach wie gewohnt eingelöst.
+ */
+function confirmMailLink(cloud: Cloud): Promise<void> {
+  const link = mailLinkFromHash(location.hash);
+  if (!link) return Promise.resolve();
+  const clearHash = () => { const u = new URL(location.href); u.hash = ''; history.replaceState(null, '', u.toString()); };
+  return new Promise(done => {
+    const box = document.createElement('div'); box.id = 'ffl-acc-p';
+    const finish = () => { clearHash(); box.remove(); done(); };
+    const invite = new URLSearchParams(location.search).has('einladung');
+    box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Anmelden', 'Sign in')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+      <p>${invite ? T('Bestätige die Anmeldung, dann wirst du deinem Team zugeordnet.', 'Confirm to sign in, then you will be assigned to your team.') : T('Bestätige die Anmeldung bei Freak Fantasy Football.', 'Confirm signing in to Freak Fantasy Football.')}</p>
+      <div class="row"><button id="ml-ok">${T('Anmelden', 'Sign in')}</button><button class="sec" id="ml-no" type="button">${T('Abbrechen', 'Cancel')}</button></div><p class="err" id="ml-err"></p></div>`;
+    box.querySelector('.x')!.addEventListener('click', finish);
+    box.querySelector('#ml-no')!.addEventListener('click', finish);
+    const ok = box.querySelector('#ml-ok') as HTMLButtonElement;
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; box.querySelector('#ml-err')!.textContent = T('Anmelden …', 'Signing in …');
+      const r = authMsg(await cloud.verifyLink(link.tokenHash, link.type));
+      if (r) { ok.disabled = false; box.querySelector('#ml-err')!.textContent = r; return; }
+      finish();
+    });
+    document.body.appendChild(box);
+  });
+}
+
 function alertBox(t: string, onClick?: () => void) { const d = document.createElement('div'); d.className = 'ffl-toast'; d.textContent = t; if (onClick) { d.style.cursor = 'pointer'; d.addEventListener('click', () => { d.remove(); onClick(); }); } document.body.appendChild(d); setTimeout(() => d.remove(), onClick ? 12000 : 6000); }
 
 // ---------- Ligaeigenes Scoring: Vorschlag beim Anlegen, später änderbar ----------

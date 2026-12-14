@@ -1,6 +1,6 @@
 import type { ScoringOverride } from '../src/scoring.js';
 /**
- * Gemeinsames Speichern über Supabase: Login per E-Mail-Link, Liga aktivieren, Einladungen, Aufstellungen und OL-Wahl.
+ * Gemeinsames Speichern über Supabase: Login per E-Mail-Code oder -Link, Liga aktivieren, Einladungen, Aufstellungen und OL-Wahl.
  * Ohne Eintrag in config.json (supabaseUrl, supabaseAnonKey) bleibt die App im lokalen Modus.
  * Der Client wird über ein schmales Interface angesprochen, damit Tests ihn ersetzen können.
  */
@@ -14,11 +14,27 @@ export interface SbLike {
     signInWithOtp(a: { email: string; options?: { emailRedirectTo?: string } }): Promise<{ error: { message: string } | null }>;
     signInWithPassword(a: { email: string; password: string }): Promise<{ data?: { session: { user: { id: string; email?: string } } | null }; error: { message: string } | null }>;
     updateUser(a: { password: string }): Promise<{ error: { message: string } | null }>;
+    verifyOtp(a: { email: string; token: string; type: 'email' } | { token_hash: string; type: OtpType }): Promise<{ data?: { session: { user: { id: string; email?: string } } | null } | null; error: { message: string } | null }>;
     signOut(): Promise<unknown>;
   };
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: any; error: { message: string } | null }>;
   from(table: string): { select(cols: string): { eq(c: string, v: unknown): { eq(c: string, v: unknown): PromiseLike<{ data: any[] | null; error: { message: string } | null }> } } };
 }
+/** Arten von Bestätigungslinks, die in den Mailvorlagen (backend/mail) vorkommen */
+export type OtpType = 'email' | 'signup' | 'magiclink' | 'invite' | 'recovery' | 'email_change';
+const OTP_TYPES: OtpType[] = ['email', 'signup', 'magiclink', 'invite', 'recovery', 'email_change'];
+
+/**
+ * Bestätigungslink aus der E-Mail: Die Vorlagen hängen „#ffl-th=<token_hash>&ffl-typ=<art>“ an die App-Adresse.
+ * Der Link selbst meldet noch nicht an – erst der Klick auf „Anmelden“ löst den Token ein.
+ * So verbrauchen Link-Scanner (z. B. Outlook Safe Links), die Links vorab öffnen, den Token nicht.
+ */
+export function mailLinkFromHash(hash: string): { tokenHash: string; type: OtpType } | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const th = p.get('ffl-th'), typ = (p.get('ffl-typ') || 'email') as OtpType;
+  return th && /^[A-Za-z0-9_-]{8,}$/.test(th) ? { tokenHash: th, type: OTP_TYPES.includes(typ) ? typ : 'email' } : null;
+}
+
 export interface Status { claimed: boolean; roster_id: number | null; commish: boolean; settings?: { scoringOverride?: ScoringOverride | null; scoringDecided?: boolean; duels?: 1 | 3 | null } | null }
 export interface Member { roster_id: number; email: string | null; invited: boolean }
 
@@ -42,6 +58,18 @@ export class Cloud {
   async signIn(email: string) {
     const u = new URL(location.href); u.hash = '';
     const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: u.toString() } });
+    return msg(error);
+  }
+  /** Code aus der E-Mail eingeben (funktioniert auch, wenn die Mail auf einem anderen Gerät gelesen wird). */
+  async verifyCode(email: string, code: string) {
+    const { data, error } = await this.sb.auth.verifyOtp({ email, token: code.replace(/\s+/g, ''), type: 'email' });
+    if (!error) this.user = data?.session?.user ?? this.user;
+    return msg(error);
+  }
+  /** Bestätigungslink aus der E-Mail einlösen (erst nach Klick auf „Anmelden“, siehe mailLinkFromHash). */
+  async verifyLink(tokenHash: string, type: OtpType) {
+    const { data, error } = await this.sb.auth.verifyOtp({ token_hash: tokenHash, type });
+    if (!error) this.user = data?.session?.user ?? this.user;
     return msg(error);
   }
   /** Anmelden mit Passwort (auf jedem Gerät, auch in der installierten App ohne E-Mail). */

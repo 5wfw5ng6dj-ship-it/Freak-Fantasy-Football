@@ -64,6 +64,7 @@ const AUTH_DE: [RegExp, string][] = [
   [/password should be at least (\d+)/i, 'Das Passwort braucht mindestens $1 Zeichen.'],
   [/should be different from the old password/i, 'Das neue Passwort muss sich vom alten unterscheiden.'],
   [/rate limit|too many|security purposes/i, 'Zu viele Versuche oder E-Mails in kurzer Zeit. Bitte etwas später erneut versuchen.'],
+  [/token has expired|otp.*(expired|invalid)|expired or is invalid|invalid.*(token|otp)/i, 'Code oder Link ist abgelaufen oder wurde schon benutzt. Bitte einen neuen anfordern.'],
   [/email not confirmed/i, 'Die E-Mail-Adresse ist noch nicht bestätigt. Bitte zuerst mit Link anmelden.'],
   [/weak|pwned|known to be/i, 'Dieses Passwort ist zu schwach oder bekannt. Bitte ein anderes wählen.'],
   [/reauthentication|nonce/i, 'Zum Ändern des Passworts bitte zuerst neu mit Link anmelden.'],

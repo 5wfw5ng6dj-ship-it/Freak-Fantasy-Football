@@ -7,6 +7,7 @@
     auth: {
       getSession: async () => ({ data: { session: uid() ? { user: { id: uid(), email: mail() } } : null } }),
       signInWithOtp: async ({ email }) => { window.__lastOtp = email; return { error: null }; },
+      verifyOtp: async a => { window.__lastVerify = a; if ((a.token || a.token_hash) === 'bad') return { error: { message: 'Token has expired or is invalid' } }; return { data: { session: uid() ? { user: { id: uid(), email: mail() } } : null }, error: null }; },
       signOut: async () => { localStorage.removeItem('fake-uid'); },
     },
     rpc: (fn, args) => post('/rpc/' + fn, { args }),

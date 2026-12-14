@@ -466,8 +466,9 @@ async function buildLeague(src, opt = {}) {
     }
     return [...g.keys()].sort((a, b) => a - b).map((k) => g.get(k)).filter((v) => v.length === 2);
   };
-  const REG = (L.settings.playoff_week_start ?? 15) - 1;
-  const NPO = Math.max(1, Math.ceil(Math.log2(Math.max(2, L.settings.playoff_teams ?? 8))));
+  const NOPO = L.settings.playoff_week_start === 0;
+  const REG = NOPO ? 18 : (L.settings.playoff_week_start ?? 15) - 1;
+  const NPO = NOPO ? 0 : Math.max(1, Math.ceil(Math.log2(Math.max(2, L.settings.playoff_teams ?? 8))));
   const weeks = [];
   const stops = {};
   for (let w = 1; w <= Math.min(REG, done); w++) {
@@ -507,7 +508,7 @@ async function buildLeague(src, opt = {}) {
     const _D = new Set(DONE), _A = { ...ACT };
     DONE.clear();
     for (const k of Object.keys(ACT)) delete ACT[k];
-    for (let w = nw + 1; w < (L.settings.playoff_week_start ?? 15); w++) {
+    for (let w = nw + 1; w <= REG; w++) {
       const [pjw, mnw0] = await Promise.all([src.json(`proj/proj_w${w}`), src.json(`matchups/w${w}`)]);
       const mnw = mnw0 && applyLineups(w, mnw0, LU, rp, R, P, log2);
       if (!pjw || !mnw) break;
@@ -1098,7 +1099,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "cea44841acd5" : "dev";
+var ENGINE = true ? "555e04255960" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

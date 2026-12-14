@@ -154,8 +154,10 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     return [...g.keys()].sort((a, b) => a - b).map(k => g.get(k)!).filter(v => v.length === 2);
   };
 
-  const REG = (L.settings.playoff_week_start ?? 15) - 1;   // letzte Woche der regulären Saison
-  const NPO = Math.max(1, Math.ceil(Math.log2(Math.max(2, L.settings.playoff_teams ?? 8))));   // Playoff-Runden
+  // Playoff-Start 0 = Liga ohne Playoffs: reguläre Saison bis Woche 18
+  const NOPO = L.settings.playoff_week_start === 0;
+  const REG = NOPO ? 18 : (L.settings.playoff_week_start ?? 15) - 1;   // letzte Woche der regulären Saison
+  const NPO = NOPO ? 0 : Math.max(1, Math.ceil(Math.log2(Math.max(2, L.settings.playoff_teams ?? 8))));   // Playoff-Runden
   const weeks: any[] = []; const stops: Record<string, [number, number][]> = {};
   for (let w = 1; w <= Math.min(REG, done); w++) {
     const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
@@ -186,7 +188,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const fut: any[] = [];
   if (nxt) {
     const _D = new Set(DONE), _A = { ...ACT }; DONE.clear(); for (const k of Object.keys(ACT)) delete ACT[k];
-    for (let w = nw + 1; w < (L.settings.playoff_week_start ?? 15); w++) {
+    for (let w = nw + 1; w <= REG; w++) {
       const [pjw, mnw0] = await Promise.all([src.json(`proj/proj_w${w}`), src.json(`matchups/w${w}`)]);
       const mnw = mnw0 && applyLineups(w, mnw0, LU, rp, R, P, log);
       if (!pjw || !mnw) break;

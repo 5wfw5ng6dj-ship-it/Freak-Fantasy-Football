@@ -485,7 +485,10 @@ async function buildLeague(src, opt = {}) {
   };
   const NOPO = L.settings.playoff_week_start === 0;
   const REG = NOPO ? 18 : (L.settings.playoff_week_start ?? 15) - 1;
-  const NPO = NOPO ? 0 : Math.max(1, Math.ceil(Math.log2(Math.max(2, L.settings.playoff_teams ?? 8))));
+  const POT = L.settings.playoff_teams ?? 8, NLB = Math.min(8, Math.max(0, (L.total_rosters ?? 0) - POT));
+  const RND = Math.max(1, Math.ceil(Math.log2(Math.max(2, POT))), NLB > 1 ? Math.ceil(Math.log2(NLB)) : 0);
+  const PRT = L.settings.playoff_round_type ?? 0;
+  const NPO = NOPO ? 0 : Math.min(18 - REG, PRT === 2 ? 2 * RND : PRT === 1 ? RND + 1 : RND);
   const weeks = [];
   const stops = {};
   for (let w = 1; w <= Math.min(REG, done); w++) {
@@ -633,6 +636,7 @@ async function buildLeague(src, opt = {}) {
     season: L.season,
     asof: now.toISOString().slice(0, 10),
     playoffTeams: NOPO ? 0 : L.settings.playoff_teams,
+    poCfg: { type: L.settings.playoff_type ?? 0, seed: L.settings.playoff_seed_type ?? 0, round: PRT },
     teams,
     weeks,
     next: nxt,
@@ -1118,7 +1122,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "c0fb87992b7f" : "dev";
+var ENGINE = true ? "f19f67c5c7ea" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

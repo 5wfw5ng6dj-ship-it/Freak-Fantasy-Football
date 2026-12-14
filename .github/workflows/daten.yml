@@ -26,6 +26,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # neuester Stand statt des Stands beim Auslösen (mehrere Läufe kurz hintereinander)
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -45,5 +48,6 @@ jobs:
           git reset -q -- app package.json package-lock.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
           git commit -q -m "Daten-Update $(date -u '+%Y-%m-%d %H:%M') UTC"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          # bei Konflikten in den Daten gewinnt dieser (neuere) Lauf
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null; sleep 10; done
           echo "Push fehlgeschlagen"; exit 1

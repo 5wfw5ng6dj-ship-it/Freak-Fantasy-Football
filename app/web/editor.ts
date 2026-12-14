@@ -281,7 +281,7 @@ export async function openEditor(o: {
     const val = (p: string) => ptsOf(p)?.v ?? -99;
     const item = (p: string, note: string, data: string) => {
       const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status;
-      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${inj ? ' · ' + esc(inj) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></button>`;
+      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
     };
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
     sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Alternativen', 'Alternatives')}"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : T('leer', 'empty')}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
@@ -497,10 +497,12 @@ function injectCss() {
 #ffe .bench{border-radius:14px;padding:10px;background:#fff;border:2px solid transparent}#ffe .bench.ok{border-color:#ffb400}#ffe .bench.over{background:#fff8e6}
 #ffe .grp{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;margin-bottom:8px}#ffe .gl{font:800 12px Inter,sans-serif;color:#6b7280;padding-top:10px}
 #ffe .chips{display:flex;flex-direction:column;gap:6px}
-#ffe .chip{position:relative;display:grid;grid-template-columns:1fr auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:grab;touch-action:pan-y;width:100%;box-sizing:border-box}
+#ffe .chip{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:#fff;font:inherit;cursor:grab;touch-action:pan-y;width:100%;box-sizing:border-box}
 #ffe .chip b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .chip small{grid-column:1;font-size:11px;color:#6b7280}
-#ffe .chip .pr{grid-row:1/3;grid-column:2;align-self:center;font:900 italic 14px Inter,sans-serif}
-#ffe .chip .inj{position:absolute;right:6px;top:-7px;font:800 9px Inter,sans-serif;font-style:normal;background:#e0142a;color:#fff;border-radius:4px;padding:1px 4px}
+#ffe .chip .pr{grid-row:1/3;grid-column:3;align-self:center;font:900 italic 14px Inter,sans-serif}
+#ffe .inj{font:800 10px Inter,sans-serif;font-style:normal;background:#e0142a;color:#fff;border-radius:6px 2px 6px 2px;padding:2px 5px;white-space:nowrap}
+#ffe .chip .inj{grid-row:1/3;grid-column:2;align-self:center}
+#ffe .pk .rt{display:flex;align-items:center;gap:8px;flex:none}
 #ffe .chip.on{border-color:#e0142a;box-shadow:0 0 0 3px rgba(224,20,42,.15)}#ffe .chip.lk{opacity:.5;cursor:not-allowed}
 #ffe .olbox{margin-top:12px;border-radius:14px;padding:10px;background:#fff}
 #ffe .seg{display:inline-flex;border-radius:10px;background:#eef0f3;padding:3px;margin-bottom:8px}#ffe .seg button{border:0;background:none;padding:8px 12px;border-radius:8px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:36px}#ffe .seg .on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}

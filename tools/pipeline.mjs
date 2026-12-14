@@ -309,7 +309,7 @@ async function buildLeague(src, opt = {}) {
   const rp = L.roster_positions.filter((p) => p !== "BN");
   const SC0 = L.scoring_settings;
   const { SC, SCO, SCG, DG, extraKeys } = scoringWith(SC0, opt.scoringOverride);
-  const DC = duelCount(L.roster_positions);
+  const DC = opt.duels || duelCount(L.roster_positions);
   const TRACK = opt.scoringOverride || L.league_id !== REF_LEAGUE ? [.../* @__PURE__ */ new Set([...TRACK_KEYS, ...Object.values(opt.scoringOverride || {}).flatMap((o) => Object.keys(o || {}))])] : null;
   let nfv = null;
   nfv = await loadMisses(src, L.season);
@@ -1090,12 +1090,14 @@ function leagueSig(x) {
     x.state?.season_type,
     empty(x.lineups),
     empty(x.ol),
-    empty(x.scoringOverride)
+    empty(x.scoringOverride),
+    // nur wenn ligaeigen gewählt, damit bestehende Prüfsummen gleich bleiben
+    ...x.duels ? [x.duels] : []
   ]));
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "f8eb4f32861e" : "dev";
+var ENGINE = true ? "d4377016df95" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");
@@ -1236,9 +1238,9 @@ async function main() {
       const app = await src.appLineups() || {};
       const weekCache = new FileWeekCache(join3(CACHE, "wochen", id));
       const R = await src.json("rosters"), ST = await src.json("state");
-      const runOne = async (outDir, override) => {
+      const runOne = async (outDir, override, duels = null) => {
         const data = await buildLeague(src, { log: () => {
-        }, weekCache, engine: ENGINE, scoringOverride: override || null });
+        }, weekCache, engine: ENGINE, scoringOverride: override || null, duels: [1, 2, 3].includes(duels) ? duels : null });
         const extra = await buildExtra(src, data, { log: () => {
         } });
         const files = { data, ...extra };
@@ -1251,8 +1253,8 @@ async function main() {
         log(`Website: ${r2.data.weeks.length} Wochen, Prognose ${r2.data.next?.week ?? "\u2013"}`);
       }
       const out = join3(ROOT, "ligen", id);
-      const r = await runOne(out, lg.scoring_override);
-      const sig = leagueSig({ engine: ENGINE, leagueId: id, league: L, rosters: R, state: ST, lineups: app.lineups, ol: app.ol, scoringOverride: lg.scoring_override });
+      const r = await runOne(out, lg.scoring_override, lg.duels);
+      const sig = leagueSig({ engine: ENGINE, leagueId: id, league: L, rosters: R, state: ST, lineups: app.lineups, ol: app.ol, scoringOverride: lg.scoring_override, duels: [1, 2, 3].includes(lg.duels) ? lg.duels : null });
       const old = existsSync3(join3(out, "index.json")) ? JSON.parse(readFileSync3(join3(out, "index.json"), "utf8")) : null;
       const asof = r.changed || !old?.asof ? (/* @__PURE__ */ new Date()).toISOString() : old.asof;
       const meta = { league: id, name: L.name, season, sig, engine: ENGINE, asof, weeks: r.data.weeks.length, next: r.data.next?.week ?? null, files: r.names };

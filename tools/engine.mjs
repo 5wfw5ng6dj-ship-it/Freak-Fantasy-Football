@@ -309,7 +309,7 @@ async function buildLeague(src, opt = {}) {
   const rp = L.roster_positions.filter((p) => p !== "BN");
   const SC0 = L.scoring_settings;
   const { SC, SCO, SCG, DG, extraKeys } = scoringWith(SC0, opt.scoringOverride);
-  const DC = duelCount(L.roster_positions);
+  const DC = opt.duels || duelCount(L.roster_positions);
   const TRACK = opt.scoringOverride || L.league_id !== REF_LEAGUE ? [.../* @__PURE__ */ new Set([...TRACK_KEYS, ...Object.values(opt.scoringOverride || {}).flatMap((o) => Object.keys(o || {}))])] : null;
   let nfv = null;
   nfv = await loadMisses(src, L.season);
@@ -1071,7 +1071,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "f8eb4f32861e" : "dev";
+var ENGINE = true ? "d4377016df95" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

@@ -118,6 +118,9 @@ function vHub(){
     const cell=(x,mine)=>{if(!x)return '<span></span>';const good=mine?!x.fg:x.fg;return `<span class="dv" style="color:${good?CM:CO}">${x.fg?'FG ':'+'}${f1(x.val)}</span>`};
     const bar=(x)=>{if(!x)return '';const w=Math.min(100,Math.abs(x.val)*2.2);return w};
     const rows=(my.duels||[]).map((x,k)=>{const y=(op.duels||[])[k];const lm=bar(x),lo=bar(y);return `<div class="drow"><span class="dl">${esc(x.lo)}</span><span class="db"><i style="width:${x.fg?0:lm}%;background:${CM}"></i></span>${cell(x,true)}<span class="dsep"></span>${cell(y,false)}<span class="db r"><i style="width:${y&&!y.fg?lo:0}%;background:${CO}"></i></span><span class="dl r">${esc(y?y.lo:'')}</span></div>`}).join('');
+    // Team-DEF punktet direkt (Big Plays: INT, Fumbles, Safety, Blocked Kick, TDs) – eigene Zeile für beide Seiten
+    const sdMe=i?g.B:g.A,sdOp=i?g.A:g.B,dtip=s=>esc(`${L('Big Plays der DEF, zählen direkt','DEF big plays, score directly')}${s&&s.def?' · '+s.def:''} · ${L('Stops','Stops')} ${f1(s?s.st||0:0)} ${L('senken den gegnerischen Kicker-Floor','lower the opposing kicker floor')}`);
+    const defLine=`<div class="drow ddef"><span class="dl" title="${dtip(sdMe)}">DEF</span><span class="db"><i style="width:${Math.min(100,(my.bp||0)*2.2)}%;background:${CM}"></i></span><span class="dv" style="color:${CM}">+${f1(my.bp||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">+${f1(op.bp||0)}</span><span class="db r"><i style="width:${Math.min(100,(op.bp||0)*2.2)}%;background:${CO}"></i></span><span class="dl r" title="${dtip(sdOp)}">DEF</span></div>`;
     const ms=my.total,os=op.total,lead=ms>os?CM:ms<os?CO:'var(--mute)';
     // eigene Aufstellung: Offense links, Defense rechts, je Spieler die (Prognose-)Punkte
     const side=i?g.B:g.A,sn=x=>{const p=String(x).split(' ');return p.length>1?p.slice(1).join(' '):x};
@@ -128,9 +131,9 @@ function vHub(){
     const luRow=p=>`<li><span class="lp">${esc(SL[p[4]]||p[4]||p[1]||'')}</span>${gdot(p[0])}<span class="ln">${esc(sn(p[0]))}${p[5]?` <i class="inj" title="${esc(p[5])}">${esc(p[5][0])}</i>`:''}</span><b>${f1(p[3])}</b></li>`;
     // alle Kaderplätze der Liga in ihrer Reihenfolge, auch leere (z. B. IDP-Flex nicht besetzt)
     const IDPS=new Set(['DL','DE','DT','NT','LB','ILB','OLB','DB','CB','S','SS','FS','IDP_FLEX']),rest=pl.slice(),luR={o:[],d:[]};
-    // Team-DEF: zählt im Freak Scoring über ihre Stops gegen den gegnerischen Kicker (Punt 0,5, 4th-Down-Stop 1)
+    // Team-DEF: Big Plays zählen direkt (INT, Fumbles, Safety, Blocked Kick, TDs); Stops senken den Kicker-Floor des Gegners
     const tdot=t=>{const nx=D.next||{},st=!t?'':(nx.live||[]).includes(t)?'on':(nx.done||[]).includes(t)?'fin':'pre';return `<i class="gd ${st}"></i>`};
-    const defRow=()=>side.def?`<li title="${L('Stops gegen den gegnerischen Kicker','Stops against the opposing kicker')}"><span class="lp">DEF</span>${tdot(side.def)}<span class="ln">${esc(side.def)} DEF</span><b>${f1(side.st||0)}</b></li>`:`<li class="emp"><span class="lp">DEF</span><i></i><span class="ln">${L('leer','empty')}</span><b>–</b></li>`;
+    const defRow=()=>side.def?`<li title="${esc(L('Big Plays (zählen direkt) · Stops ','Big plays (score directly) · stops ')+f1(side.st||0)+L(' senken den gegnerischen Kicker-Floor',' lower the opposing kicker floor'))}"><span class="lp">DEF</span>${tdot(side.def)}<span class="ln">${esc(side.def)} DEF</span><b>${f1(side.bp||0)}</b></li>`:`<li class="emp"><span class="lp">DEF</span><i></i><span class="ln">${L('leer','empty')}</span><b>–</b></li>`;
     for(const sl of (D.rp||[])){if(sl==='BN')continue;if(sl==='DEF'){luR.def=defRow();continue}const j=rest.findIndex(p=>p[4]===sl),p=j>=0?rest.splice(j,1)[0]:null;
       (IDPS.has(sl)?luR.d:luR.o).push(p?luRow(p):`<li class="emp"><span class="lp">${esc(SL[sl]||sl)}</span><i></i><span class="ln">${L('leer','empty')}</span><b>–</b></li>`)}
     for(const p of rest)(DG.includes(p[2])?luR.d:luR.o).push(luRow(p));
@@ -146,7 +149,7 @@ function vHub(){
       <div class="r"><div class="tm">${esc(nm(ot))}</div><div class="big" style="color:${CO}">${f1(os)}</div></div></div>
       <div class="hlead" style="background:${lead}"></div>
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
-      <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div></div>
+      <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div>${defLine}</div>
       ${lu}
       <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellen','Lineup')}</button>`:''}<span class="chip cgo">${L('Duell','Matchup')}</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);

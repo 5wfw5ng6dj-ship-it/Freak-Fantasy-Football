@@ -66,6 +66,7 @@ export class Cloud {
   redeem(token: string) { return this.call<{ league_id: string; roster_id: number }>('redeem_invite', { t: token }); }
   createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }
   members() { return this.call<Member[]>('league_members', { l: this.leagueId }).then(r => ({ data: r.data || [], error: r.error })); }
+  moveMember(from: number, to: number) { return this.call('move_member', { l: this.leagueId, r_from: from, r_to: to }).then(r => r.error); }
   removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
   /** Festgelegte Duelle und Scoring der Liga für alle, die nicht Mitglied sind (null = Liga nicht eingerichtet). */
   async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 2 | 3 | null } | null> {

@@ -186,6 +186,24 @@ begin
   delete from members where league_id = l and roster_id = r and user_id <> auth.uid();
 end $$;
 
+-- Konto einem anderen Team zuordnen (Kommissar); ist das Ziel-Team vergeben, tauschen beide Konten die Teams
+create or replace function move_member(l text, r_from int, r_to int) returns void
+language plpgsql security definer set search_path = public as $$
+declare u_from uuid; u_to uuid;
+begin
+  if not is_commish(l) then raise exception 'Nur für den Kommissar'; end if;
+  if r_from = r_to then return; end if;
+  select user_id into u_from from members where league_id = l and roster_id = r_from;
+  if u_from is null then raise exception 'Diesem Team ist kein Konto zugeordnet'; end if;
+  select user_id into u_to from members where league_id = l and roster_id = r_to;
+  update members set roster_id = -1 where league_id = l and user_id = u_from;
+  if u_to is not null then update members set roster_id = r_from where league_id = l and user_id = u_to; end if;
+  update members set roster_id = r_to where league_id = l and user_id = u_from;
+  delete from invites where league_id = l and roster_id = r_to;
+end $$;
+grant execute on function move_member to authenticated;
+revoke execute on function move_member from anon, public;
+
 -- Rechte für eingeloggte Nutzer (Supabase-Rolle "authenticated"): lesen per RLS, schreiben nur über die Funktionen
 grant select on leagues, members, lineups, ol_picks, kickoffs, player_team, invites to authenticated;
 grant execute on function save_lineup, save_ol_pick, claim_league, create_invite, redeem_invite, my_status, league_members, remove_member to authenticated;

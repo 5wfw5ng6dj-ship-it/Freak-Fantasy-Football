@@ -494,6 +494,11 @@ async function buildLeague(src, opt = {}) {
   for (let w = 1; w <= Math.min(REG, done); w++) {
     const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
     const m = m0 && applyLineups(w, m0, LU, rp, R, P, log2);
+    if (st && Array.isArray(m0) && !m0.some((x) => x.matchup_id != null) && weeks.every((x) => !x.length)) {
+      for (const [tm, s] of Object.entries(st)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
+      weeks.push([]);
+      continue;
+    }
     if (!st || !m || !m.some((x) => x.points)) break;
     for (const [tm, s] of Object.entries(st)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
     CURW = w;
@@ -506,7 +511,17 @@ async function buildLeague(src, opt = {}) {
     weeks.push(res);
   }
   let nxt = null;
-  const nw = weeks.length + 1;
+  let nw = weeks.length + 1;
+  if (weeks.every((x) => !x.length)) {
+    for (let w = nw; w <= REG; w++) {
+      const mw = await src.json(`matchups/w${w}`);
+      if (Array.isArray(mw) && mw.some((x) => x.matchup_id != null)) {
+        while (weeks.length < w - 1) weeks.push([]);
+        nw = w;
+        break;
+      }
+    }
+  }
   const [pj, mn0, SCH0, actNw] = await Promise.all([src.json(`proj/proj_w${nw}`), src.json(`matchups/w${nw}`), src.json("schedule"), src.json(`stats/w${nw}`)]);
   const mn = mn0 && applyLineups(nw, mn0, LU, rp, R, P, log2);
   for (const g of SCH0 || []) if (g.week === nw && g.status === "complete") {
@@ -523,6 +538,7 @@ async function buildLeague(src, opt = {}) {
     const games = pairs(mn).map((pr) => pr.map((x) => sideOf(x, pj, true, avg)));
     if (games.length) nxt = { week: nw, games, asof, done: [...DONE].sort() };
   }
+  if (!nxt && weeks.every((x) => !x.length)) weeks.length = 0;
   const fut = [];
   if (nxt) {
     const _D = new Set(DONE), _A = { ...ACT };
@@ -1122,7 +1138,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "f19f67c5c7ea" : "dev";
+var ENGINE = true ? "c09576f1eb8c" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

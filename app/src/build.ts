@@ -264,7 +264,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   }
   const data = {
     scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), ...(opt.scoringOverride?.all && Object.keys(opt.scoringOverride.all).some(k => isDefKey(k) || STOP_KEYS.includes(k)) ? { bpw: BP, stw: STW } : {}), olp: olproj, ol, picks: picksAll, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
-    playoffTeams: L.settings.playoff_teams, teams, weeks, next: nxt, fut, po, regEnd: REG,
+    playoffTeams: NOPO ? 0 : L.settings.playoff_teams, teams, weeks, next: nxt, fut, po, regEnd: REG,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));
   return data;

@@ -7,14 +7,14 @@ let PTEAM=null;
 function teamOfName(n){if(!PTEAM){PTEAM={};if(typeof LM!=='undefined'&&LM&&LM.players)for(const pid in LM.players){const q=LM.players[pid];if(q&&q[0]&&q[2]&&!PTEAM[q[0]])PTEAM[q[0]]=q[2]}}return PTEAM[n]||(PINFO[n]&&PINFO[n].tm)||''}
 function buildPO(){
   const po=D.po||[];if(!po.length)return;
-  const all=Object.values(T).sort((a,b)=>a.seed-b.seed).map(t=>t.id),n=Math.min(D.playoffTeams||8,all.length);
+  const all=Object.values(T).sort((a,b)=>a.seed-b.seed).map(t=>t.id),n=Math.min(PON(),all.length);if(!n)return;
   const size=k=>{let s=1;while(s<k)s*=2;return s};
   const seedOf=id=>T[id]?T[id].seed:99;
   const seat=(ids)=>{const S=size(ids.length);return brOrder(S).map(x=>ids[x-1]??null)};
   let win=seat(all.slice(0,n)),con=all.length>n?seat(all.slice(n)):[],semL=[],csemL=[];
   const NR=['','Finale','Halbfinale','Viertelfinale','Achtelfinale'],NRE=['','Final','Semifinal','Quarterfinal','Round of 16'];
   for(const p of po){
-    const fe={week:p.week,games:[],asof:(D.next||{}).asof||p.asof||'',done:[],po:true,final:!!p.done,olp:p.olp||{}};
+    const fe={week:p.week,games:[],asof:p.asof||(D.next||{}).asof||'',done:p.doneT||[],live:p.liveT||[],isLive:!!p.isLive,po:true,final:!!p.done,olp:p.olp||{}};
     const side=id=>p.sides.find(s=>s.t===id),games=[];
     const play=(a,b,lab)=>{if(a==null)return b;if(b==null)return a;const A=side(a),B=side(b);if(!A||!B)return seedOf(a)<seedOf(b)?a:b;
       const g=futCtx(fe,()=>game([A,B],String(p.week),!p.done));g.lab=lab;games.push(g);

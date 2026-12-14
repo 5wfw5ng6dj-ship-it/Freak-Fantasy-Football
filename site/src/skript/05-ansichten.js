@@ -1,9 +1,9 @@
 /* ---------- Ansichten ---------- */
 function vTabelle(){
-  const all=Object.values(T),n=D.playoffTeams||8;
-  const divs=[...new Set(all.map(t=>t.div))].sort();
+  const all=Object.values(T),n=PON(),nd=NDIV();
+  const divs=nd?[...new Set(all.map(t=>t.div))].sort():[null];
   const seeds=all.slice().sort((a,b)=>a.seed-b.seed);
-  const pairs=[[1,8],[4,5],[3,6],[2,7]].map(([a,b])=>[seeds[a-1],seeds[b-1]]);
+  const pairs=n?brPairs(n).map(([a,b])=>[a?seeds[a-1]:null,b?seeds[b-1]:null]):[];
   const me=all.find(t=>t.mgr===ME);
   const flips=R.flat().filter(g=>g.flip).length,games=R.flat().length;
   return `<h2>${L(`${esc(seeds[0].mgr)} führt nach Woche ${D.weeks.length}`,`${esc(seeds[0].mgr)} leads after week ${D.weeks.length}`)}</h2>
@@ -12,16 +12,20 @@ function vTabelle(){
     <div class="card kpi"><div class="v num">${me?`${me.W}-${me.L}${me.T?'-'+me.T:''}`:'–'}</div><div class="k">${L('Bilanz','Record')} ${esc(ME)} · Original ${me?me.oW+'-'+me.oL:'–'}</div></div>
     <div class="card kpi"><div class="v num">${me?'#'+me.seed:'–'}</div><div class="k">Seed ${esc(ME)}</div></div>
   </div>
-  <div class="dgrid">${divs.map(d=>`<div class="card"><h3 style="margin:0 0 6px;font:700 22px 'Barlow Condensed',sans-serif">Division ${esc(d)}</h3>
-    <table><thead><tr><th>Team</th><th class="r">${L('Bilanz','Record')}</th><th class="r">${L('Punkte','Points')}</th><th class="r hide-s">Orig.</th><th class="r">Seed</th><th class="r odd">PO</th><th class="r odd">${L('Titel','Title')}</th></tr></thead><tbody>
-    ${all.filter(t=>t.div===d).sort((a,b)=>a.dpos-b.dpos).map(t=>`<tr class="${t.mgr===ME?'me':''}"><td><a href="#team" data-team="${t.id}" class="tm" style="color:inherit">${esc(t.mgr)}</a>${tname(t)}</td>
+  <div class="dgrid">${divs.map(d=>`<div class="card"><h3 style="margin:0 0 6px;font:700 22px 'Barlow Condensed',sans-serif">${d==null?L('Tabelle','Standings'):'Division '+esc(d)}</h3>
+    <table><thead><tr><th>Team</th><th class="r">${L('Bilanz','Record')}</th><th class="r">${L('Punkte','Points')}</th><th class="r hide-s">Orig.</th>${n?'<th class="r">Seed</th><th class="r odd">PO</th>':''}<th class="r odd">${L('Titel','Title')}</th></tr></thead><tbody>
+    ${all.filter(t=>d==null||t.div===d).sort((a,b)=>d==null?a.seed-b.seed:a.dpos-b.dpos).map(t=>`<tr class="${t.mgr===ME?'me':''}"><td><a href="#team" data-team="${t.id}" class="tm" style="color:inherit">${esc(t.mgr)}</a>${tname(t)}</td>
       <td class="r num" style="font-size:18px">${t.W}-${t.L}${t.T?'-'+t.T:''}</td><td class="r">${f1(t.PF)}</td><td class="r hide-s">${t.oW}-${t.oL}</td>
-      <td class="r">${t.seed<=n?`<span class="seed ${t.dpos===1?'w':''}">${t.seed}</span>`:''}</td>${(()=>{const o=ODDS&&ODDS[t.id];return o?`<td class="r odd"><span class="pbar" style="--p:${Math.round(o.po*100)}%">${pctS(o.po)}</span></td><td class="r odd"><span class="pbar c" style="--p:${Math.round(o.ch*100)}%">${pctS(o.ch)}</span></td>`:'<td class="r odd">–</td><td class="r odd">–</td>'})()}</tr>`).join('')}
+      ${n?`<td class="r">${t.seed<=n?`<span class="seed ${nd&&t.dpos===1?'w':''}">${t.seed}</span>`:''}</td>`:''}${(()=>{const o=ODDS&&ODDS[t.id];return o?`${n?`<td class="r odd"><span class="pbar" style="--p:${Math.round(o.po*100)}%">${pctS(o.po)}</span></td>`:''}<td class="r odd"><span class="pbar c" style="--p:${Math.round(o.ch*100)}%">${pctS(o.ch)}</span></td>`:(n?'<td class="r odd">–</td>':'')+'<td class="r odd">–</td>'})()}</tr>`).join('')}
     </tbody></table></div>`).join('')}</div>
-  ${ODDS?`<p class="orig hint" style="margin-top:8px">${L(`PO = Wahrscheinlichkeit für die Playoffs (Top ${n}), Titel = Meisterschaft. ${ODDS.N.toLocaleString('de-DE')} simulierte Saisons: Die restlichen ${ODDS.rem} Spiele der regulären Saison je zur Hälfte aus der Prognose der App und dem Saisonschnitt des Teams, Playoff-Spiele aus dem Saisonschnitt, Streuung je Spiel ± ${f1(ODDS.sd)} Punkte (Schwankung der bisherigen Wochen). Seeding wie unten (Divisionssieger 1–4, dann Siege, dann Punkte), Turnierbaum ohne Neu-Setzen. Nur Freak-Wertung, nicht das Original.`,`PO = playoff probability (top ${n}), Title = championship. ${ODDS.N.toLocaleString('en-US')} simulated seasons: remaining ${ODDS.rem} regular-season games use half the app forecast and half the team's season average, playoff games the season average, spread per game ± ${f1(ODDS.sd)} points (week-to-week variation so far). Seeding as below (division winners 1–4, then wins, then points), fixed bracket. Freak scoring only, not the original.`)}</p>`:''}
-  <h2 style="margin-top:28px">${L('Playoffs, Runde 1','Playoffs, round 1')}</h2>
-  <p class="lead hint">${L('Divisionssieger (orange) erhalten Seed 1–4, Wildcards Seed 5–8. Rangfolge: Siege, dann Duell-Punkte.','Division winners (orange) get seeds 1–4, wildcards seeds 5–8. Ranking: wins, then duel points.')}</p>
-  <div class="grid">${pairs.map(([a,b])=>`<div class="card sb"><div><span class="seed ${a.dpos===1?'w':''}">${a.seed}</span> <span class="tm">${esc(a.mgr)}</span></div><span class="vs">vs</span><div class="t2"><span class="tm">${esc(b.mgr)}</span> <span class="seed ${b.dpos===1?'w':''}">${b.seed}</span></div></div>`).join('')}</div>`;
+  ${ODDS?`<p class="orig hint" style="margin-top:8px">${L(`PO = Wahrscheinlichkeit für die Playoffs (Top ${n}), Titel = Meisterschaft. ${ODDS.N.toLocaleString('de-DE')} simulierte Saisons: Die restlichen ${ODDS.rem} Spiele der regulären Saison je zur Hälfte aus der Prognose der App und dem Saisonschnitt des Teams, Playoff-Spiele aus dem Saisonschnitt, Streuung je Spiel ± ${f1(ODDS.sd)} Punkte (Schwankung der bisherigen Wochen). Seeding und Turnierbaum wie unten, ohne Neu-Setzen. Nur Freak-Wertung, nicht das Original.`,`PO = playoff probability (top ${n}), Title = championship. ${ODDS.N.toLocaleString('en-US')} simulated seasons: remaining ${ODDS.rem} regular-season games use half the app forecast and half the team's season average, playoff games the season average, spread per game ± ${f1(ODDS.sd)} points (week-to-week variation so far). Seeding and bracket as below, no reseeding. Freak scoring only, not the original.`)}</p>`:''}
+  ${R1()}`;
+  function R1(){
+    if(!n)return `<p class="lead hint" style="margin-top:20px">${poRule()}</p>`;
+    const sd=t=>`<span class="seed ${nd&&t.dpos===1?'w':''}">${t.seed}</span>`;
+    return `<h2 style="margin-top:28px">${L('Playoffs, Runde 1','Playoffs, round 1')}</h2>
+  <p class="lead hint">${poRule()}${nd?' '+L('Divisionssieger sind orange markiert.','Division winners are marked orange.'):''}</p>
+  <div class="grid">${pairs.map(([a,b])=>{const x=a||b,y=a&&b?b:null;return `<div class="card sb"><div>${sd(x)} <span class="tm">${esc(x.mgr)}</span></div><span class="vs">vs</span><div class="t2">${y?`<span class="tm">${esc(y.mgr)}</span> ${sd(y)}`:`<span class="tm orig">${L('Freilos','Bye')}</span>`}</div></div>`}).join('')}</div>`}
 }
 function tug(x,flip){
   /* Mitte = 50/50. Offense füllt von links, Defense von rechts. Live: Breite aus erzielt + Projektion; erzielt außen kräftig, Projektion innen blass. */

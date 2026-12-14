@@ -76,7 +76,7 @@ document.addEventListener('click',e=>{
     closePop();state.player=go.dataset.player;state.psq='';if(location.hash==='#spieler'){render();scrollTo(0,0)}else location.hash='#spieler';return}
   if(e.target.closest('[data-ret]')&&RET){const r=RET;RET=null;state.week=r.week;RESTORE={mk:r.mk,y:r.y,vp:r.vp,open:true};location.hash='#woche';return}
   if(e.target.closest('[data-openlu]')){e.preventDefault();e.stopPropagation();const t=document.getElementById('navlu');if(t)t.click();return}
-  const wl=e.target.closest('[data-goto]');if(wl){e.preventDefault();closePop();state.week=wl.dataset.goto==='p'?'p':+wl.dataset.goto;RET=null;RESTORE={mk:wl.dataset.mk,flash:true};if(location.hash==='#woche')render();else location.hash='#woche';return}
+  const wl=e.target.closest('[data-goto]');if(wl){e.preventDefault();closePop();state.week=/^[pq]/.test(wl.dataset.goto)?wl.dataset.goto:+wl.dataset.goto;RET=null;RESTORE={mk:wl.dataset.mk,flash:true};if(location.hash==='#woche')render();else location.hash='#woche';return}
   const inPop=!!e.target.closest('#pop');
   if(!inPop&&POPLOOK()){
     const ann=state.look==='vice'?'ann':'sheet';

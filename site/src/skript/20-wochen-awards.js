@@ -106,7 +106,7 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
   return `<div class="card" style="margin-top:16px"><h3 class="sec" style="margin:0 0 6px">${L('Positions-Rang pro Woche','Position rank per week')}</h3><svg viewBox="0 0 ${W} ${H}" class="chart">${s}</svg><p class="orig hint">${L(`Rang der Woche unter allen ${me.rp} mit Daten in dieser Woche (Liga-Kader und Aufstellungen). Oben = besser, getönter Bereich = Top 12.`,`Weekly rank among all ${me.rp} with data that week (league rosters and lineups). Top = better, shaded area = top 12.`)}</p></div>`}
 
 function vHub(){
-  const me=Object.values(T).find(t=>t.mgr===ME),n=D.playoffTeams||8,[CM,CO]=TCOL.silver;
+  const me=Object.values(T).find(t=>t.mgr===ME),n=PON(),[CM,CO]=TCOL.silver;
   const msel=`<label class="mesel"><span>${L('Mein Team','My team')}</span><select id="mesel">${Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)).map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`;
   const head=(href,t,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
   // ---------- Dein Spiel ----------
@@ -153,6 +153,8 @@ function vHub(){
       ${lu}
       <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellen','Lineup')}</button>`:''}<span class="chip cgo">${L('Duell','Matchup')}</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
+  else if(me&&!RN&&(()=>{const ci=(D.fut||[]).findIndex(f=>f.po&&!f.final);if(ci<0)return false;const f=D.fut[ci],g=(RF[ci]||[]).find(x=>x.A.t===me.id||x.B.t===me.id);if(!g)return false;
+    hero=futCtx(f,()=>heroOf(g,f.week,'q'+f.week,`${L('Woche','Week')} ${f.week} · ${f.rnd||'Playoffs'} · ${f.isLive?'Live':L('Prognose','Forecast')}`));return true})()){}
   else if(me&&gLast)hero=heroOf(gLast,lastW,lastW,`${L('Woche','Week')} ${lastW} · ${L('Endstand','Final')}`);
   // ---------- Tabelle ----------
   const arr=Object.values(T).sort((a,b)=>a.seed-b.seed);const myI=me?arr.findIndex(t=>t.id===me.id):-1;

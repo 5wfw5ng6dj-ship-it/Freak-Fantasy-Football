@@ -1,5 +1,5 @@
 /* ---------- Live-Modus (nur außerhalb von Claude, z. B. GitHub Pages) ---------- */
-const LIVEW=()=>state.week==='p'&&!!(D&&D.next&&D.next.isLive);let LM=null,LIVEAT=null,LPROJ=null,LPROJT=0,LSCH=null,LSCHT=0,RNP=null,LZERO=false;
+const LIVEW=()=>(state.week==='p'||(typeof state.week==='string'&&state.week[0]==='q'))&&!!(D&&D.next&&D.next.isLive);let LM=null,LIVEAT=null,LPROJ=null,LPROJT=0,LSCH=null,LSCHT=0,RNP=null,LZERO=false;
 async function liveStart(){if(window.claude&&window.claude.use)return;try{LM=await (await fetch('live_meta.json',{cache:'no-store'})).json()}catch(e){return}
   const pill=document.createElement('div');pill.id='livepill';pill.hidden=true;pill.innerHTML='<i></i><span>Live …</span>';document.body.appendChild(pill);
   liveLoop()}
@@ -26,7 +26,11 @@ async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM
     if(!LSCH||Date.now()-LSCHT>120000){LSCH=await J('https://api.sleeper.app/schedule/nfl/regular/'+Y);LSCHT=Date.now()}
     const startedWk=LSCH.some(x=>x.week===wk&&x.status&&x.status!=='pre_game');
     try{await liveRosters(J,B,wk);await liveWaiver(J,B,wk,startedWk)}catch(e){}
-    LLIVE=false;if(st.season_type!=='regular'||wk<=D.weeks.length||wk>(D.regEnd||14)){if(/^#(team|roster)/.test(location.hash)&&$('#pop').hidden){const y=scrollY;render();scrollTo(0,y)}livePill(L('keine laufende Woche','no live week'),false);return}
+    LLIVE=false;
+    // Playoff-Woche: Seiten aller Teams live rechnen; der Freak-Turnierbaum (buildPO) paart sie selbst
+    const poI=st.season_type==='regular'&&wk>D.weeks.length?(D.po||[]).findIndex(p=>p.week===wk&&!p.done):-1;
+    if(poI>=0){await livePO(J,B,LG,Y,wk,FW,poI);return}
+    if(st.season_type!=='regular'||wk<=D.weeks.length||wk>(D.regEnd||14)){if(/^#(team|roster)/.test(location.hash)&&$('#pop').hidden){const y=scrollY;render();scrollTo(0,y)}livePill(L('keine laufende Woche','no live week'),false);return}
     const now=Date.now();
     if(!LSCH||now-LSCHT>120000){LSCH=await J('https://api.sleeper.app/schedule/nfl/regular/'+Y);LSCHT=now}
     if(FW){LPROJ={w:wk,d:FW.proj,trim:1};LPROJT=now}else if(!LPROJ||LPROJ.w!==wk||LPROJ.trim||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
@@ -44,6 +48,19 @@ async function liveTick(){const B='https://api.sleeper.app/v1',LG=LM.league,Y=LM
     const y=scrollY,popOpen=!$('#pop').hidden;if(!popOpen&&/^#(woche|hub|tabelle|team|roster)?$/.test(location.hash)){const sx=$('#car')?$('#car').scrollLeft:0;render();scrollTo(0,y);const c=$('#car');if(c)c.scrollLeft=sx}
     livePill((live.size?'LIVE ':L('Stand ','Updated '))+LIVEAT.toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'}),live.size>0)}
   catch(e){livePill(L('Live-Fehler – neuer Versuch in 1 Min.','Live error – retrying in 1 min'),false)}}
+async function livePO(J,B,LG,Y,wk,FW,poI){const now=Date.now();
+  if(FW){LPROJ={w:wk,d:FW.proj,trim:1};LPROJT=now}else if(!LPROJ||LPROJ.w!==wk||LPROJ.trim||now-LPROJT>900000){LPROJ={w:wk,d:await J(B+'/projections/nfl/regular/'+Y+'/'+wk)};LPROJT=now}
+  const res=FW?[FW.matchups,FW.stats,await appLineups()]:await Promise.all([J(B+'/league/'+LG+'/matchups/'+wk),J(B+'/stats/nfl/regular/'+Y+'/'+wk),appLineups()]),mu=applyAppLu(wk,res[0]||[],res[2]),sta=res[1]||{};
+  const done=new Set(),live=new Set();for(const x of LSCH){if(x.week!==wk)continue;if(x.status==='complete'){done.add(x.home);done.add(x.away)}else if(x.status&&x.status!=='pre_game'){live.add(x.home);live.add(x.away)}}
+  LLIVE=live.size>0;const bn=berlinNow();LZERO=/livezero/.test(location.search)||live.size>0||done.size>0||(bn.d==='Sun'&&bn.h>=19)||bn.d==='Mon'||(bn.d==='Tue'&&bn.h<10);
+  const sides=mu.filter(x=>(x.starters||[]).length).map(x=>liveSide(x,sta,LPROJ.d,done,live,LZERO));
+  if(!sides.length){livePill(L('Playoffs: noch keine Aufstellungen','Playoffs: no lineups yet'),false);return}
+  const asof=new Date().toLocaleString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+  D.po[poI]=Object.assign({},D.po[poI],{sides,done:false,isLive:LZERO,liveT:[...live].sort(),doneT:[...done].sort(),asof});
+  if(!D.olp0)D.olp0=D.olp||{};D.olp=Object.assign({},D.olp0,liveOL(wk,sta,done));
+  LIVEAT=new Date();OPC=null;RNP=null;compute();
+  const y=scrollY,popOpen=!$('#pop').hidden;if(!popOpen&&/^#(woche|hub|tabelle|team|roster)?$/.test(location.hash)){const sx=$('#car')?$('#car').scrollLeft:0;render();scrollTo(0,y);const c=$('#car');if(c)c.scrollLeft=sx}
+  livePill((live.size?'LIVE ':L('Stand ','Updated '))+LIVEAT.toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'})+' · '+L('Playoffs','Playoffs'),live.size>0)}
 let LIVETXT='',LIVEON=false;
 function livePill(t,on){LIVETXT=t;LIVEON=!!on;const p=document.getElementById('livepill');if(p){p.querySelector('span').textContent=t;p.classList.toggle('on',!!on)}const g=document.getElementById('gear');if(g)g.classList.toggle('live',LIVEON)}
 function rnpOf(a,b){return RNP?RNP.find(x=>(x.A.t===a&&x.B.t===b)||(x.A.t===b&&x.B.t===a)):null}
@@ -51,7 +68,7 @@ const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
 function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
   const mt=i?g.B.t:g.A.t,ot0=i?g.A.t:g.B.t,me=rnpTot(q,mt),ot=rnpTot(q,ot0);
   return `<div class="lproj${me>ot?' win '+(i?'tb':'ta'):''}">${L('Prognose','Projected')} ${f1(me)}</div>`}
-function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,SKILL=Object.assign({},LM.SCO||SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
+function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,OVA=(LM.scoringOverride&&LM.scoringOverride.all)||{},OV=k=>OVA[k]!=null?OVA[k]:null,FDV=[0,.5,1].includes(OVA.rush_fd)?OVA.rush_fd:.5,SKILL=Object.assign({},LM.SCO||SC,{fum:OV('fum')??0,rush_fd:FDV,rec_fd:FDV,pass_fd:OV('pass_fd')??0}),QBS=Object.assign({},SKILL,{pass_sack:OV('pass_sack')??0,pass_inc:OV('pass_inc')??0,pass_int:OV('pass_int')??-2});
   const M={QB:'QB',RB:'RBTE',FB:'RBTE',TE:'RBTE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB'},OFF=new Set(['QB','RBTE','WR']);
   const BPS=(D&&D.bpw)||{int:2,fum_rec:2,ff:1,safe:4,blk_kick:2,def_td:6,st_td:6};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v},r2=v=>Math.round(v*100)/100;

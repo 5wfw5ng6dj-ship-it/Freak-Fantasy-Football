@@ -24,7 +24,7 @@ function vScoring(){
   ${grp(L('Strafen (alle Positionen)','Penalties (all positions)'),pen)}
   </div></div>`}
 function vRegeln(){
-  const n=D.playoffTeams||8;
+  const n=PON();
   return `<div class="rules"><h2>So wird gespielt</h2>
   <p class="lead">Die Idee: Ein Fantasy-Matchup soll sich anfühlen wie ein echtes Spiel. Deine Offense punktet nicht einfach für sich, sondern muss an der gegnerischen Defense vorbeikommen. Nur was sie mehr leistet als die Spieler, die ihr gegenüberstehen, landet auf dem Scoreboard.</p>
   <div class="grid">
@@ -54,11 +54,11 @@ function vRegeln(){
    <p>Jede Flagge trifft den bestraften Spieler mit 0,1 Punkten pro Penalty Yard, auf jeder Position. Kicker-Strafen ohne Yards, etwa ein Kickoff ins Aus, kosten pauschal 0,5 Punkte. Die Team-Defense bekommt keinen Strafabzug, weil die Flaggen schon bei den einzelnen Spielern zählen.</p></div>
   <div class="card"><h3>Gleichstand, Divisionen und Playoffs</h3>
    <p>Enden beide Teams punktgleich, gewinnt das Team, dessen Offense insgesamt mehr Punkte gesammelt hat, ohne Abzug durch die gegnerische Defense.</p>
-   <p>Die Tabelle wird nach Siegen sortiert, bei gleicher Bilanz entscheiden die Duell-Punkte. ${n} Teams erreichen die Playoffs: Die vier Divisionssieger sind auf die ersten vier Plätze gesetzt, dahinter folgen die vier besten übrigen Teams. In der ersten Runde spielt der Erste gegen den Achten, der Zweite gegen den Siebten und so weiter.</p></div>
+   <p>Die Tabelle wird nach Siegen sortiert, bei gleicher Bilanz entscheiden die Duell-Punkte. ${poRule()}</p></div>
   </div></div>`;
 }
 function vRulesEN(){
-  const n=D.playoffTeams||8;
+  const n=PON();
   return `<div class="rules"><h2>How it works</h2>
   <p class="lead">The idea: a fantasy matchup should feel like a real game. Your offense does not just score on its own, it has to get past the opposing defense. Only what it produces beyond the players lined up against it goes on the scoreboard.</p>
   <div class="grid">
@@ -88,7 +88,7 @@ function vRulesEN(){
    <p>Every flag costs the penalized player 0.1 points per penalty yard, at every position. Kicker penalties without yards, such as a kickoff out of bounds, cost a flat 0.5 points. The team defense gets no penalty deduction, because the flags already count for the individual players.</p></div>
   <div class="card"><h3>Ties, divisions and playoffs</h3>
    <p>If both teams finish level, the team whose offense collected more points overall wins, without the deduction from the opposing defense.</p>
-   <p>The standings are sorted by wins; with an equal record, duel points decide. ${n} teams make the playoffs: the four division winners are seeded first to fourth, followed by the four best remaining teams. In the first round, first plays eighth, second plays seventh, and so on.</p></div>
+   <p>The standings are sorted by wins; with an equal record, duel points decide. ${poRule()}</p></div>
   </div></div>`;
 }
 let DB=null,OWNER=false,SAVEMSG='';

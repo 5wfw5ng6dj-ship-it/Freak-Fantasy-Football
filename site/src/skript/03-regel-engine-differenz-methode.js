@@ -45,7 +45,9 @@ function compute(){
   arr.sort(ord);
   const divs=[...new Set(arr.map(t=>t.div))].sort();
   for(const d of divs){arr.filter(t=>t.div===d).forEach((t,i)=>t.dpos=i+1)}
-  const winners=arr.filter(t=>t.dpos===1).sort(ord),rest=arr.filter(t=>t.dpos>1).sort(ord);
+  const multi=divs.filter(d=>d!=null).length>1;
+  if(!multi)arr.forEach(t=>t.dpos=0);
+  const winners=multi?arr.filter(t=>t.dpos===1).sort(ord):[],rest=multi?arr.filter(t=>t.dpos>1).sort(ord):arr.slice();
   [...winners,...rest].forEach((t,i)=>t.seed=i+1);
   T=st;buildPO();ODDS=simOdds();
 }

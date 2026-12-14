@@ -632,7 +632,7 @@ async function buildLeague(src, opt = {}) {
     league: L.name,
     season: L.season,
     asof: now.toISOString().slice(0, 10),
-    playoffTeams: L.settings.playoff_teams,
+    playoffTeams: NOPO ? 0 : L.settings.playoff_teams,
     teams,
     weeks,
     next: nxt,
@@ -1118,7 +1118,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "dacb69361287" : "dev";
+var ENGINE = true ? "c0fb87992b7f" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

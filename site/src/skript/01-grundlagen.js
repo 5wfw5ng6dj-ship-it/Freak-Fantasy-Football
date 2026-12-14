@@ -12,3 +12,18 @@ const f1=v=>(Math.round(v*100)/100).toLocaleString(LOC(),{minimumFractionDigits:
 const DUELMODES={3:[['QB','DL','QB','DL'],['RBTE','LB','RB+TE','LB'],['WR','DB','WR','DB']],2:[['QB','','QB','–'],['RBTE','DL+LB','RB+TE','DL+LB'],['WR','DB','WR','DB']],1:[['QB','','QB','–'],['RBTE+WR','DL+LB+DB','RB+TE+WR','IDP']]};
 let PAIR=DUELMODES[3];const SPAIR=()=>PAIR.filter(p=>p[1]),NS=()=>SPAIR().length,inG=(g,c)=>g===c||c.split('+').includes(g);
 function setDuels(m){PAIR=DUELMODES[m]||DUELMODES[3]}
+/* ---------- Playoffs nach den Liga-Einstellungen ---------- */
+/** Zahl der Playoff-Teams (0 = Liga ohne Playoffs) */
+const PON=()=>D&&D.playoffTeams!=null?D.playoffTeams:8;
+/** Zahl der Divisionen (0 = keine) */
+const NDIV=()=>{const s=new Set(Object.values(T||{}).map(t=>t.div).filter(x=>x!=null));return s.size>1?s.size:0};
+/** Paarungen der ersten Runde nach Setzliste; null = Freilos */
+function brPairs(n){let S=1;while(S<n)S*=2;const o=brOrder(S),p=[];for(let i=0;i<S;i+=2)p.push([o[i]<=n?o[i]:null,o[i+1]<=n?o[i+1]:null]);return p}
+/** Regeltext Setzliste und erste Runde */
+function poRule(){const n=PON(),nd=NDIV();
+  if(!n)return L('Diese Liga spielt ohne Playoffs: Meister ist, wer nach der regulären Saison vorne steht. Rangfolge: Siege, dann Duell-Punkte.','This league has no playoffs: the champion is the team on top after the regular season. Ranking: wins, then duel points.');
+  const pr=brPairs(n),g=pr.filter(p=>p[0]&&p[1]),by=pr.map(p=>p[0]&&!p[1]?p[0]:!p[0]&&p[1]?p[1]:null).filter(x=>x).sort((a,b)=>a-b);
+  const lst=(a,u)=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+u+' '+a[a.length-1];
+  const seedTxt=nd&&nd<n?L(`Die ${nd} Divisionssieger sind auf Platz 1–${nd} gesetzt, dahinter folgen die ${n-nd} besten übrigen Teams.`,`The ${nd} division winners are seeded 1–${nd}, followed by the ${n-nd} best remaining teams.`):'';
+  return L(`${n} Teams erreichen die Playoffs. ${seedTxt} Rangfolge: Siege, dann Duell-Punkte. Runde 1: ${g.map(([a,b])=>`#${a} gegen #${b}`).join(', ')}${by.length?`; Freilos für ${lst(by.map(x=>'#'+x),'und')}`:''}.`,
+    `${n} teams make the playoffs. ${seedTxt} Ranking: wins, then duel points. Round 1: ${g.map(([a,b])=>`#${a} vs #${b}`).join(', ')}${by.length?`; bye for ${lst(by.map(x=>'#'+x),'and')}`:''}.`).replace(/  +/g,' ')}

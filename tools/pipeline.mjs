@@ -86,6 +86,11 @@ function normProj(s) {
 }
 var IDP_GROUPS = ["DL", "LB", "DB"];
 var isIdpKey = (k) => k.startsWith("idp_");
+var FD_VALUES = [0, 0.5, 1];
+function fdBonus(ov) {
+  const v = ov?.all?.rush_fd;
+  return v != null && FD_VALUES.includes(v) ? v : 0.5;
+}
 function scoringWith(sc0, ov) {
   const all = ov?.all || {}, off = {}, idp = {};
   for (const k in all) (isIdpKey(k) ? idp : off)[k] = all[k];
@@ -319,7 +324,7 @@ async function buildLeague(src, opt = {}) {
   for (const k in SC) if ((["st_td", "pr_yd", "idp_def_td", "def_st_td"].includes(k) || k.startsWith("idp_") || extraKeys.includes(k)) && SC[k] !== (SC0[k] ?? 0)) DSC[k] = SC[k] - (SC0[k] ?? 0);
   const U = Object.fromEntries(users.map((u) => [u.user_id, u]));
   const BP = BP_CUSTOM;
-  const SKILL = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const FD = fdBonus(opt.scoringOverride), SKILL = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
   const QBS = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const offpos = (pid) => {
     for (const f of [P[pid].position, ...P[pid].fantasy_positions || []]) if (OFF.has(M[f])) return M[f];
@@ -697,7 +702,7 @@ async function buildExtra(src, D, opt = {}) {
   await Promise.all([2023, 2024, 2025, 2026].map(async (y) => {
     SEAS[y] = await src.json(`season_${y}`) || {};
   }));
-  const SKILL = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const FD = fdBonus(D.scoringOverride), SKILL = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
   const QBS = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const spts = (s) => {
     const t = new PySum();
@@ -1097,7 +1102,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "32fb95be3e6f" : "dev";
+var ENGINE = true ? "4f8d97c0205b" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

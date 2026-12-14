@@ -39,6 +39,9 @@ const isIdpKey = (k: string) => k.startsWith('idp_');
  *  SCO = Offense (IDP-Änderungen gelten nicht für Offense-Spieler, z. B. Tackles nach einer Interception)
  *  SC  = IDP und Kicker, SCG = SC je IDP-Gruppe, DG = Abweichung je Gruppe gegenüber SC
  */
+/** Freak-Regel: RB, TE und WR bekommen Punkte pro First Down (Rush und Receiving); Standard 0,5, je Liga 0, 0,5 oder 1. */
+export const FD_VALUES = [0, 0.5, 1];
+export function fdBonus(ov?: ScoringOverride | null): number { const v = ov?.all?.rush_fd; return v != null && FD_VALUES.includes(v) ? v : 0.5; }
 export function scoringWith(sc0: Sc, ov?: ScoringOverride | null) {
   const all = ov?.all || {}, off: Sc = {}, idp: Sc = {};
   for (const k in all) (isIdpKey(k) ? idp : off)[k] = all[k];

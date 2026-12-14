@@ -5,7 +5,7 @@
 import { pyRound, PySum, pySum } from './pyround.js';
 import { duelCount, type DuelCount } from './duels.js';
 import { REF_LEAGUE, TRACK_KEYS } from './balance.js';
-import { BP_CUSTOM, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
+import { BP_CUSTOM, fdBonus, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
 import { applyLineups, type Lineups } from './lineup.js';
 import { hash64, type WeekCache } from './weekcache.js';
@@ -50,7 +50,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   for (const k in SC) if ((['st_td', 'pr_yd', 'idp_def_td', 'def_st_td'].includes(k) || k.startsWith('idp_') || extraKeys.includes(k)) && SC[k] !== (SC0[k] ?? 0)) DSC[k] = SC[k] - (SC0[k] ?? 0);
   const U: Record<string, any> = Object.fromEntries((users as any[]).map(u => [u.user_id, u]));
   const BP = BP_CUSTOM;
-  const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const FD = fdBonus(opt.scoringOverride), SKILL: Sc = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
   const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const offpos = (pid: string) => { for (const f of [P[pid].position, ...(P[pid].fantasy_positions || [])]) if (OFF.has(M[f])) return M[f]; return undefined; };
   const group = (slot: string, pid: string): string | undefined => {

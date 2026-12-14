@@ -4,7 +4,7 @@
  */
 import { pyRound, PySum, pySum } from './pyround.js';
 import { olPositionsFrom } from './olpick.js';
-import { scoringWith, missRows, parseCsv, pts, type Sc, type Stats } from './scoring.js';
+import { fdBonus, scoringWith, missRows, parseCsv, pts, type Sc, type Stats } from './scoring.js';
 import { loadMisses } from './build.js';
 import type { Source } from './source.js';
 
@@ -37,7 +37,7 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   await Promise.all(Array.from({ length: NW }, (_, i) => i + 1).map(async w => { ST[w] = (await src.json(`stats/w${w}`)) || {}; }));
   const SEAS: Record<number, Record<string, Stats>> = {};
   await Promise.all([2023, 2024, 2025, 2026].map(async y => { SEAS[y] = (await src.json(`season_${y}`)) || {}; }));
-  const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 };
+  const FD = fdBonus(D.scoringOverride), SKILL: Sc = { ...SCO, fum: 0, rush_fd: FD, rec_fd: FD, pass_fd: 0 };
   const QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
   const spts = (s: Stats) => { const t = new PySum(); for (const k in s) { const v = s[k]; if (k in SC && isNum(v)) t.add(v * SC[k]); } return pyRound(t.value, 1); };
   const sxOf = (s: Stats, sc: Sc) => { const o: any[] = []; for (const k in sc) { const wt = sc[k]; if (wt && s[k] && !k.startsWith('pts_allow') && !k.startsWith('yds_allow')) o.push([k, pyRound(s[k], 2), pyRound(s[k] * wt, 2)]); } return o; };

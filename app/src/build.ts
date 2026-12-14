@@ -3,7 +3,7 @@
  * 1:1-Portierung von tools/build.py, damit beide Ergebnisse identisch sind.
  */
 import { pyRound, PySum, pySum } from './pyround.js';
-import { duelCount } from './duels.js';
+import { duelCount, type DuelCount } from './duels.js';
 import { REF_LEAGUE, TRACK_KEYS } from './balance.js';
 import { BP_CUSTOM, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
@@ -21,6 +21,7 @@ const isAlpha = (s: string) => /^[A-Za-z]+$/.test(s);
 
 export interface BuildOptions { now?: Date; log?: (...a: any[]) => void; /** in der App gesetzte Aufstellungen (ersetzen die Sleeper-Starter) */ lineups?: Lineups;
   /** ligaeigenes Scoring (ligaweit und/oder je IDP-Position) */ scoringOverride?: ScoringOverride | null;
+  /** ligaeigene Zahl der Duelle (sonst der Vorschlag aus den Kaderplätzen) */ duels?: DuelCount | null;
   /** abgeschlossene Wochen nur neu berechnen, wenn sich ihre Eingaben ändern */ weekCache?: WeekCache;
   /** Version des Rechenkerns (Teil jedes Cache-Schlüssels) */ engine?: string }
 
@@ -37,7 +38,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const rp: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const SC0: Sc = L.scoring_settings;
   const { SC, SCO, SCG, DG, extraKeys } = scoringWith(SC0, opt.scoringOverride);
-  const DC = duelCount(L.roster_positions);  // Duellzahl streng aus den IDP-Plätzen
+  const DC = opt.duels || duelCount(L.roster_positions);  // ligaeigene Wahl, sonst Vorschlag aus den Kaderplätzen
   // Stats mit Gewicht 0 mitführen, damit der Scoring-Vorschlag sie messen kann (nicht in der Referenzliga: identisch zu build.py)
   const TRACK = opt.scoringOverride || L.league_id !== REF_LEAGUE ? [...new Set([...TRACK_KEYS, ...Object.values(opt.scoringOverride || {}).flatMap(o => Object.keys(o || {}))])] : null;
   let nfv: NflverseMisses | null = null;

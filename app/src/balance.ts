@@ -215,7 +215,8 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     }
     return best;
   };
-  const needed = leagueId !== REF_LEAGUE && Math.max(0, ...errors(toDuels(T0)).map(Math.abs)) > TOL;
+  // Referenzliga mit ihren drei Duellen ist die Messlatte; mit anderer Duellzahl braucht auch sie einen Vorschlag
+  const needed = (leagueId !== REF_LEAGUE || count !== 3) && Math.max(0, ...errors(toDuels(T0)).map(Math.abs)) > TOL;
   let vals = new Map<Param, number>();
   if (needed) {
     const box: { f: Found | null } = { f: null };

@@ -88,7 +88,7 @@ async function main() {
   await NFL.nflverseCsv(season); await NFL.nflverseRosterCsv(season);
 
   // ---------- Ligen ----------
-  let leagues: { league_id: string; scoring_override: any }[] = [];
+  let leagues: { league_id: string; scoring_override: any; duels?: any }[] = [];
   try {
     const cfg = JSON.parse(readFileSync(CONFIG, 'utf8'));
     const r = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/public_leagues', { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: '{}' });
@@ -115,8 +115,8 @@ async function main() {
       const app = (await src.appLineups()) || {};
       const weekCache = new FileWeekCache(join(CACHE, 'wochen', id));
       const R = await src.json('rosters'), ST = await src.json('state');
-      const runOne = async (outDir: string, override: any) => {
-        const data = await buildLeague(src, { log: () => {}, weekCache, engine: ENGINE, scoringOverride: override || null });
+      const runOne = async (outDir: string, override: any, duels: any = null) => {
+        const data = await buildLeague(src, { log: () => {}, weekCache, engine: ENGINE, scoringOverride: override || null, duels: [1, 2, 3].includes(duels) ? duels : null });
         const extra = await buildExtra(src, data, { log: () => {} });
         const files = { data, ...extra };
         let changed = 0; for (const [n, v] of Object.entries(files)) if (putIfChanged(join(outDir, n + '.json'), v)) changed++;
@@ -126,8 +126,8 @@ async function main() {
       if (id === REF) { const r = await runOne(ROOT, null); log(`Website: ${r.data.weeks.length} Wochen, Prognose ${r.data.next?.week ?? '–'}`); }
       // App-Fassung jeder aktivierten Liga
       const out = join(ROOT, 'ligen', id);
-      const r = await runOne(out, lg.scoring_override);
-      const sig = leagueSig({ engine: ENGINE, leagueId: id, league: L, rosters: R, state: ST, lineups: app.lineups, ol: app.ol, scoringOverride: lg.scoring_override });
+      const r = await runOne(out, lg.scoring_override, lg.duels);
+      const sig = leagueSig({ engine: ENGINE, leagueId: id, league: L, rosters: R, state: ST, lineups: app.lineups, ol: app.ol, scoringOverride: lg.scoring_override, duels: [1, 2, 3].includes(lg.duels) ? lg.duels : null });
       // asof bleibt, solange sich keine Datei geändert hat (dient der App auch als Versionsnummer der Dateien)
       const old = existsSync(join(out, 'index.json')) ? JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')) : null;
       const asof = r.changed || !old?.asof ? new Date().toISOString() : old.asof;

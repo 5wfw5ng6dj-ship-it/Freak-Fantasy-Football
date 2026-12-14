@@ -14,12 +14,14 @@ export function canonical(v: unknown): string {
 
 export interface SigInput {
   engine: string; leagueId: string; league: any; rosters: any; state: any;
-  lineups?: Record<string, any> | null; ol?: Record<string, any> | null; scoringOverride?: unknown;
+  lineups?: Record<string, any> | null; ol?: Record<string, any> | null; scoringOverride?: unknown; duels?: number | null;
 }
 export function leagueSig(x: SigInput): string {
   const empty = (o: any) => (o && Object.keys(o).length ? o : null);
   return hash64(canonical([
     x.engine, x.leagueId, x.league?.scoring_settings, x.league?.roster_positions, x.league?.settings,
     x.rosters, x.state?.week, x.state?.season_type, empty(x.lineups), empty(x.ol), empty(x.scoringOverride as any),
+    // nur wenn ligaeigen gewählt, damit bestehende Prüfsummen gleich bleiben
+    ...(x.duels ? [x.duels] : []),
   ]));
 }

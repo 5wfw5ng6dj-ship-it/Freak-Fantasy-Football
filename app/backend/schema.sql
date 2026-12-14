@@ -220,6 +220,10 @@ begin
            or (w.key ~ '^idp_' and w.key !~ '_yd$' and (w.value)::text::numeric * 2 <> round((w.value)::text::numeric * 2))))
     then raise exception 'Ungültiges Scoring (IDP-Werte nur in Schritten von 0,5, Positionswerte nur für IDP-Stats)'; end if;
   end if;
+  -- ligaeigene Zahl der Duelle (Drives): 1, 2 oder 3; null = Vorschlag aus den Kaderplätzen
+  if s ? 'duels' and s->'duels' <> 'null'::jsonb and not (s->'duels' in ('1'::jsonb, '2'::jsonb, '3'::jsonb)) then
+    raise exception 'Ungültige Zahl der Duelle';
+  end if;
   update leagues set settings = s where league_id = l;
 end $$;
 grant execute on function set_settings to authenticated;
@@ -239,9 +243,10 @@ revoke execute on function public_lineups(text, text) from public;
 grant execute on function public_lineups(text, text) to anon, authenticated;
 
 -- ============ Aktivierte Ligen für die Vorberechnung (Daten-Pipeline): nur Liga-ID und Scoring-Einstellung ============
-create or replace function public_leagues() returns table(league_id text, scoring_override jsonb)
+drop function if exists public_leagues();
+create or replace function public_leagues() returns table(league_id text, scoring_override jsonb, duels int)
 language sql stable security definer set search_path = public as $$
-  select l.league_id, l.settings->'scoringOverride' from leagues l order by l.created_at
+  select l.league_id, l.settings->'scoringOverride', case when l.settings->>'duels' in ('1','2','3') then (l.settings->>'duels')::int end from leagues l order by l.created_at
 $$;
 revoke execute on function public_leagues() from public;
 grant execute on function public_leagues() to anon, authenticated;

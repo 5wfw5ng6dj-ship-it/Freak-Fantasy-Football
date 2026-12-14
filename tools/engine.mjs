@@ -211,7 +211,7 @@ var REF_LEAGUE = "1389959398931070976";
 var ADJ_IDP = ["idp_tkl_solo", "idp_tkl_ast", "idp_tkl_loss", "idp_sack", "idp_qb_hit", "idp_pass_def", "idp_int", "idp_ff", "idp_fum_rec"];
 var ADJ_OFF = ["rec", "rec_td", "rush_td", "pass_td"];
 var BONUS_IDP = ["bonus_tkl_10p", "bonus_sack_2p", "idp_pass_def_3p"];
-var BONUS_OFF = ["bonus_rec_rb", "bonus_rec_te", "bonus_rec_wr", "bonus_pass_yd_300", "bonus_pass_yd_400"];
+var BONUS_OFF = ["bonus_rec_rb", "bonus_rec_te", "bonus_rec_wr", "pass_cmp"];
 var TRACK_KEYS = [...ADJ_IDP, ...ADJ_OFF, ...BONUS_IDP, ...BONUS_OFF];
 
 // src/lineup.ts
@@ -1076,7 +1076,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "f075d0991f5f" : "dev";
+var ENGINE = true ? "e001dfe415e9" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

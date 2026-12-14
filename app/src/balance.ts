@@ -10,11 +10,11 @@
  * dass bei weniger Plätzen oder weniger Teams bessere Spieler starten. Die Punkte jeder Gruppe sind linear in den
  * Gewichten (Σ Stat × Gewicht), deshalb lässt sich jeder Vorschlag ohne Neuberechnung der Liga bewerten.
  *
- * Zielwerte aus dem Freak-Standard: Sleeper-Standard (0,5 PPR, IDP ohne Boni) plus QB-Boni (Passing-TD 6, je 3 Punkte
- * ab 300 und ab 400 Passing-Yards), gemessen im großen Format der Liga „IDP Dynasty“ (16 Teams; 3 DL, 3 LB, 4 DB +
- * IDP-Flex; Wochen 1–13 der Saison 2026): Ø QB 21,2 · RB+TE 36,4 · WR 35,0 · DL 34,8 · LB 46,9 · DB 45,2.
+ * Zielwerte aus dem Freak-Standard: Sleeper-Standard (0,5 PPR, IDP ohne Boni) mit Passing-TD 6, gemessen im großen
+ * Format der Liga „IDP Dynasty“ (16 Teams; 3 DL, 3 LB, 4 DB + IDP-Flex; Wochen 1–13 der Saison 2026):
+ * Ø QB 20,5 · RB+TE 36,4 · WR 35,0 · DL 34,8 · LB 46,9 · DB 45,2.
  * Je Duellmodus wird das Muster so skaliert, dass alle IDP zusammen 0,938 der beteiligten Offense holen (wie bisher):
- *   3 Duelle: QB↔DL 1,123 · RB+TE↔LB 0,882 · WR↔DB 0,885
+ *   3 Duelle: QB↔DL 1,153 · RB+TE↔LB 0,875 · WR↔DB 0,878
  *   2 Duelle: RB+TE↔DL+LB 1,183 · WR↔DB 0,682
  *   1 Duell:  RB+TE+WR↔alle IDP 0,938
  */
@@ -22,7 +22,7 @@ import { DUEL_MODES, type DuelCount } from './duels.js';
 import { fdBonus, FD_VALUES, scoringWith, type ScoringOverride, type Sc } from './scoring.js';
 
 export const REF_LEAGUE = '1389959398931070976';
-export const TARGETS: Record<DuelCount, number[]> = { 3: [1.123, 0.882, 0.885], 2: [1.183, 0.682], 1: [0.938] };
+export const TARGETS: Record<DuelCount, number[]> = { 3: [1.153, 0.875, 0.878], 2: [1.183, 0.682], 1: [0.938] };
 export const TOL = 0.10;          // ±10 % um das Referenzverhältnis gilt als fair
 type G = 'DL' | 'LB' | 'DB';
 type OG = 'QB' | 'RBTE' | 'WR';
@@ -36,12 +36,12 @@ export const BONUS_IDP = ['bonus_tkl_10p', 'bonus_sack_2p', 'idp_pass_def_3p'];
 /** Obergrenze, falls die Liga den Bonus bisher gar nicht nutzt. */
 const BONUS_MAX: Record<string, number> = { bonus_tkl_10p: 5, bonus_sack_2p: 4, idp_pass_def_3p: 5 };
 /** Positionsabhängiges PPR von Sleeper (z. B. TE-Premium): Zusatzpunkte je Catch für eine Position. */
-export const BONUS_OFF = ['bonus_rec_rb', 'bonus_rec_te', 'bonus_rec_wr', 'bonus_pass_yd_300', 'bonus_pass_yd_400'];
+export const BONUS_OFF = ['bonus_rec_rb', 'bonus_rec_te', 'bonus_rec_wr', 'pass_cmp'];
 export const TRACK_KEYS = [...ADJ_IDP, ...ADJ_OFF, ...BONUS_IDP, ...BONUS_OFF];
 export const STAT_LABEL: Record<string, string> = {
   idp_tkl_solo: 'Solo-Tackle', idp_tkl_ast: 'Assisted Tackle', idp_tkl_loss: 'Tackle for Loss', idp_sack: 'Sack', idp_qb_hit: 'QB-Hit',
   idp_pass_def: 'Pass verteidigt', idp_int: 'Interception', idp_ff: 'Forced Fumble', idp_fum_rec: 'Fumble Recovery',
-  rec: 'Reception (PPR)', fd: 'First Down (RB, TE, WR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD', bonus_pass_yd_300: 'QB-Bonus 300+ Passing-Yards', bonus_pass_yd_400: 'QB-Bonus 400+ Passing-Yards',
+  rec: 'Reception (PPR)', fd: 'First Down (RB, TE, WR)', rec_td: 'Receiving-TD', rush_td: 'Rushing-TD', pass_td: 'Passing-TD', pass_cmp: 'Completion (QB)',
   bonus_tkl_10p: 'Bonus 10+ Tackles', bonus_sack_2p: 'Bonus 2+ Sacks', idp_pass_def_3p: 'Bonus 3+ Pässe verteidigt',
   bonus_rec_rb: 'PPR-Bonus RB', bonus_rec_te: 'PPR-Bonus TE', bonus_rec_wr: 'PPR-Bonus WR',
 };
@@ -82,7 +82,7 @@ function weights(sc0: Sc, ov: ScoringOverride | null): Record<string, Sc> {
   return { QB: QBS, RBTE: SKILL, WR: SKILL, DL: SCG.DL || SC, LB: SCG.LB || SC, DB: SCG.DB || SC };
 }
 
-interface Param { key: string; scope: 'all' | G; groups: string[]; lo: number; hi: number; b: number }
+interface Param { key: string; scope: 'all' | G; groups: string[]; lo: number; hi: number; b: number; step?: number }
 
 /** Stufen für die größte erlaubte Änderung je Wert: erst höchstens 1,5-fach, nur wenn nötig mehr. */
 export const CAPS = [1.5, 2, 2.5, 3];
@@ -147,10 +147,10 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     const k = 'rec', b = W0.RBTE[k] ?? 0, gs = OFFG.filter(g => C[g][k]);
     if (gs.length && [0, 0.5, 1].includes(b)) { base[k] = b; params.push({ key: k, scope: 'all', groups: gs, lo: 0, hi: 1, b }); }
   }
-  // QB-Boni (nur der QB): Passing-TD höchstens 6, je höchstens 3 Punkte ab 300 und ab 400 Passing-Yards
-  for (const [k, top] of [['pass_td', 6], ['bonus_pass_yd_300', 3], ['bonus_pass_yd_400', 3]] as [string, number][]) {
+  // nur für den QB: Passing-TD höchstens 6 (Schritte 0,5), Punkte pro Completion höchstens 0,5 (Schritte 0,1)
+  for (const [k, top, step] of [['pass_td', 6, 0.5], ['pass_cmp', 0.5, 0.1]] as [string, number, number][]) {
     const b = W0.QB[k] ?? 0; if (!C.QB[k] || b >= top) continue;
-    base[k] = b; params.push({ key: k, scope: 'all', groups: ['QB'], lo: b, hi: top, b });
+    base[k] = b; params.push({ key: k, scope: 'all', groups: ['QB'], lo: b, hi: top, b, step });
   }
   // First Down (Rush und Receiving zusammen) für RB, TE und WR: 0, 0,5 oder höchstens 1
   {
@@ -193,8 +193,8 @@ function solveFor(data: any, sc0: Sc, current: ScoringOverride | null, leagueId:
     let cur = J(vals);
     for (let it = 0; it < 300; it++) {
       let best: [Param, number, number] | null = null;
-      for (const [p, v] of vals) for (const d of [-0.5, 0.5]) {
-        const nv = Math.min(p.hi, Math.max(p.lo, v + d)); if (nv === v) continue;
+      for (const [p, v] of vals) for (const d of [-(p.step ?? 0.5), p.step ?? 0.5]) {
+        const nv = Math.round(Math.min(p.hi, Math.max(p.lo, v + d)) * 10) / 10; if (nv === v) continue;
         vals.set(p, nv); const j = J(vals); vals.set(p, v);
         if (j < cur - 1e-12 && (!best || j < best[2])) best = [p, nv, j];
       }

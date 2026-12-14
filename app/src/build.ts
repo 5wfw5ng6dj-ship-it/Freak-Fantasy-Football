@@ -157,7 +157,12 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   // Playoff-Start 0 = Liga ohne Playoffs: reguläre Saison bis Woche 18
   const NOPO = L.settings.playoff_week_start === 0;
   const REG = NOPO ? 18 : (L.settings.playoff_week_start ?? 15) - 1;   // letzte Woche der regulären Saison
-  const NPO = NOPO ? 0 : Math.max(1, Math.ceil(Math.log2(Math.max(2, L.settings.playoff_teams ?? 8))));   // Playoff-Runden
+  // Playoff-Wochen wie bei Sleeper: Runden des Turnierbaums bzw. der Trostrunde (bis zu 8 schlechteste Teams),
+  // Option „2-Wochen-Finale“ (playoff_round_type 1) bzw. „2 Wochen je Runde“ (2) verlängert entsprechend
+  const POT = L.settings.playoff_teams ?? 8, NLB = Math.min(8, Math.max(0, (L.total_rosters ?? 0) - POT));
+  const RND = Math.max(1, Math.ceil(Math.log2(Math.max(2, POT))), NLB > 1 ? Math.ceil(Math.log2(NLB)) : 0);
+  const PRT = L.settings.playoff_round_type ?? 0;
+  const NPO = NOPO ? 0 : Math.min(18 - REG, PRT === 2 ? 2 * RND : PRT === 1 ? RND + 1 : RND);   // Playoff-Wochen
   const weeks: any[] = []; const stops: Record<string, [number, number][]> = {};
   for (let w = 1; w <= Math.min(REG, done); w++) {
     const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
@@ -264,7 +269,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   }
   const data = {
     scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), ...(opt.scoringOverride?.all && Object.keys(opt.scoringOverride.all).some(k => isDefKey(k) || STOP_KEYS.includes(k)) ? { bpw: BP, stw: STW } : {}), olp: olproj, ol, picks: picksAll, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
-    playoffTeams: NOPO ? 0 : L.settings.playoff_teams, teams, weeks, next: nxt, fut, po, regEnd: REG,
+    playoffTeams: NOPO ? 0 : L.settings.playoff_teams, poCfg: { type: L.settings.playoff_type ?? 0, seed: L.settings.playoff_seed_type ?? 0, round: PRT }, teams, weeks, next: nxt, fut, po, regEnd: REG,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));
   return data;

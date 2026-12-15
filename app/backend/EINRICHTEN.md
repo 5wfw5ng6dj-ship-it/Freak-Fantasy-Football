@@ -4,8 +4,8 @@
 2. Im Projekt **SQL Editor** öffnen, den Inhalt von `schema.sql` einfügen und ausführen.
 3. **Authentication → Providers → Email**: aktiviert lassen, „Confirm email“ an. Anmeldung läuft per Code oder Link aus der E-Mail (danach optional Passwort). Eigener Mailversand und Mailvorlagen: siehe `MAIL-EINRICHTEN.md`.
 4. **Authentication → URL Configuration**:
-   - Site URL: `https://5wfw5ng6dj-ship-it.github.io/Freak-Fantasy-Football/app/`
-   - Redirect URLs: dieselbe Adresse, zusätzlich `https://5wfw5ng6dj-ship-it.github.io/Freak-Fantasy-Football/app/**`
+   - Site URL: `https://freakfantasyfootball.com/app/` (Übergang: zusätzlich die alte github.io-Adresse)
+   - Redirect URLs: dieselbe Adresse, zusätzlich `https://freakfantasyfootball.com/app/**`
 5. **Project Settings → API**: „Project URL“ und den Schlüssel „anon public“ an Claude geben. Der anon-Schlüssel ist für den Browser gedacht; geschützt wird alles über die Regeln in `schema.sql`. Den „service_role“-Schlüssel nie weitergeben.
 6. Claude legt damit `app/config.json` an (`{"supabaseUrl": "…", "supabaseAnonKey": "…"}`) und testet Anmeldung, Aktivieren und Speichern.
 

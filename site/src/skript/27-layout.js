@@ -1,0 +1,101 @@
+/* ---------- Layout: Hell/Dunkel, zwei Ansichten nebeneinander, eigene Übersicht (Widgets) ---------- */
+
+/* Hell / Dunkel: state.theme = 'auto' (System) | 'light' | 'dark' */
+const MQD=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){
+  const m=state.theme==='dark'||(state.theme!=='light'&&MQD.matches)?'dark':'light';
+  document.documentElement.dataset.mode=m;
+  let mt=document.querySelector('meta[name=theme-color]');if(!mt){mt=document.createElement('meta');mt.name='theme-color';document.head.appendChild(mt)}
+  mt.content=m==='dark'?'#12151a':'#ffffff';
+}
+try{MQD.addEventListener('change',applyTheme)}catch(_){}
+applyTheme();
+
+/* Zwei Ansichten nebeneinander (nur breite Bildschirme). Rechte Seite: state.v2 */
+const VNAMES={hub:['Übersicht','Overview'],woche:['Spieltag','Matchups'],tabelle:['Tabelle','Standings'],roster:['Roster','Roster'],team:['Team','Team'],spieler:['Spieler','Players'],statistiken:['Statistik','Stats'],regeln:['Regeln','Rules'],scoring:['Scoring','Scoring']};
+const SPLITMQ=matchMedia('(min-width:1100px)');
+(function initPanes(){
+  const app=document.getElementById('app');if(!app||document.getElementById('panes'))return;
+  const panes=document.createElement('div');panes.id='panes';app.before(panes);panes.append(app);
+  const dv=document.createElement('div');dv.className='pdiv';const a2=document.createElement('main');a2.id='app2';a2.setAttribute('aria-label',L('Zweite Ansicht','Second view'));
+  panes.append(dv,a2);
+  const tools=document.querySelector('header .tools');
+  if(tools){const b=document.createElement('button');b.className='splitbtn gear';b.id='splitbtn';b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3zM12 5v14"/></svg>';tools.prepend(b)}
+  const hh=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};
+  addEventListener('resize',()=>{hh();syncSplit()},{passive:true});hh();
+  try{SPLITMQ.addEventListener('change',()=>{syncSplit();render()})}catch(_){}
+})();
+function splitOn(){return !!state.split&&SPLITMQ.matches}
+function syncSplit(){
+  const on=splitOn(),h=document.documentElement;
+  if(on)h.dataset.split='1';else delete h.dataset.split;
+  const b=document.getElementById('splitbtn');if(b){b.title=b.ariaLabel=on?L('Eine Ansicht','Single view'):L('Zwei Ansichten nebeneinander','Two views side by side');b.setAttribute('aria-pressed',String(on))}
+  const hd=document.querySelector('header');if(hd)h.style.setProperty('--hh',hd.offsetHeight+'px');
+}
+function v1(){let v=(location.hash||'#hub').slice(1);return V[v]?v:'hub'}
+function renderPane2(){
+  syncSplit();const a2=document.getElementById('app2');if(!a2)return;
+  if(!splitOn()){if(a2.innerHTML)a2.innerHTML='';return}
+  const main=v1();let v=state.v2&&V[state.v2]?state.v2:(main==='woche'?'tabelle':'woche');
+  if(v===main||v==='hubo')v=Object.keys(VNAMES).find(k=>k!==main&&k!=='hubo'&&V[k]);
+  state.v2=v;
+  const bar=`<div id="pane2bar" role="tablist">${Object.keys(VNAMES).filter(k=>V[k]&&k!=='hubo').map(k=>`<button type="button" data-v2="${k}" class="${k===v?'on':''}" ${k===main?'disabled':''}>${L(VNAMES[k][0],VNAMES[k][1])}</button>`).join('')}<span style="flex:1"></span><button type="button" data-v2swap title="${L('Seiten tauschen','Swap sides')}">⇄</button></div>`;
+  let body='';try{body=v==='regeln'?rulesFold(LANG==='en'?vRulesEN():vRegeln()):V[v]()}catch(e){console.error(e);body=`<p class="lead">${L('Ansicht nicht verfügbar.','View not available.')}</p>`}
+  a2.innerHTML=bar+body;
+  const on=a2.querySelector('#pane2bar .on');if(on)on.parentElement.scrollLeft=on.offsetLeft-60;
+  try{hintify();fitNames()}catch(_){}
+}
+
+/* Eigene Übersicht: Widgets = Karten aus allen Reitern. state.wid = [{v, i}] (Ansicht, Nummer der Karte) */
+const WVIEWS=['hub','woche','tabelle','roster','team','spieler','statistiken','scoring'];
+function topCards(html){const t=document.createElement('template');t.innerHTML=html;return [...t.content.querySelectorAll('.card')].filter(c=>!(c.parentElement&&c.parentElement.closest('.card')))}
+function cardTitle(c){const h=c.querySelector('h2,h3,.sec,.k,.wh,b');const s=((h&&h.textContent)||c.textContent||'').replace(/\s+/g,' ').trim();return s.slice(0,60)||'—'}
+const WCACHE={};
+function viewCards(v){if(WCACHE[v])return WCACHE[v];let html='';try{html=V[v]()}catch(e){html=''}return WCACHE[v]=topCards(html)}
+function widgetCatalog(){const out=[];for(const v of WVIEWS){if(!V[v])continue;viewCards(v).forEach((c,i)=>out.push({v,i,t:cardTitle(c)}))}return out}
+const vHubOrig=vHub;
+function vDash(){
+  for(const k in WCACHE)delete WCACHE[k];
+  const edit=!!state.wedit,list=Array.isArray(state.wid)?state.wid:null;
+  const bar=`<div class="wbar">${list||edit?`<h2 style="margin:0">${L('Meine Übersicht','My overview')}</h2>`:''}<span class="sp"></span>
+    ${edit?`<button type="button" data-wadd>＋ ${L('Widget hinzufügen','Add widget')}</button><button type="button" data-wreset>${L('Standard','Default')}</button><button type="button" class="pri" data-wedit>${L('Fertig','Done')}</button>`
+      :`<button type="button" data-wedit>${L('Übersicht anpassen','Customize overview')}</button>`}</div>`;
+  if(!list)return bar+vHubOrig();
+  const cells=list.map((w,k)=>{const c=V[w.v]?viewCards(w.v)[w.i]:null;if(!c)return '';
+    return `<div class="wcell">${edit?`<div class="wtools"><button type="button" data-wmv="${k}:-1" aria-label="${L('Nach vorn','Move up')}" ${k===0?'disabled':''}>↑</button><button type="button" data-wmv="${k}:1" aria-label="${L('Nach hinten','Move down')}" ${k===list.length-1?'disabled':''}>↓</button><button type="button" data-wrm="${k}" aria-label="${L('Entfernen','Remove')}">✕</button></div>`:''}${c.outerHTML}</div>`}).join('');
+  return bar+(cells?`<div class="wgrid">${cells}</div>`:`<p class="lead">${L('Noch keine Widgets. Tippe auf „Widget hinzufügen“.','No widgets yet. Tap “Add widget”.')}</p>`);
+}
+V.hub=vDash;
+function openWidgetPicker(){
+  const cat=widgetCatalog(),sel=new Set((state.wid||[]).map(w=>w.v+':'+w.i));
+  const by={};cat.forEach(w=>(by[w.v]=by[w.v]||[]).push(w));
+  const html=`<p class="orig" style="margin:0 0 8px">${L('Jede Karte aus den Reitern kann ein Widget sein. Häkchen setzen, um sie auf der Übersicht zu zeigen.','Every card from the tabs can be a widget. Tick to show it on the overview.')}</p><div class="wpick">${Object.entries(by).map(([v,ws])=>`<h4>${L(VNAMES[v][0],VNAMES[v][1])}</h4>${ws.map(w=>`<label><input type="checkbox" data-wpk="${v}:${w.i}" ${sel.has(v+':'+w.i)?'checked':''}> <span>${esc(w.t)}</span><small>#${w.i+1}</small></label>`).join('')}`).join('')}</div>`;
+  openPop(html,L('Widget hinzufügen','Add widget'),'sheet');
+}
+
+/* Klicks: Hell/Dunkel, Teilung, Widgets */
+document.addEventListener('click',e=>{
+  const th=e.target.closest('[data-settheme]');if(th){state.theme=th.dataset.settheme;save();applyTheme();openSettings();return}
+  const ts=e.target.closest('th[data-tsort]');if(ts){const k=ts.dataset.tsort,o=state.tsort;state.tsort=o&&o.k===k?(o.dir<0?{k,dir:1}:null):{k,dir:-1};save();const y=scrollY;render();scrollTo(0,y);return}
+  const tv=e.target.closest('[data-tview]');if(tv){state.tview=tv.dataset.tview;save();render();return}
+  if(e.target.closest('#splitbtn')){state.split=!state.split;save();render();return}
+  const b2=e.target.closest('[data-v2]');if(b2){state.v2=b2.dataset.v2;save();renderPane2();document.getElementById('app2').scrollTop=0;return}
+  if(e.target.closest('[data-v2swap]')){const m=v1(),o=state.v2;state.v2=m;save();location.hash='#'+o;return}
+  if(e.target.closest('[data-wedit]')){if(!state.wedit&&!Array.isArray(state.wid)){for(const k in WCACHE)delete WCACHE[k];state.wid=topCards(vHubOrig()).map((c,i)=>({v:'hubo',i}))}state.wedit=!state.wedit;save();render();return}
+  if(e.target.closest('[data-wreset]')){delete state.wid;state.wedit=false;save();render();return}
+  if(e.target.closest('[data-wadd]')){openWidgetPicker();return}
+  const mv=e.target.closest('[data-wmv]');if(mv){const [k,d]=mv.dataset.wmv.split(':').map(Number),l=state.wid,j=k+d;if(l&&l[j]){[l[k],l[j]]=[l[j],l[k]];save();render()}return}
+  const rm=e.target.closest('[data-wrm]');if(rm){state.wid.splice(+rm.dataset.wrm,1);save();render();return}
+},true);
+document.addEventListener('change',e=>{
+  const pk=e.target.closest&&e.target.closest('[data-wpk]');if(!pk)return;
+  const [v,i]=pk.dataset.wpk.split(':');const l=state.wid=Array.isArray(state.wid)?state.wid:[];
+  const at=l.findIndex(w=>w.v===v&&w.i===+i);if(pk.checked&&at<0)l.push({v,i:+i});if(!pk.checked&&at>=0)l.splice(at,1);
+  save();render();
+});
+/* „hubo“ = Karten der ursprünglichen Übersicht (die neue Übersicht ist ja selbst die Widget-Fläche) */
+V.hubo=vHubOrig;VNAMES.hubo=['Übersicht','Overview'];
+WVIEWS[0]='hubo';
+
+/* render() um die zweite Ansicht ergänzen */
+{const r0=render;render=function(){r0();try{renderPane2()}catch(e){console.error(e)}}}

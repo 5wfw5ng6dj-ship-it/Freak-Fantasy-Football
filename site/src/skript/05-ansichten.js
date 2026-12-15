@@ -1,4 +1,10 @@
 /* ---------- Ansichten ---------- */
+/* Tabelle sortieren: state.tsort = {k, dir}; ohne Sortierung die Reihenfolge der Liga (Seed bzw. Divisionsplatz) */
+function TH(k,label,cls){const o=state.tsort||{},on=o.k===k;return `<th class="${cls}${on?' on':''}" data-tsort="${k}" aria-sort="${on?(o.dir>0?'ascending':'descending'):'none'}">${label}${on?(o.dir>0?' ▲':' ▼'):''}</th>`}
+function tsortFn(d){const o=state.tsort,pct=t=>(t.W+(t.T||0)/2)/Math.max(1,t.W+t.L+(t.T||0)),od=t=>(ODDS&&ODDS[t.id])||{po:0,ti:0};
+  const KEY={team:t=>t.mgr.toLowerCase(),rec:t=>pct(t)*1e4+t.PF/1e4,pf:t=>t.PF,orig:t=>t.oW/Math.max(1,t.oW+t.oL),seed:t=>-t.seed,po:t=>od(t).po,ti:t=>od(t).ti};
+  if(!o||!KEY[o.k])return (a,b)=>d==null?a.seed-b.seed:a.dpos-b.dpos;
+  const f=KEY[o.k];return (a,b)=>{const x=f(a),y=f(b);const c=typeof x==='string'?x.localeCompare(y):x-y;return (o.k==='team'?c:-c)*(o.dir>0?-1:1)||a.seed-b.seed}}
 function vTabelle(){
   const all=Object.values(T),n=PON(),nd=NDIV();
   const divs=nd?[...new Set(all.map(t=>t.div))].sort():[null];
@@ -8,13 +14,14 @@ function vTabelle(){
   const flips=R.flat().filter(g=>g.flip).length,games=R.flat().length;
   return `<h2>${L(`${esc(seeds[0].mgr)} führt nach Woche ${D.weeks.length}`,`${esc(seeds[0].mgr)} leads after week ${D.weeks.length}`)}</h2>
   <p class="lead">${L('Stand in Freak Fantasy Football.','Freak Fantasy Football standings.')}</p>
-  <div class="kpis">
-    <div class="card kpi"><div class="v num">${me?`${me.W}-${me.L}${me.T?'-'+me.T:''}`:'–'}</div><div class="k">${L('Bilanz','Record')} ${esc(ME)} · Original ${me?me.oW+'-'+me.oL:'–'}</div></div>
-    <div class="card kpi"><div class="v num">${me?'#'+me.seed:'–'}</div><div class="k">Seed ${esc(ME)}</div></div>
-  </div>
-  <div class="dgrid">${divs.map(d=>`<div class="card"><h3 style="margin:0 0 6px;font:700 22px 'Barlow Condensed',sans-serif">${d==null?L('Tabelle','Standings'):'Division '+esc(d)}</h3>
-    <table><thead><tr><th>Team</th><th class="r">${L('Bilanz','Record')}</th><th class="r">${L('Punkte','Points')}</th><th class="r hide-s">Orig.</th>${n?'<th class="r">Seed</th><th class="r odd">PO</th>':''}<th class="r odd">${L('Titel','Title')}</th></tr></thead><tbody>
-    ${all.filter(t=>d==null||t.div===d).sort((a,b)=>d==null?a.seed-b.seed:a.dpos-b.dpos).map(t=>`<tr class="${t.mgr===ME?'me':''}"><td><a href="#team" data-team="${t.id}" class="tm" style="color:inherit">${esc(t.mgr)}</a>${tname(t)}</td>
+  ${me?`<div class="kpis">
+    <div class="card kpi"><div class="v num">${me.W}-${me.L}${me.T?'-'+me.T:''}</div><div class="k">${L('Bilanz','Record')} ${esc(ME)} · Original ${me.oW}-${me.oL}</div></div>
+    <div class="card kpi"><div class="v num">#${me.seed}</div><div class="k">Seed ${esc(ME)}</div></div>
+  </div>`:''}
+  ${nd>1?`<div class="seg" style="margin:6px 0 12px;display:inline-flex;gap:6px"><button type="button" data-tview="div" class="${state.tview!=='all'?'on':''}">${L('Divisionen','Divisions')}</button><button type="button" data-tview="all" class="${state.tview==='all'?'on':''}">${L('Gesamt','Overall')}</button></div>`:''}
+  <div class="dgrid">${(state.tview==='all'?[null]:divs).map(d=>`<div class="card"><h3 style="margin:0 0 6px">${d==null?L('Tabelle','Standings'):'Division '+esc(d)}</h3>
+    <table><thead><tr>${TH('team','Team','')}${TH('rec',L('Bilanz','Record'),'r')}${TH('pf',L('Punkte','Points'),'r')}${TH('orig','Orig.','r hide-s')}${n?TH('seed','Seed','r')+TH('po','PO','r odd'):''}${TH('ti',L('Titel','Title'),'r odd')}</tr></thead><tbody>
+    ${all.filter(t=>d==null||t.div===d).sort(tsortFn(d)).map(t=>`<tr class="${t.mgr===ME?'me':''}"><td><a href="#team" data-team="${t.id}" class="tm" style="color:inherit">${esc(t.mgr)}</a>${tname(t)}</td>
       <td class="r num" style="font-size:18px">${t.W}-${t.L}${t.T?'-'+t.T:''}</td><td class="r">${f1(t.PF)}</td><td class="r hide-s">${t.oW}-${t.oL}</td>
       ${n?`<td class="r">${t.seed<=n?`<span class="seed ${nd&&t.dpos===1?'w':''}">${t.seed}</span>`:''}</td>`:''}${(()=>{const o=ODDS&&ODDS[t.id];return o?`${n?`<td class="r odd"><span class="pbar" style="--p:${Math.round(o.po*100)}%">${pctS(o.po)}</span></td>`:''}<td class="r odd"><span class="pbar c" style="--p:${Math.round(o.ch*100)}%">${pctS(o.ch)}</span></td>`:(n?'<td class="r odd">–</td>':'')+'<td class="r odd">–</td>'})()}</tr>`).join('')}
     </tbody></table></div>`).join('')}</div>

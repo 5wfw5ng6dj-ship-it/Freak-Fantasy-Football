@@ -1,0 +1,151 @@
+/* ===== KLAR: ein Design, hell und dunkel, gerade Kanten, einheitliche Bedienelemente =====
+   Liegt als letzte Schicht über den älteren Stilen. Farben nur über die Variablen unten,
+   damit der Dunkelmodus überall greift. data-mode=light|dark setzt skript/27-layout.js. */
+html{--k-bg:#eef0f3;--k-surface:#ffffff;--k-surface2:#f5f6f8;--k-sunk:#e9ebef;--k-line:#dde0e6;--k-line2:#c9cdd5;
+  --k-ink:#13161b;--k-mute:#5f6672;--k-acc:#e0142a;--k-acc-ink:#ffffff;--k-acc-soft:rgba(224,20,42,.1);--k-def:#0b8f80;--k-def-soft:rgba(11,143,128,.12);
+  --k-chip:#eceef1;--k-chip-on:#13161b;--k-chip-on-ink:#ffffff;--k-shadow:0 1px 2px rgba(16,20,30,.06),0 4px 14px rgba(16,20,30,.06);
+  --k-r:14px;--k-r-s:10px;--k-h:44px;--k-h-s:36px;--k-gap:16px;--k-head:#ffffffee}
+html[data-mode=dark]{color-scheme:dark;--k-bg:#0d0f13;--k-surface:#171a20;--k-surface2:#1d2128;--k-sunk:#12151a;--k-line:#2a2f38;--k-line2:#3a404b;
+  --k-ink:#e9ecf1;--k-mute:#9aa2ae;--k-acc:#ff4458;--k-acc-soft:rgba(255,68,88,.14);--k-def:#2bc6b2;--k-def-soft:rgba(43,198,178,.14);
+  --k-chip:#252a33;--k-chip-on:#e9ecf1;--k-chip-on-ink:#0d0f13;--k-shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25);--k-head:#12151aee}
+html[data-look]{--ink:var(--k-ink);--mute:var(--k-mute);--line:var(--k-line);--bg:var(--k-bg);--card:var(--k-surface);--acc:var(--k-acc);--red:var(--k-acc)}
+html[data-mode=dark][data-look]{color-scheme:dark}
+
+/* Grundfläche und Schrift: Fließtext gerade, Überschriften und Zahlen bleiben kursiv-kräftig */
+html[data-look=silver] body{background:var(--k-bg);color:var(--k-ink);font-style:normal;min-height:100vh}
+html[data-look=silver] h1,html[data-look=silver] h2,html[data-look=silver] h3,html[data-look=silver] .num,html[data-look=silver] .score{font-style:italic}
+html[data-look=silver] main#app{max-width:1180px}
+html[data-look=silver] h2{font-size:clamp(24px,3.2vw,32px);line-height:1.15;margin:22px 0 8px}
+html[data-look=silver] h3{line-height:1.2}
+html[data-look=silver] .lead{color:var(--k-mute)}
+html[data-look=silver] .orig,html[data-look=silver] .hint,html[data-look=silver] small{color:var(--k-mute)}
+html[data-look=silver] a{color:inherit}
+
+/* Kopfzeile: flach, mit klarer Unterkante, Reiter als gleichmäßige Leiste */
+html[data-look=silver] header{background:var(--k-head);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--k-line);box-shadow:none;color:var(--k-ink)}
+html[data-look=silver] nav{gap:4px}
+html[data-look=silver] nav a{border-radius:var(--k-r-s) var(--k-r-s) 0 0;min-height:var(--k-h);display:inline-flex;align-items:center;padding:0 14px;color:var(--k-ink);opacity:.62;font-style:italic;font-weight:800}
+html[data-look=silver] nav a.on{background:var(--k-bg);color:var(--k-acc);opacity:1;box-shadow:inset 0 -3px 0 var(--k-acc)}
+html[data-look=silver] .gear{width:var(--k-h);height:var(--k-h);border-radius:var(--k-r-s);background:var(--k-surface);border:1px solid var(--k-line);color:var(--k-ink);display:inline-flex;align-items:center;justify-content:center}
+
+/* Karten: gleiche Ecken, gleiche Linie, gleicher Schatten */
+html[data-look=silver] .card,html[data-look=silver] .grid>.card:nth-child(even),html[data-look=silver] .dgrid>.card:nth-child(even),html[data-look=silver] .kpis>.card:nth-child(even),html[data-look=silver] .car .face>.card{
+  background:var(--k-surface);border:1px solid var(--k-line);border-radius:var(--k-r);box-shadow:var(--k-shadow);color:var(--k-ink)}
+html[data-look=silver] .card .card{box-shadow:none;background:var(--k-surface2)}
+html[data-look=silver] .bpx,html[data-look=silver] .sxw,html[data-look=silver] .bk,html[data-look=silver] .lu,html[data-look=silver] .awv{background:var(--k-surface2);border:1px solid var(--k-line);border-radius:var(--k-r-s)}
+html[data-look=silver] .kpis{gap:var(--k-gap)}
+html[data-look=silver] .grid,html[data-look=silver] .dgrid{gap:var(--k-gap)}
+
+/* Bedienelemente: alle Knöpfe gleich hoch, gleiche Ecken; Chips/Segment-Knöpfe eine Stufe kleiner */
+html[data-look=silver] button:not(.tb):not(.pb):not(.bpt):not(.go):not(.x):not(.pop-x):not(.hintbtn):not(.rlink):not([data-tip]),html[data-look=silver] select,html[data-look=silver] .psearch input,html[data-look=silver] input[type=text],html[data-look=silver] input[type=search]{
+  min-height:var(--k-h);border-radius:var(--k-r-s);background:var(--k-surface);border:1px solid var(--k-line2);color:var(--k-ink);font-style:normal;font-weight:700;padding:0 14px;box-shadow:none;line-height:1.2}
+html[data-look=silver] select{padding-right:34px}
+html[data-look=silver] .wk button,html[data-look=silver] .rchips button,html[data-look=silver] .sctabs button,html[data-look=silver] .lgd button,html[data-look=silver] .seg button,html[data-look=silver] .chip{min-height:var(--k-h-s)!important;border-radius:var(--k-r-s)!important;padding:0 12px!important;font-style:normal}
+html[data-look=silver] .wk button.on,html[data-look=silver] .rchips button.on,html[data-look=silver] .sctabs button.on,html[data-look=silver] .lgd button.on,html[data-look=silver] .seg button.on,html[data-look=silver] button.pri{background:var(--k-chip-on)!important;color:var(--k-chip-on-ink)!important;border-color:var(--k-chip-on)!important}
+html[data-look=silver] .rchips button.me:not(.on){box-shadow:inset 0 0 0 2px var(--k-acc)}
+html[data-look=silver] button:disabled{opacity:.45}
+html[data-look=silver] .carnav button,html[data-look=silver] .rnav button,html[data-look=silver] .pwnav button{min-height:var(--k-h-s);min-width:var(--k-h-s);border-radius:var(--k-r-s);background:var(--k-surface);color:var(--k-ink);border:1px solid var(--k-line2)}
+html[data-look=silver] .wk{gap:6px;flex-wrap:wrap}
+
+/* Tabellen: Namen in einer Zeile mit Auslassung, Zahlen rechtsbündig in Tabellenziffern */
+html[data-look=silver] table{border-collapse:collapse;width:100%}
+html[data-look=silver] th{color:var(--k-mute);font-weight:700;font-style:normal;font-size:12.5px;text-transform:none;border-bottom:1px solid var(--k-line)}
+html[data-look=silver] td{border-bottom:1px solid var(--k-line)}
+html[data-look=silver] tr:last-child td{border-bottom:0}
+html[data-look=silver] td .tm,html[data-look=silver] td a.tm{display:inline-block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+html[data-look=silver] td.r,html[data-look=silver] th.r{font-variant-numeric:tabular-nums}
+html[data-look=silver] tr.me td{background:var(--k-acc-soft)}
+html[data-look=silver] th[data-tsort]{cursor:pointer;user-select:none;white-space:nowrap}
+html[data-look=silver] th[data-tsort]:hover{color:var(--k-ink)}
+html[data-look=silver] th[data-tsort].on{color:var(--k-acc)}
+
+/* Kleinteile, die bisher feste helle Farben hatten */
+html[data-look=silver] .tug{background:var(--k-sunk);border-radius:var(--k-r-s)}
+html[data-look=silver] .tug .bd{background:var(--k-surface)}
+html[data-look=silver] .tug .mid{background:var(--k-ink)}
+html[data-look=silver] .seed{border-radius:8px;background:var(--k-chip);color:var(--k-ink)}
+html[data-look=silver] .seed.w{background:var(--k-acc);color:#fff}
+html[data-look=silver] .flip{background:var(--k-ink);color:var(--k-bg)}
+html[data-look=silver] .pop-win{background:var(--k-surface);color:var(--k-ink);border:1px solid var(--k-line);border-radius:var(--k-r)}
+html[data-look=silver] .pop-t{color:var(--k-ink)}
+html[data-look=silver] .crumb{color:var(--k-mute)}
+html[data-look=silver] .foot{color:var(--k-mute)}
+html[data-look=silver] hr{border-color:var(--k-line)}
+html[data-look=silver] details>summary{cursor:pointer}
+
+/* Einstellungen (Zahnrad) */
+#setp .sp{background:var(--k-bg);color:var(--k-ink)}
+#setp .it{background:var(--k-surface);border:1px solid var(--k-line);border-radius:var(--k-r-s);min-height:52px}
+#setp .it .sub,#setp small{color:var(--k-mute)}
+
+/* Fußzeile */
+footer.legal{color:var(--k-mute)}
+
+/* Zwei Ansichten nebeneinander (ab 1100 px): jede Seite scrollt für sich */
+#panes{display:block}
+#pane2bar{display:none}
+@media(min-width:1100px){
+  html[data-split] #panes{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);height:calc(100vh - var(--hh,120px));overflow:hidden}
+  html[data-split] #panes>main{max-width:none;margin:0;height:100%;overflow:auto;overscroll-behavior:contain;padding:8px clamp(16px,2vw,28px) 40px}
+  html[data-split] #panes>.pdiv{background:var(--k-line)}
+  html[data-split] #pane2bar{display:flex;gap:6px;align-items:center;position:sticky;top:-8px;z-index:5;background:var(--k-bg);padding:8px 0 10px;margin:-8px 0 6px;border-bottom:1px solid var(--k-line);overflow-x:auto}
+  html[data-split] #pane2bar button{flex:none}
+  html[data-split] footer.legal{display:none}
+  html[data-look=silver] main#app{max-width:1280px}
+}
+.splitbtn{display:none}
+@media(min-width:1100px){.splitbtn{display:inline-flex}}
+html[data-split] .splitbtn{background:var(--k-chip-on)!important;color:var(--k-chip-on-ink)!important}
+
+/* Desktop ohne Teilung: breitere Fläche, Übersicht in Spalten */
+@media(min-width:1100px){
+  html[data-look=silver]:not([data-split]) main#app{max-width:1320px;padding-left:28px;padding-right:28px}
+  html[data-look=silver] .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:var(--k-gap);align-items:start}
+}
+
+/* Eigene Übersicht (Widgets) */
+.wgrid{display:grid;gap:var(--k-gap)}
+.wbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
+.wbar .sp{flex:1}
+.wcell{position:relative;min-width:0}
+.wcell>.card{margin:0}
+.wtools{position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:3}
+.wtools button{min-height:32px!important;min-width:32px;padding:0 8px!important;border-radius:8px!important;font-size:14px}
+.wpick{display:grid;gap:6px;max-height:60vh;overflow:auto}
+.wpick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--k-line);border-radius:var(--k-r-s);background:var(--k-surface);cursor:pointer}
+.wpick label small{margin-left:auto;color:var(--k-mute)}
+.wpick h4{margin:12px 0 2px;font-size:13px;color:var(--k-mute);text-transform:uppercase;letter-spacing:.04em}
+html:not([data-split]) #app2,html:not([data-split]) #panes>.pdiv{display:none}
+html[data-split]{overflow:hidden}
+
+/* weitere feste Farben der älteren Stile */
+html[data-look=silver] .vsb{color:var(--k-ink);background:none;border:0}
+html[data-look=silver] .vxb{background:var(--k-surface2);border-color:var(--k-line)}
+html[data-look=silver] .hintbtn{border-color:var(--k-ink);color:var(--k-ink)}
+html[data-look=silver] .wside b{color:var(--k-ink)}
+html[data-look=silver] #app .rchips button.on{background:var(--k-chip-on);color:var(--k-chip-on-ink);border-color:var(--k-chip-on)}
+html[data-look=silver] .dots span.on{color:#0a0a0c}
+html[data-look] .splitbtn{display:none}
+@media(min-width:1100px){html[data-look] .splitbtn{display:inline-flex}}
+#setp{color:var(--k-ink)}
+#setp .grp{background:var(--k-surface);border:1px solid var(--k-line);box-shadow:none}
+#setp .it{background:var(--k-surface);border:0;border-bottom:1px solid var(--k-line);border-radius:0;min-height:54px;color:var(--k-ink)}
+#setp .grp>.it:last-child{border-bottom:0}
+#setp .seg{background:var(--k-sunk)}
+#setp .seg button{color:var(--k-ink)}
+#setp .seg button.on{background:var(--k-surface);color:var(--k-ink)}
+#setp select{background:var(--k-surface);color:var(--k-ink);border-color:var(--k-line2)}
+html{--rb:var(--k-r-s)}html[data-look]{--rb:var(--k-r-s)}
+html[data-look=silver] .hintbtn{background:transparent}
+html[data-look] nav a[hidden]{display:none!important}
+#pane2bar button{min-height:var(--k-h-s)!important;padding:0 12px!important;font-style:normal;font-weight:700}
+#pane2bar button.on{background:var(--k-chip-on)!important;color:var(--k-chip-on-ink)!important;border-color:var(--k-chip-on)!important}
+#pane2bar button:disabled{opacity:.35}
+@media(min-width:1100px){
+  html[data-look=silver] header .hrow,html[data-look=silver] header nav{max-width:1320px;margin-left:auto;margin-right:auto}
+  html[data-look=silver][data-split] header .hrow,html[data-look=silver][data-split] header nav{max-width:none;margin-left:0;margin-right:0}
+}
+html[data-look=silver] .wcell>.card{overflow-x:auto}
+/* letzte Verläufe aus den alten Looks neutralisieren */
+html[data-look=silver] .hintbtn,html[data-look=silver] nav a.on,html[data-look=silver] .looks button,html[data-look=silver] .lang{background-image:none}
+html[data-look=silver] button:not(.tb):not(.pb):not(.bpt):not(.go):not(.pri):not(.on):not(.flip),html[data-look=silver] select{background-image:none}

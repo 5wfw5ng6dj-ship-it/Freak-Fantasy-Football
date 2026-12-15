@@ -331,3 +331,6 @@ alter table join_links enable row level security; -- nur über die Funktionen
 
 -- Migration open_claim_with_takeover: claim_league(l, n, r) wieder ohne Nachweis (wer zuerst aktiviert, wird Kommissar);
 -- takeover_league(l, n) übernimmt eine aktivierte Liga für den echten Sleeper-Kommissar per Prüfcode (claim_code) und setzt die Einrichtung zurück.
+
+-- Migration scoring_editable_after_setup: set_settings erlaubt nach der Einrichtung Änderungen am Scoring
+-- (scoringDraft = Entwurf, scoringOverride = angewendet); die Zahl der Duelle und scoringDecided bleiben fest.

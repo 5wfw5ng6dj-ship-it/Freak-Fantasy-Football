@@ -8,6 +8,7 @@ function openSettings(){
   box.innerHTML=`<div class="sp" role="dialog" aria-modal="true" aria-label="${L('Einstellungen','Settings')}"><div class="sph"><h2>${L('Einstellungen','Settings')}</h2><button class="x" aria-label="${L('Schließen','Close')}">×</button></div>
    <h3>${L('Ansicht','View')}</h3><div class="grp">
     <div class="it" style="cursor:default"><span class="tx"><b>${L('Sprache','Language')}</b></span><span class="seg" style="min-width:170px"><button data-setlang="de" class="${LANG!=='en'?'on':''}">Deutsch</button><button data-setlang="en" class="${LANG==='en'?'on':''}">English</button></span></div>
+    <div class="it" style="cursor:default"><span class="tx"><b>${L('Darstellung','Appearance')}</b></span><span class="seg" style="min-width:210px"><button data-settheme="auto" class="${!state.theme||state.theme==='auto'?'on':''}">${L('Auto','Auto')}</button><button data-settheme="light" class="${state.theme==='light'?'on':''}">${L('Hell','Light')}</button><button data-settheme="dark" class="${state.theme==='dark'?'on':''}">${L('Dunkel','Dark')}</button></span></div>
    </div>
    <h3>${L('Liga','League')}</h3><div class="grp">
     <a class="it" href="#regeln" data-setgo="1"><span class="tx"><b>${L('Regeln','Rules')}</b><small>${L('Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}</small></span><span class="chev">›</span></a>

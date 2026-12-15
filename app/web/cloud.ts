@@ -118,7 +118,8 @@ export class Cloud {
   assignMember(email: string, rosterId: number) { return this.call<{ roster_id: number }>('assign_member', { l: this.leagueId, e: email, r: rosterId }).then(r => r.error); }
   /** Kommissar: Konten, die den Liga-Link geöffnet, aber noch kein Team gewählt haben */
   async waiting(): Promise<{ email: string; at: string }[]> { const r = await this.call<{ email: string; at: string }[]>('join_waiting_list', { l: this.leagueId }); return r.data || []; }
-  removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
+  /** Manager komplett entfernen; fromWeek/season: ab hier gespeicherte Aufstellungen löschen (nur Wochen ohne Anpfiff) */
+  removeMember(rosterId: number, fromWeek?: number | null, season?: string) { return this.call('remove_member', { l: this.leagueId, r: rosterId, from_week: fromWeek ?? null, s: season ?? null }).then(r => r.error); }
   /** Festgelegte Duelle und Scoring der Liga für alle, die nicht Mitglied sind (null = Liga nicht eingerichtet). */
   async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 3 | null } | null> {
     const r = await this.call<{ league_id: string; scoring_override: any; duels?: number | null }[]>('public_leagues', {});

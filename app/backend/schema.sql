@@ -319,3 +319,6 @@ alter table join_links enable row level security; -- nur über die Funktionen
 
 -- Migration assign_member_waiting: Tabelle join_waiting (Liga-Link geöffnet, noch kein Team), join_info merkt Wartende,
 -- join_league entfernt sie, join_waiting_list(l) und assign_member(l, e, r) für den Kommissar. Siehe Datenbank für die Definitionen.
+
+-- Migration remove_member_from_week: remove_member(l, r, from_week, s) entfernt den Manager komplett (Zuordnung, Einladung,
+-- Warteliste) und löscht seine gespeicherten Aufstellungen/OL-Wahlen nur für Wochen ohne Anpfiff (per kickoffs, sonst ab from_week).

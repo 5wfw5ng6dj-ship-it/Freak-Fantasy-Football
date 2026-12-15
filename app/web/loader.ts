@@ -400,6 +400,8 @@ async function run() {
     };
     setLineupOpener(openLineup);
     if (unclaimed && cloud) activateBar(() => accountPanel(cloud, status, data));
+    const joinTok = new URLSearchParams(location.search).get('beitritt');
+    if (joinTok && cloud && !setupOpen) void joinFlow(cloud, status, data, joinTok);
   } catch (e: any) {
     if (quickShown) { console.warn('Hintergrund-Prüfung fehlgeschlagen:', e); return; }
     ls.del(KEY);
@@ -460,6 +462,47 @@ async function passwordGate(cloud: Cloud): Promise<void> {
   });
 }
 
+/**
+ * Gemeinsamer Liga-Link (?beitritt=…): ohne Anmeldung erst anmelden (der Parameter bleibt erhalten),
+ * danach ein freies Team wählen. Wer schon ein Team hat, bekommt nur einen Hinweis.
+ */
+async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: string) {
+  const strip = () => { const u = new URL(location.href); u.searchParams.delete('beitritt'); history.replaceState(null, '', u.toString()); };
+  const teams: any[] = data.teams;
+  const box = document.createElement('div'); box.id = 'ffl-acc-p';
+  const shell = (inner: string) => { box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Liga beitreten', 'Join league')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${inner}<p class="err" id="jn-err"></p></div>`; box.querySelector('.x')!.addEventListener('click', () => box.remove()); };
+  if (!cloud.user) {
+    const paint = () => {
+      shell(`<p>${T(`Du bist eingeladen, bei <b>${esc(data.league)}</b> in der Freak-Fantasy-Football-App mitzuspielen.`, `You are invited to play <b>${esc(data.league)}</b> in the Freak Fantasy Football app.`)}</p>
+        <p class="note">${T('Melde dich an – neu hier? Dann mit „Code per E-Mail senden“. Danach legst du ein Passwort fest und wählst dein Team.', 'Sign in – new here? Use “Email me a code”. Then you set a password and pick your team.')}</p>
+        <div class="row"><button id="jn-login">${T('Anmelden', 'Sign in')}</button></div>`);
+      bindLang(box, paint);
+      box.querySelector('#jn-login')!.addEventListener('click', () => { box.remove(); void accountPanel(cloud, status, data); });
+    };
+    paint(); document.body.appendChild(box); return;
+  }
+  if (status?.roster_id) { strip(); alertBox(T(`Du bist in dieser Liga schon Team „${teams.find(t => t.id === status.roster_id)?.mgr || status.roster_id}“.`, `You are already team “${teams.find(t => t.id === status.roster_id)?.mgr || status.roster_id}” in this league.`)); return; }
+  const info = await cloud.joinInfo(tok);
+  if (info.error || !info.data) { strip(); alertBox(`${T('Liga-Link', 'League link')}: ${info.error || T('ungültig', 'invalid')}`); return; }
+  const taken = new Set(info.data.taken || []), free = teams.filter(t => !taken.has(t.id));
+  const paint = () => {
+    shell(`<p>${T(`Welches Team gehört dir in <b>${esc(data.league)}</b>?`, `Which team is yours in <b>${esc(data.league)}</b>?`)}</p>
+      ${free.length ? `<label for="jn-team">${T('Dein Team (Name wie bei Sleeper)', 'Your team (name as on Sleeper)')}</label><select id="jn-team"><option value="">${T('Team wählen', 'Pick team')}</option>${free.map(t => `<option value="${t.id}">${esc(t.mgr)}${t.name ? ' · ' + esc(t.name) : ''}</option>`).join('')}</select>
+      <p class="note">${T('Wähle nur dein eigenes Team. Der Kommissar sieht die Zuordnung und kann sie ändern.', 'Only pick your own team. The commissioner sees the assignment and can change it.')}</p>
+      <div class="row"><button id="jn-ok">${T('Beitreten', 'Join')}</button></div>` : `<p class="note">${T('Alle Teams sind schon vergeben. Wende dich an den Kommissar.', 'All teams are taken. Please contact the commissioner.')}</p>`}`);
+    bindLang(box, paint);
+    box.querySelector('#jn-ok')?.addEventListener('click', async () => {
+      const v = +(box.querySelector('#jn-team') as HTMLSelectElement).value; const err = box.querySelector('#jn-err')!;
+      if (!v) { err.textContent = T('Bitte dein Team wählen.', 'Please pick your team.'); return; }
+      err.textContent = T('Beitreten …', 'Joining …');
+      const r = await cloud.joinLeague(tok, v);
+      if (r.error) { err.textContent = r.error; return; }
+      strip(); location.reload();
+    });
+  };
+  paint(); document.body.appendChild(box);
+}
+
 /** angeforderter Code: E-Mail merken, damit das Codefeld nach dem Wechsel in die Mail-App wieder da ist */
 const OTPK = 'ffl-otp';
 function pendingOtp(): string | null { try { const p = JSON.parse(ls.get(OTPK) || 'null'); return p && Date.now() - p.t < 3600e3 ? p.m : null; } catch { return null; } }
@@ -467,6 +510,14 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
   const box = document.createElement('div'); box.id = 'ffl-acc-p';
   const teams: any[] = data.teams, tname = (id: number | null) => teams.find(t => t.id === id)?.mgr || '–';
   const close = () => box.remove();
+  const joinUrl = (tok: string) => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', leagueId); u.searchParams.set('beitritt', tok); return u.toString(); };
+  const joinLinkHtml = async () => {
+    const st = await cloud.joinLinkState();
+    if (st.error && /does not exist|Could not find/i.test(st.error)) return '';
+    return `<h3>${T('Liga-Link für alle', 'League link for everyone')}</h3><p class="note">${T('Ein Link für die ganze Liga, z. B. für den Sleeper-Liga-Chat: Wer ihn öffnet, meldet sich an und wählt sein Team aus den freien Teams. Vergebene Teams kannst du unten umsortieren. Zurückziehen macht den Link sofort ungültig.', 'One link for the whole league, e.g. for the Sleeper league chat: whoever opens it signs in and picks their team from the free teams. You can reassign taken teams below. Revoking makes the link invalid immediately.')}</p>
+      ${st.data ? `<input class="jl" readonly value="${esc(joinUrl(st.data))}">` : `<p class="note"><b>${T('Kein Liga-Link aktiv.', 'No league link active.')}</b></p>`}
+      <div class="row" style="flex-wrap:wrap;align-items:center"><button id="jl-copy">${st.data ? T('Link kopieren', 'Copy link') : T('Liga-Link erstellen', 'Create league link')}</button>${st.data ? `<button class="sec" id="jl-new">${T('Neuer Link', 'New link')}</button><button class="sec" id="jl-off">${T('Zurückziehen', 'Revoke')}</button>` : ''}</div>`;
+  };
   const paint = async (note = '') => {
     let body = '';
     const who = () => `<p>${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud.user!.email || '')}</b>`;
@@ -488,7 +539,7 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
       body = `${who()} · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? T(' · Kommissar', ' · commissioner') : ''}</p>`;
       if (status.commish) {
         const m = await cloud.members(), by = new Map(m.data.map(x => [x.roster_id, x]));
-        body += `<h3>${T('Mitglieder', 'Members')}</h3><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? T('eingeladen, noch nicht angenommen', 'invited, not accepted yet') : T('noch niemand', 'nobody yet')}</small></span>${x?.email ? `<span class="mra"><select data-mv="${t.id}" aria-label="${T('Anderem Team zuordnen', 'Assign to another team')}" title="${T('Anderem Team zuordnen', 'Assign to another team')}">${teams.map(o => `<option value="${o.id}"${o.id === t.id ? ' selected' : ''}>${esc(o.mgr)}</option>`).join('')}</select>${t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">${T('Entfernen', 'Remove')}</button>`}</span>` : `<button data-inv="${t.id}">${T('Einladungslink', 'Invite link')}</button>`}</div>`; }).join('')}</div>
+        body += `${await joinLinkHtml()}<h3>${T('Mitglieder', 'Members')}</h3><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? T('eingeladen, noch nicht angenommen', 'invited, not accepted yet') : T('noch niemand', 'nobody yet')}</small></span>${x?.email ? `<span class="mra"><select data-mv="${t.id}" aria-label="${T('Anderem Team zuordnen', 'Assign to another team')}" title="${T('Anderem Team zuordnen', 'Assign to another team')}">${teams.map(o => `<option value="${o.id}"${o.id === t.id ? ' selected' : ''}>${esc(o.mgr)}</option>`).join('')}</select>${t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">${T('Entfernen', 'Remove')}</button>`}</span>` : `<button data-inv="${t.id}">${T('Einladungslink', 'Invite link')}</button>`}</div>`; }).join('')}</div>
         <p class="note">${T('Falsches Team? Über die Auswahl ordnest du ein Konto einem anderen Team zu. Ist das Team schon vergeben, tauschen beide Konten.', 'Wrong team? Use the dropdown to assign an account to another team. If that team is taken, the two accounts swap.')}</p>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
       }
     }
@@ -551,6 +602,15 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
       await cloud.recompute();
       location.reload();
     });
+    const copyJoin = async (renew: boolean) => {
+      const r = await cloud.joinLink(renew); if (r.error || !r.data) return paint(esc(r.error || T('Kein Link erhalten', 'No link received')));
+      const link = joinUrl(r.data); let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
+      await paint(ok ? T('Liga-Link kopiert. Poste ihn z. B. im Sleeper-Liga-Chat.', 'League link copied. Post it e.g. in the Sleeper league chat.') : T('Liga-Link erstellt – bitte aus dem Feld kopieren.', 'League link created – please copy it from the field.'));
+    };
+    box.querySelector('#jl-copy')?.addEventListener('click', () => void copyJoin(false));
+    box.querySelector('#jl-new')?.addEventListener('click', () => void copyJoin(true));
+    box.querySelector('#jl-off')?.addEventListener('click', async () => { const e = await cloud.revokeJoinLink(); await paint(esc(e || T('Liga-Link zurückgezogen. Der alte Link funktioniert nicht mehr.', 'League link revoked. The old link no longer works.'))); });
+    box.querySelector('.jl')?.addEventListener('focus', e => (e.target as HTMLInputElement).select());
     box.querySelector('#acc-out')?.addEventListener('click', async () => { await cloud.signOut(); location.reload(); });
     box.querySelectorAll<HTMLButtonElement>('[data-inv]').forEach(b => b.addEventListener('click', async () => {
       const r = await cloud.createInvite(+b.dataset.inv!);

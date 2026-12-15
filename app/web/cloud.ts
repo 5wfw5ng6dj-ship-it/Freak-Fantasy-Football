@@ -105,6 +105,12 @@ export class Cloud {
   }
   claim(name: string, rosterId: number) { return this.call('claim_league', { l: this.leagueId, n: name, my_roster_id: rosterId }).then(r => r.error); }
   redeem(token: string) { return this.call<{ league_id: string; roster_id: number }>('redeem_invite', { t: token }); }
+  /** gemeinsamer Liga-Link (Kommissar): vorhandenen holen oder anlegen; renew = neuen Token erzeugen */
+  joinLink(renew = false) { return this.call<string>('join_link', { l: this.leagueId, renew }); }
+  joinLinkState() { return this.call<string | null>('join_link_state', { l: this.leagueId }); }
+  async revokeJoinLink() { return (await this.call('revoke_join_link', { l: this.leagueId })).error; }
+  joinInfo(token: string) { return this.call<{ league_id: string; taken: number[]; mine: number | null }>('join_info', { t: token }); }
+  joinLeague(token: string, rosterId: number) { return this.call<{ league_id: string; roster_id: number }>('join_league', { t: token, r: rosterId }); }
   createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }
   members() { return this.call<Member[]>('league_members', { l: this.leagueId }).then(r => ({ data: r.data || [], error: r.error })); }
   moveMember(from: number, to: number) { return this.call('move_member', { l: this.leagueId, r_from: from, r_to: to }).then(r => r.error); }

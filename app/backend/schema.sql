@@ -307,3 +307,12 @@ end $$;
 
 -- Migration ol_auto_qb: save_ol_pick ignoriert ab Saison 2026 Woche 15 jede Wahl (OL = Line des aufgestellten QB):
 --   if s::int > 2026 or (s::int = 2026 and w >= 15) then return; end if;
+
+-- Migration join_links: gemeinsamer Liga-Link (siehe Funktionen join_link, join_link_state, revoke_join_link, join_info, join_league)
+create table if not exists join_links (
+  league_id text primary key references leagues(league_id) on delete cascade,
+  token text not null unique default encode(gen_random_bytes(12), 'hex'),
+  created_at timestamptz not null default now()
+);
+alter table join_links enable row level security; -- nur über die Funktionen
+-- Funktionsdefinitionen: backend/migrations/join_links.sql

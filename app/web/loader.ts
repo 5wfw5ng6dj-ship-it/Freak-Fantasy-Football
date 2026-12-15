@@ -30,6 +30,14 @@ const ls = {
 };
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
+// Links, die z. B. Reddit kaputt macht („&amp;“ statt „&“), reparieren; Liga-Link im Kurzformat ?beitritt=LIGA-TOKEN auflösen
+{
+  const u = new URL(location.href); let ch = false;
+  if (/&amp;|%26amp%3B/i.test(u.search)) { u.search = u.search.replace(/%26amp%3B/gi, '&').replace(/&amp;/g, '&'); ch = true; }
+  const b = u.searchParams.get('beitritt'), m = b && /^(\d{6,})[-.](\w+)$/.exec(b);
+  if (m) { u.searchParams.set('liga', m[1]); u.searchParams.set('beitritt', m[2]); ch = true; }
+  if (ch) history.replaceState(null, '', u.toString());
+}
 const qs = new URLSearchParams(location.search);
 let leagueId = (qs.get('liga') || ls.get(KEY) || '').trim();
 
@@ -370,7 +378,7 @@ async function run() {
       // Kommissar: Liga-Link jederzeit kopieren (vorhandener Link, wird nur beim allerersten Mal angelegt)
       { get label() { return T('Liga-Link kopieren', 'Copy league link'); }, get sub() { return T('Ein Link für alle Manager, z. B. für den Sleeper-Chat', 'One link for all managers, e.g. for the Sleeper chat'); }, show: () => !!(cloud?.user && status?.commish), onClick: async () => {
         const r = await cloud!.joinLink(false); if (r.error || !r.data) return alertBox(`${T('Liga-Link', 'League link')}: ${r.error || T('kein Link erhalten', 'no link received')}`);
-        const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', leagueId); u.searchParams.set('beitritt', r.data);
+        const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('beitritt', `${leagueId}-${r.data}`);
         try { await navigator.clipboard.writeText(u.toString()); alertBox(T('Liga-Link kopiert.', 'League link copied.')); } catch { alertBox(`${T('Liga-Link', 'League link')}: ${u.toString()}`); }
       } },
       // Duelle und Scoring sind nach dem Einrichten fest; ändern nur über Entfernen und neu Einrichten (keine weiteren Hinweise)
@@ -535,7 +543,7 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
   const box = document.createElement('div'); box.id = 'ffl-acc-p';
   const teams: any[] = data.teams, tname = (id: number | null) => teams.find(t => t.id === id)?.mgr || '–';
   const close = () => box.remove();
-  const joinUrl = (tok: string) => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', leagueId); u.searchParams.set('beitritt', tok); return u.toString(); };
+  const joinUrl = (tok: string) => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('beitritt', `${leagueId}-${tok}`); return u.toString(); };
   const joinLinkHtml = async () => {
     const st = await cloud.joinLinkState();
     if (st.error && /does not exist|Could not find/i.test(st.error)) return '';

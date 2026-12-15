@@ -366,6 +366,7 @@ async function run() {
     // Beschriftungen als Getter, damit sie beim Sprachwechsel im Zahnrad-Menü mitwechseln
     W.fflSettings = [
       ...(cloud ? [{ get label() { return cloud.user ? T('Konto', 'Account') : T('Anmelden', 'Sign in'); }, get sub() { return cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? T(' · Kommissar', ' · commissioner') : T(' · Team zugeordnet', ' · team assigned')) : ''}` : T('Aufstellungen für die ganze Liga speichern', 'Save lineups for the whole league'); }, onClick: () => accountPanel(cloud, status, data) }] : []),
+      { label: 'Manage League', get sub() { return T('Teams, Zuordnung, Einladungen und Liga-Link', 'Teams, assignments, invites and league link'); }, show: () => !!(cloud?.user && status?.commish), onClick: () => accountPanel(cloud!, status, data, false, true) },
       // Kommissar: Liga-Link jederzeit kopieren (vorhandener Link, wird nur beim allerersten Mal angelegt)
       { get label() { return T('Liga-Link kopieren', 'Copy league link'); }, get sub() { return T('Ein Link für alle Manager, z. B. für den Sleeper-Chat', 'One link for all managers, e.g. for the Sleeper chat'); }, show: () => !!(cloud?.user && status?.commish), onClick: async () => {
         const r = await cloud!.joinLink(false); if (r.error || !r.data) return alertBox(`${T('Liga-Link', 'League link')}: ${r.error || T('kein Link erhalten', 'no link received')}`);
@@ -529,7 +530,8 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
 /** angeforderter Code: E-Mail merken, damit das Codefeld nach dem Wechsel in die Mail-App wieder da ist */
 const OTPK = 'ffl-otp';
 function pendingOtp(): string | null { try { const p = JSON.parse(ls.get(OTPK) || 'null'); return p && Date.now() - p.t < 3600e3 ? p.m : null; } catch { return null; } }
-async function accountPanel(cloud: Cloud, status: Status | null, data: any, askPw = false) {
+/** manage = „Manage League“ (nur Kommissar): Liga-Link, Teams und Zuordnung; sonst das Konto-Fenster */
+async function accountPanel(cloud: Cloud, status: Status | null, data: any, askPw = false, manage = false) {
   const box = document.createElement('div'); box.id = 'ffl-acc-p';
   const teams: any[] = data.teams, tname = (id: number | null) => teams.find(t => t.id === id)?.mgr || '–';
   const close = () => box.remove();
@@ -558,18 +560,21 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
         <div class="row"><button id="acc-claim">${T('Liga aktivieren', 'Activate league')}</button></div>`;
     } else if (!status.roster_id) {
       body = `${who()}.</p><p>${T('Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Öffne den Liga-Link oder deinen Einladungslink vom Kommissar.', 'This league is activated, but no team is assigned to your account yet. Open the league link or your invite link from the commissioner.')}</p>`;
-    } else {
-      body = `${who()} · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? T(' · Kommissar', ' · commissioner') : ''}</p>`;
-      if (status.commish) {
+    } else if (manage && status.commish) {
+      body = `<p class="note">${T('Nur für dich als Kommissar sichtbar.', 'Only visible to you as commissioner.')}</p>`;
+      {
         const m = await cloud.members(), by = new Map(m.data.map(x => [x.roster_id, x]));
-        body += `${await joinLinkHtml()}<h3>${T('Mitglieder', 'Members')}</h3><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? T('eingeladen, noch nicht angenommen', 'invited, not accepted yet') : T('noch niemand', 'nobody yet')}</small></span>${x?.email ? `<span class="mra"><select data-mv="${t.id}" aria-label="${T('Anderem Team zuordnen', 'Assign to another team')}" title="${T('Anderem Team zuordnen', 'Assign to another team')}">${teams.map(o => `<option value="${o.id}"${o.id === t.id ? ' selected' : ''}>${esc(o.mgr)}</option>`).join('')}</select>${t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">${T('Entfernen', 'Remove')}</button>`}</span>` : `<button data-inv="${t.id}">${T('Einladungslink', 'Invite link')}</button>`}</div>`; }).join('')}</div>
+        body += `${await joinLinkHtml()}<h3>${T('Teams und Zuordnung', 'Teams and assignments')}</h3><p class="note">${T(`${m.data.filter(x => x.email).length} von ${teams.length} Teams haben ein Konto.`, `${m.data.filter(x => x.email).length} of ${teams.length} teams have an account.`)}</p><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? T('eingeladen, noch nicht angenommen', 'invited, not accepted yet') : T('noch niemand', 'nobody yet')}</small></span>${x?.email ? `<span class="mra"><select data-mv="${t.id}" aria-label="${T('Anderem Team zuordnen', 'Assign to another team')}" title="${T('Anderem Team zuordnen', 'Assign to another team')}">${teams.map(o => `<option value="${o.id}"${o.id === t.id ? ' selected' : ''}>${esc(o.mgr)}</option>`).join('')}</select>${t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">${T('Entfernen', 'Remove')}</button>`}</span>` : `<button data-inv="${t.id}">${T('Einladungslink', 'Invite link')}</button>`}</div>`; }).join('')}</div>
         <p class="note">${T('Falsches Team? Über die Auswahl ordnest du ein Konto einem anderen Team zu. Ist das Team schon vergeben, tauschen beide Konten.', 'Wrong team? Use the dropdown to assign an account to another team. If that team is taken, the two accounts swap.')}</p>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
       }
     }
-    if (cloud.user) body += `<h3 id="acc-pwh">${T('Passwort', 'Password')}</h3><p class="note">${askPw ? `<b>${T('Du bist angemeldet. Lege jetzt ein Passwort fest – dann brauchst du beim nächsten Mal keine E-Mail.', 'You are signed in. Set a password now – then you won\'t need an email next time.')}</b> ` : ''}${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
+    else {
+      body = `${who()} · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? T(' · Kommissar', ' · commissioner') : ''}</p>${status.commish ? `<p class="note">${T('Teams, Zuordnung und Liga-Link: Zahnrad → Manage League.', 'Teams, assignments and league link: gear → Manage League.')}</p>` : ''}`;
+    }
+    if (cloud.user && !manage) body += `<h3 id="acc-pwh">${T('Passwort', 'Password')}</h3><p class="note">${askPw ? `<b>${T('Du bist angemeldet. Lege jetzt ein Passwort fest – dann brauchst du beim nächsten Mal keine E-Mail.', 'You are signed in. Set a password now – then you won\'t need an email next time.')}</b> ` : ''}${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
       <form id="acc-setpw" class="pwr"><input type="email" autocomplete="username" value="${esc(cloud.user.email || '')}" hidden><input id="acc-npw" type="password" autocomplete="new-password" minlength="8" placeholder="${T('Neues Passwort, mind. 8 Zeichen', 'New password, 8+ characters')}" required><button>${T('Passwort speichern', 'Save password')}</button></form>
       <div class="row"><button class="sec" id="acc-out">${T('Abmelden', 'Sign out')}</button></div>`;
-    box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Konto', 'Account')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
+    box.innerHTML = `<div class="box"><div class="hd2"><h2>${manage ? 'Manage League' : T('Konto', 'Account')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
     box.querySelector('.x')!.addEventListener('click', close);
     box.addEventListener('click', e => { if (e.target === box) close(); });
     bindLang(box, () => void paint());

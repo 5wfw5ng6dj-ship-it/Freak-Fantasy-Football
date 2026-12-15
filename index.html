@@ -938,7 +938,6 @@ function openSettings(){
   box.innerHTML=`<div class="sp" role="dialog" aria-modal="true" aria-label="${L('Einstellungen','Settings')}"><div class="sph"><h2>${L('Einstellungen','Settings')}</h2><button class="x" aria-label="${L('Schließen','Close')}">×</button></div>
    <h3>${L('Ansicht','View')}</h3><div class="grp">
     <div class="it" style="cursor:default"><span class="tx"><b>${L('Sprache','Language')}</b></span><span class="seg" style="min-width:170px"><button data-setlang="de" class="${LANG!=='en'?'on':''}">Deutsch</button><button data-setlang="en" class="${LANG==='en'?'on':''}">English</button></span></div>
-    ${teams.length?`<label class="it" style="cursor:default"><span class="tx"><b>${L('Mein Team','My team')}</b><small>${L('wird überall hervorgehoben','highlighted everywhere')}</small></span><select id="setme">${teams.map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`:''}
    </div>
    <h3>${L('Liga','League')}</h3><div class="grp">
     <a class="it" href="#regeln" data-setgo="1"><span class="tx"><b>${L('Regeln','Rules')}</b><small>${L('Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}</small></span><span class="chev">›</span></a>
@@ -959,16 +958,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElemen
 // Stats mit 0 Punkten (nur für den Scoring-Vorschlag der App mitgeführt) nicht anzeigen
 function stripZero(D){const f=p=>{if(Array.isArray(p)&&Array.isArray(p[7]))p[7]=p[7].filter(e=>e[2]!==0)};for(const w of D.weeks||[])for(const g of w)for(const sd of g)(sd.p||[]).forEach(f);if(D.next)for(const g of D.next.games||[])for(const sd of g)(sd.p||[]).forEach(f)}
 const NW=n=>LANG==='en'?(['','one','two','three'][n]||n):(['','ein','zwei','drei'][n]||n);
-let ME='Corv29';const MEID=()=>((D&&D.teams||[]).find(t=>t.mgr===ME)||{}).id;
+/** eigenes Team: kommt allein aus dem Konto (Liga-App setzt es über fflSetMe); ohne Konto nichts hervorgehoben */
+let ME='';const MEID=()=>((D&&D.teams||[]).find(t=>t.mgr===ME)||{}).id;
 let D,T={},R=[],RN=null,RF=[],ODDS=null,NEXT0=null,state={week:null,team:null};
 function futCtx(f,fn){const n0=D.next,o0=D.olp;D.next=f;D.olp=f.olp||{};try{return fn()}finally{D.next=n0;D.olp=o0}}
 const isQ=w=>typeof w==='string'&&w[0]==='q',futOf=w=>isQ(w)?(D.fut||[]).findIndex(f=>'q'+f.week===w):-1;
 function curList(){let w=state.week;if(isQ(w)&&futOf(w)<0){w=state.week=RN?'p':null}if(w!=null&&w!=='p'&&!isQ(w)&&!(+w>=1&&+w<=D.weeks.length))w=state.week=RN?'p':null;if(w==='p'&&!RN)w=state.week=null;if(w==='p')return RN;const i=futOf(w);if(i>=0)return RF[i];return R[(+w||D.weeks.length)-1]||R[R.length-1]}
 try{const s=JSON.parse(localStorage.getItem('duell-ui')||'{}');state={...state,...s}}catch(e){}
-if(!state.lang){try{const g=localStorage.getItem('ffl-lang');if(g)state.lang=g}catch(_){}}if(state.lang==='en')LANG='en';if(state.me)ME=state.me;
+if(!state.lang){try{const g=localStorage.getItem('ffl-lang');if(g)state.lang=g}catch(_){}}if(state.lang==='en')LANG='en';delete state.me;
 const LOOKS=['silver'];if(!LOOKS.includes(state.look))state.look='silver';document.documentElement.dataset.look=state.look;
 let JN={};const jn=(n,c='')=>JN[n]?`<span class="jn ${c}">${esc(JN[n])}</span>`:'';const DEFG={DL:1,LB:1,DB:1};let PINFO={};
 const save=()=>{try{localStorage.setItem('duell-ui',JSON.stringify(state))}catch(e){}};
+
+window.fflSetMe=m=>{m=m||'';if(m===ME)return;ME=m;state.team=null;state.rteam=null;state.player=null;try{if(window.__ready)render()}catch(e){console.error(e)}};
 
 /* ---------- Regel-Engine (Differenz-Methode) ---------- */
 let PICKS={};
@@ -2653,8 +2655,8 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
   return `<div class="card" style="margin-top:16px"><h3 class="sec" style="margin:0 0 6px">${L('Positions-Rang pro Woche','Position rank per week')}</h3><svg viewBox="0 0 ${W} ${H}" class="chart">${s}</svg><p class="orig hint">${L(`Rang der Woche unter allen ${me.rp} mit Daten in dieser Woche (Liga-Kader und Aufstellungen). Oben = besser, getönter Bereich = Top 12.`,`Weekly rank among all ${me.rp} with data that week (league rosters and lineups). Top = better, shaded area = top 12.`)}</p></div>`}
 
 function vHub(){
-  const me=Object.values(T).find(t=>t.mgr===ME),n=PON(),[CM,CO]=TCOL.silver;
-  const msel=`<label class="mesel"><span>${L('Mein Team','My team')}</span><select id="mesel">${Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)).map(t=>`<option value="${esc(t.mgr)}"${t.mgr===ME?' selected':''}>${esc(t.mgr)}</option>`).join('')}</select></label>`;
+  // eigenes Team = das dem Konto zugeordnete; ohne Konto zeigt die Übersicht den Tabellenführer (ohne Hervorhebung)
+  const me0=Object.values(T).find(t=>t.mgr===ME),me=me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=TCOL.silver;
   const head=(href,t,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
   // ---------- Dein Spiel ----------
   let hero='';
@@ -2707,7 +2709,7 @@ function vHub(){
   // ---------- Tabelle ----------
   const arr=Object.values(T).sort((a,b)=>a.seed-b.seed);const myI=me?arr.findIndex(t=>t.id===me.id):-1;
   const show=arr;
-  const tab=`<div class="card dash-tab">${head('#tabelle',L('Tabelle','Standings'))}<table class="mini"><tbody>${show.map((t,k)=>`<tr class="${me&&t.id===me.id?'me':k>n?'ex':''}${k===n-1?' cut':''}"><td class="s">${t.seed}</td><td class="nmc">${esc(nm(t.id))}</td><td class="r">${t.W}–${t.L}${t.T?'–'+t.T:''}</td><td class="r m">${ODDS&&ODDS[t.id]?pctS(ODDS[t.id].po):''}</td></tr>`).join('')}</tbody></table><p class="dfoot">${L(`Top ${n} in die Playoffs · Spalte rechts = Playoff-Chance`,`Top ${n} make the playoffs · right column = playoff odds`)}</p></div>`;
+  const tab=`<div class="card dash-tab">${head('#tabelle',L('Tabelle','Standings'))}<table class="mini"><tbody>${show.map((t,k)=>`<tr class="${me0&&t.id===me0.id?'me':k>n?'ex':''}${k===n-1?' cut':''}"><td class="s">${t.seed}</td><td class="nmc">${esc(nm(t.id))}</td><td class="r">${t.W}–${t.L}${t.T?'–'+t.T:''}</td><td class="r m">${ODDS&&ODDS[t.id]?pctS(ODDS[t.id].po):''}</td></tr>`).join('')}</tbody></table><p class="dfoot">${L(`Top ${n} in die Playoffs · Spalte rechts = Playoff-Chance`,`Top ${n} make the playoffs · right column = playoff odds`)}</p></div>`;
   // ---------- Spieltag ----------
   const gl=RN||(lastW?R[lastW-1]:[]),gw=RN?'p':lastW,wkN=RN?D.next.week:lastW;
   const games=`<div class="card dash-games">${head('#woche',`${L('Spieltag','Matchups')} · ${L('Woche','Week')} ${wkN}${RN?` · ${D.next.isLive?'Live':L('Prognose','Forecast')}`:''}`,`data-week="${gw}"`)}<div class="glist">${gl.map(g=>{const a=g.ra.total,b=g.rb.total,mine=me&&(g.A.t===me.id||g.B.t===me.id);return `<a href="#woche" class="gm${mine?' me':''}" data-goto="${gw}" data-mk="${g.A.t}-${g.B.t}"><span class="ga${a>b?' w':''}">${esc(nm(g.A.t))}</span><span class="gs">${f1(a)} : ${f1(b)}</span><span class="gb${b>a?' w':''}">${esc(nm(g.B.t))}</span></a>`}).join('')}</div></div>`;
@@ -2727,7 +2729,7 @@ function vHub(){
   // ---------- Kleine Kacheln ----------
   const sm=(href,ic,col,t,attr='')=>`<a class="card dsm" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><b>${t}</b></a>`;
   const smalls=`<div class="dash-sm">${sm('#roster','R','#ffd36b','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#29e6d0',L('Spieler','Players'))}${sm('#statistiken','∿','#29e6d0',L('Statistik','Stats'))}${sm('#team','T','#c084fc','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#e9ecf1',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
-  return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(ME)}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
+  return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(me?me.mgr:'')}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){

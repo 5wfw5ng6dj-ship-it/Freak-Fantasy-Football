@@ -415,6 +415,8 @@ async function run() {
     };
     setLineupOpener(openLineup);
     if (unclaimed && cloud) activateBar(() => accountPanel(cloud, status, data));
+    // hervorgehobenes Team = das dem Konto zugeordnete (ohne Konto oder Team: keins)
+    (window as any).fflSetMe?.(status?.roster_id ? (data.teams as any[]).find(t => t.id === status.roster_id)?.mgr || '' : '');
     // Liga-Link merken: überlebt Abmelden, Konto-Wechsel und Anmelde-Links ohne Parameter
     const JK = 'ffl-join', urlTok = new URLSearchParams(location.search).get('beitritt');
     if (urlTok) ls.set(JK, JSON.stringify({ l: leagueId, t: urlTok, ts: Date.now() }));

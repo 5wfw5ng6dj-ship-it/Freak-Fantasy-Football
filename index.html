@@ -1672,12 +1672,14 @@ function vScoring(){
     def:L('Wirkt nicht auf die Duelle: Die Team-Defense punktet direkt mit Big Plays. Zugelassene Punkte, Yards und Team-Sacks zählen nicht – das Stoppen läuft über die IDP-Duelle. Erzwungene Punts und 4th-Down-Stopps ziehen dem gegnerischen Kicker Punkte ab.','Does not affect the duels: the team defense scores directly with big plays. Points and yards allowed and team sacks do not count – stopping drives is handled by the IDP duels. Forced punts and 4th-down stops take points from the opposing kicker.'),
     qb:L('Sacks und unvollständige Pässe zählen bei der Defense, nicht doppelt beim Quarterback.','Sacks and incompletions count for the defense, not twice against the quarterback.'),
     pen:L('Jede Flagge trifft den bestraften Spieler. Die Team-Defense bekommt keinen Strafabzug.','Every flag hits the penalized player. The team defense gets no penalty deduction.')};
+  setTimeout(sctFocus,0);
   return `<div class="rules"><h2>Scoring</h2><p class="lead">${L('Alle Scoring-Werte der Liga nach Kategorien. „Sleeper“ = Wert der Liga bei Sleeper, „Freak FF“ = der Wert, der hier zählt. Abweichungen sind markiert.','All league scoring values by category. “Sleeper” = the league\'s value on Sleeper, “Freak FF” = the value that counts here. Differences are highlighted.')}</p>
   <div class="sctabs" role="tablist">${cats.map(c=>`<button data-sct="${c.id}" role="tab" aria-selected="${c.id===tab}" class="${c.id===tab?'on':''}">${esc(c.lab)}</button>`).join('')}</div>
   ${notes[tab]?`<p class="orig">${notes[tab]}</p>`:''}
   <div class="card sctab"><table><thead><tr><th>Stat</th><th class="r">Sleeper</th><th class="r">Freak FF</th>${idp&&grp.length?grp.map(g=>`<th class="r">${g}</th>`).join(''):''}</tr></thead><tbody>${rows||`<tr><td colspan="3" class="orig">${L('Keine Werte in dieser Kategorie.','No values in this category.')}</td></tr>`}</tbody></table></div></div>`;
 }
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sct]');if(!b)return;state.sct=b.dataset.sct;save();const y=scrollY;render();scrollTo(0,y)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sct]');if(!b)return;state.sct=b.dataset.sct;save();const y=scrollY;render();scrollTo(0,y);sctFocus()});
+function sctFocus(){const t=document.querySelector('.sctabs'),o=t&&t.querySelector('.on');if(o)t.scrollLeft=o.offsetLeft-(t.clientWidth-o.offsetWidth)/2}
 function vRegeln(){
   const n=PON();
   return `<div class="rules"><h2>So wird gespielt</h2>

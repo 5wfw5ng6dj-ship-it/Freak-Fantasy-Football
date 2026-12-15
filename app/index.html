@@ -785,6 +785,13 @@ html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),#setp .s
 .lgs button{flex:none;white-space:nowrap}
 #setp .seg button,.qfa,.sfmode button,.popback,.lang,.looks button{white-space:nowrap}
 @media (max-width:374px){.chips{gap:4px!important}.chips .chip{padding:5px 6px!important}}
+/* Scoring-Seite: Reiter wie im Fenster „Eigene Werte“ */
+.sctabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 8px;padding-bottom:2px;scrollbar-width:none}.sctabs::-webkit-scrollbar{display:none}
+.sctabs button{flex:none;min-height:36px;padding:6px 12px;border:0;border-radius:10px;font:800 13px Inter,system-ui,sans-serif;background:rgba(127,127,127,.14);color:inherit;white-space:nowrap;cursor:pointer}
+.sctabs button.on{background:var(--acc,#e0142a);color:#fff}
+.sctab table{width:100%;border-collapse:collapse;font-size:14px}.sctab th,.sctab td{padding:7px 6px;border-bottom:1px solid rgba(127,127,127,.18);text-align:left;vertical-align:top}
+.sctab .r{text-align:right;white-space:nowrap}.sctab td small{display:block;opacity:.65;font-size:11.5px;margin-top:1px}
+.sctab tr.chg td{background:rgba(224,20,42,.08)}.sctab tr.chg td:first-child{box-shadow:inset 3px 0 0 var(--acc,#e0142a)}
 
 </style>
 </head>
@@ -1618,29 +1625,65 @@ function FRV(){const a=(D&&D.scoringOverride&&D.scoringOverride.all)||{},has=k=>
     fg:Object.keys(a).some(k=>/^fg/.test(k)),td6:!has('def_td')&&!has('st_td')&&!has('idp_def_td'),pr:has('pr_yd')?a.pr_yd:.1,bpw:(D&&D.bpw)||Object.fromEntries(BPL.map(([k,,v])=>[k,v]))}}
 const fN=v=>scNum(v),PkD=v=>(+v===1||+v===-1)?`${fN(v)} Punkt`:`${fN(v)} Punkte`,PkE=v=>(+v===1||+v===-1)?`${fN(v)} point`:`${fN(v)} points`;
 function scNum(v){return (+v).toLocaleString(LOC(),{maximumFractionDigits:3})}
+/* Scoring-Seite mit Reitern wie im Fenster „Eigene Werte“ der Einrichtung (Kategorien wie app/web/scorefields.ts) */
+const SFNAME={pass_yd:'Passing yards',pass_td:'Passing TD',pass_int:'Interception thrown',pass_2pt:'2-pt conversion (pass)',pass_att:'Pass attempt',pass_cmp:'Completion',pass_inc:'Incompletion',pass_sack:'Sacked',pass_fd:'Passing first down',pass_int_td:'Pick-six thrown',pass_cmp_40p:'Completion 40+ yds',pass_td_40p:'Passing TD 40+ yds (bonus)',pass_td_50p:'Passing TD 50+ yds (bonus)',bonus_pass_yd_300:'Bonus 300–399 passing yds',bonus_pass_yd_400:'Bonus 400+ passing yds',bonus_pass_cmp_25:'Bonus 25+ completions',bonus_fd_qb:'First down bonus QB',bonus_rush_td_qb:'Rushing TD bonus QB',
+rush_yd:'Rushing yards',rush_td:'Rushing TD',rush_2pt:'2-pt conversion (rush)',rush_att:'Rush attempt',rush_fd:'Rushing first down',rush_40p:'Rush 40+ yds',rush_td_40p:'Rushing TD 40+ yds (bonus)',rush_td_50p:'Rushing TD 50+ yds (bonus)',bonus_rush_yd_100:'Bonus 100–199 rushing yds',bonus_rush_yd_200:'Bonus 200+ rushing yds',bonus_rush_att_20:'Bonus 20+ rush attempts',bonus_fd_rb:'First down bonus RB',bonus_rush_rec_yd_100:'Bonus 100–199 rush+rec yds',bonus_rush_rec_yd_200:'Bonus 200+ rush+rec yds',
+rec:'Reception (PPR)',rec_yd:'Receiving yards',rec_td:'Receiving TD',rec_2pt:'2-pt conversion (rec)',rec_fd:'Receiving first down',rec_40p:'Reception 40+ yds',rec_td_40p:'Receiving TD 40+ yds (bonus)',rec_td_50p:'Receiving TD 50+ yds (bonus)',bonus_rec_rb:'PPR bonus RB',bonus_rec_te:'PPR bonus TE',bonus_rec_wr:'PPR bonus WR',bonus_fd_te:'First down bonus TE',bonus_fd_wr:'First down bonus WR',bonus_rec_yd_100:'Bonus 100–199 receiving yds',bonus_rec_yd_200:'Bonus 200+ receiving yds',
+fum:'Fumble',fum_lost:'Fumble lost',fum_rec_td:'Fumble recovery TD',kr_yd:'Kick return yards',pr_yd:'Punt return yards',st_td:'Special teams TD',st_ff:'Special teams forced fumble',st_fum_rec:'Special teams fumble recovery',st_tkl_solo:'Special teams solo tackle',
+fgm:'FG made',fgmiss:'FG missed',fgm_yds:'FG made (per yard)',fgm_yds_over_30:'FG made (per yard over 30)',xpm:'PAT made',xpmiss:'PAT missed',
+idp_tkl:'Tackle',idp_tkl_solo:'Solo tackle',idp_tkl_ast:'Assisted tackle',idp_tkl_loss:'Tackle for loss',idp_sack:'Sack',idp_sack_yd:'Sack yards',idp_qb_hit:'QB hit',idp_int:'Interception',idp_int_ret_yd:'INT return yards',idp_ff:'Forced fumble',idp_fum_rec:'Fumble recovery',idp_fum_ret_yd:'Fumble return yards',idp_pass_def:'Pass defended',idp_safe:'Safety',idp_blk_kick:'Blocked kick',idp_def_td:'Defensive TD',bonus_tkl_10p:'Bonus 10+ tackles',bonus_sack_2p:'Bonus 2+ sacks',idp_pass_def_3p:'Bonus 3+ passes defended',
+pts_allow:'Points allowed (per point)',yds_allow:'Yards allowed (per yard)',def_td:'Defense TD',def_st_td:'DEF special teams TD',def_2pt:'Defensive 2-pt return',def_3_and_out:'3-and-out',def_4_and_stop:'4th-down stop',def_forced_punts:'Forced punt',def_pass_def:'Pass defended (DEF)',def_kr_yd:'Kick return yards (DEF)',def_pr_yd:'Punt return yards (DEF)',def_st_ff:'ST forced fumble (DEF)',def_st_fum_rec:'ST fumble recovery (DEF)',def_st_tkl_solo:'ST solo tackle (DEF)',
+sack:'Sack (DEF)',sack_yd:'Sack yards (DEF)',int:'Interception (DEF)',int_ret_yd:'INT return yards (DEF)',fum_rec:'Fumble recovery (DEF)',fum_ret_yd:'Fumble return yards (DEF)',ff:'Forced fumble (DEF)',safe:'Safety (DEF)',blk_kick:'Blocked kick (DEF)',blk_kick_ret_yd:'Blocked kick return yds',fg_ret_yd:'Missed FG return yds',qb_hit:'QB hit (DEF)',tkl:'Tackle (DEF)',tkl_ast:'Assisted tackle (DEF)',tkl_loss:'Tackle for loss (DEF)',tkl_solo:'Solo tackle (DEF)',bonus_def_fum_td_50p:'Fumble return TD 50+ yds (bonus)',bonus_def_int_td_50p:'INT return TD 50+ yds (bonus)'};
+function sfLabel(k){if(SFNAME[k])return SFNAME[k];const R=r=>r.replace(/^(\d+)_(\d+)$/,'$1–$2').replace(/^(\d+)p$/,'$1+');let m;
+  if((m=k.match(/^fgm_(.+)$/)))return `FG made ${R(m[1])} yds`;if((m=k.match(/^fgmiss_(.+)$/)))return `FG missed ${R(m[1])} yds`;
+  if((m=k.match(/^pts_allow_(.+)$/)))return `Points allowed ${R(m[1])}`;if((m=k.match(/^yds_allow_(.+)$/)))return `Yards allowed ${R(m[1])}`;
+  if((m=k.match(/^rec_(\d+_\d+|\d+p)$/)))return `Reception ${R(m[1])} yds`;return (typeof slab==='function'?slab(k):k)}
+function sfCats(keys){
+  const all=[...new Set([...Object.keys(SFNAME),...keys])],used=new Set(),has=(a,k)=>a.includes(k);
+  const cat=(id,de,en,pred)=>{const ks=all.filter(k=>!used.has(k)&&pred(k)).sort((a,b)=>sfLabel(a).localeCompare(sfLabel(b)));ks.forEach(k=>used.add(k));return {id,lab:L(de,en),keys:ks}};
+  return [cat('qb','Passing','Passing',k=>k.startsWith('pass_')||/^bonus_pass_/.test(k)||has(['bonus_fd_qb','bonus_rush_td_qb'],k)),
+    cat('rush','Rushing','Rushing',k=>k.startsWith('rush_')||/^bonus_rush_/.test(k)||k==='bonus_fd_rb'),
+    cat('rec','Receiving','Receiving',k=>k==='rec'||/^rec_/.test(k)||/^bonus_rec/.test(k)||has(['bonus_fd_te','bonus_fd_wr'],k)),
+    cat('misc','Sonstiges','Misc',k=>has(['fum','fum_lost','kr_yd','pr_yd','st_ff','st_fum_rec','st_tkl_solo'],k)),
+    cat('idp','IDP','IDP',k=>k.startsWith('idp_')||has(['bonus_tkl_10p','bonus_sack_2p'],k)),
+    cat('k','Kicker','Kicking',k=>/^(fg|xp)/.test(k)&&k!=='fg_ret_yd'),
+    cat('def','Team-Defense','Team defense',()=>true),
+    {id:'pen',lab:L('Strafen','Penalties'),keys:[]}];
+}
 function vScoring(){
   if(!LM||!LM.SC){if(!vScoring.ld){vScoring.ld=1;fetch('live_meta.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!LM)LM=j;render()}).catch(()=>{})}return `<h2>Scoring</h2><p class="lead">${L('Lade Scoring-Regeln …','Loading scoring rules …')}</p>`}
-  const F=FRV(),SC=LM.SC,SK=Object.assign({},SC,{fum:F.fum,rush_fd:F.fd,rec_fd:F.fd,pass_fd:F.a.pass_fd??0}),QB=Object.assign({},SK,{pass_sack:F.psack,pass_inc:F.pinc,pass_int:F.pint});
-  const ORD=Object.keys(SL),oi=k=>{const i=ORD.indexOf(k);return i<0?999:i};const pick=(sc,re,ex)=>Object.keys(sc).filter(k=>sc[k]&&re.test(k)&&!(ex&&ex.test(k))&&!/^(pts_allow|yds_allow|def_|st_|sack$|int$|ff$|fum_rec$|safe$|blk_kick$)/.test(k)).sort((a,b)=>oi(a)-oi(b));
-  const row=(k,v,lab)=>`<li><span>${esc(lab||slab(k))}</span><b>= ${scNum(v)}</b></li>`;
-  const grp=(t,items,note)=>`<details class="card rfold"><summary><h3>${t}</h3></summary><ul class="bpl scl">${items.join('')}</ul>${note?`<p class="orig">${note}</p>`:''}</details>`;
-  const off=/^(pass_|rush_|rec|fum|bonus_(pass|rush|rec)|kr_yd|pr_yd)/;
-  const qb=pick(QB,off,/^rec|bonus_rec|kr_yd|pr_yd/).map(k=>row(k,QB[k]));
-  const sk=pick(SK,off,/^pass_|bonus_pass/).map(k=>row(k,SK[k]));
-  const kk=F.fg?pick(SC,/^(fg|xp)/).map(k=>row(k,SC[k])):[row('fgm',3,L('Field Goal bis 30 Yards','Field goal up to 30 yards')),row('fgm_yds_over_30',.2,L('je Yard über 30 (Bonus)','per yard beyond 30 (bonus)')),row('fgmiss',-3,L('FG verschossen aus 50 Yards','Missed FG from 50 yards')),row('fgmiss_x',.1,L('Fehlschuss je Yard weiter: weniger Abzug','Miss, per yard farther: smaller deduction')),row('fgmiss_y',-.1,L('Fehlschuss je Yard näher: mehr Abzug','Miss, per yard closer: larger deduction'))].concat(pick(SC,/^(xpm|xpmiss)$/).map(k=>row(k,SC[k])));
-  const idp=pick(SC,/^(idp_|bonus_tkl|bonus_sack)/).map(k=>row(k,SC[k]));
-  const tst=Object.entries(F.bpw).filter(([,v])=>v).map(([k,v])=>{const b=BPL.find(x=>x[0]===k);return row(k,v,b?bl(b[1]):slab(k))});
-  const pen=[row('penalty_yd',.1,L('Penalty Yards (je Yard, Abzug)','Penalty yards (per yard, deduction)')),row('penalty_k',.5,L('Kicker-Strafe ohne Yards (pauschal, Abzug)','Kicker penalty without yards (flat, deduction)'))];
-  return `<div class="rules"><h2>Scoring</h2><p class="lead">${L('Alle Scoring-Regeln der Liga nach Positionen. Werte pro Einheit (z. B. pro Yard oder pro Tackle). Für die Offense gilt das angepasste Duell-Scoring.','All league scoring rules by position. Values per unit (e.g. per yard or per tackle). Offense uses the adjusted duel scoring.')}</p><div class="grid">
-  ${grp('Quarterback',qb,L(`Sack ${fN(F.psack)}, unvollständiger Pass ${fN(F.pinc)}, geworfene Interception ${fN(F.pint)}, Fumble ${fN(F.fum)} (verlorener Fumble wie bei Sleeper).`,`Sack ${fN(F.psack)}, incompletion ${fN(F.pinc)}, interception thrown ${fN(F.pint)}, fumble ${fN(F.fum)} (fumble lost as on Sleeper).`))}
-  ${grp('Running Back · Tight End · Wide Receiver',sk,L(`Jedes erlaufene oder erfangene First Down bringt ${fN(F.fd)}. Fumble ${fN(F.fum)} (verlorener Fumble wie bei Sleeper).`,`Each rushing or receiving first down is worth ${fN(F.fd)}. Fumble ${fN(F.fum)} (fumble lost as on Sleeper).`))}
-  ${grp('Kicker',kk,F.fg?L('Eigene Kicker-Werte der Liga statt der Freak-Distanz-Regel.','The league\'s own kicker values instead of the Freak distance rule.'):'')}
-  ${grp('IDP · DL, LB, DB',idp,LM.scoringOverride?L('Ligaeigenes Scoring, beim Einrichten vom Kommissar festgelegt: Einzelne Werte weichen vom Sleeper-Scoring der Liga ab. Fair ist ein Duell, wenn die IDP-Seite im Schnitt rund 95 % der Punkte der Offense-Seite holt.','League scoring set by the commissioner at setup: some values differ from the league’s Sleeper scoring. A duel is fair when the IDP side scores about 95 % of the offense side\'s points on average.'):'')}
-  ${['DL','LB','DB'].filter(g=>LM.scoringOverride&&LM.scoringOverride[g]&&Object.keys(LM.scoringOverride[g]).length).map(g=>grp(`IDP · ${g} – ${L('abweichend','different')}`,Object.keys(LM.scoringOverride[g]).map(k=>row(k,LM.scoringOverride[g][k])),L(`Diese Werte gelten nur für ${g}-Spieler, alle anderen Stats wie oben.`,`These values apply to ${g} players only, all other stats as above.`))).join('')}
-  ${grp(L('Team-Defense · Turnover &amp; ST','Team defense · Turnover &amp; ST'),tst,(D&&D.bpw?L('Werte der Liga, direkt auf den Score, ohne Duell.','League values, straight onto the score, no duel.'):L('Zugelassene Punkte, Yards und Team-Sacks zählen nicht – das Stoppen läuft über die IDP-Duelle.','Points and yards allowed and team sacks do not count – stopping drives is handled by the IDP duels.')))}
-  ${grp(L('Stopps gegen den Kicker-Boden','Stops against the kicker floor'),[row('pu',-STW.pu,L('Erzwungener Punt (Team-Defense)','Forced punt (team defense)')),row('fd',-STW.fd,L('Gestoppter 4th Down (Team-Defense)','4th-down stop (team defense)'))],L(`Abzug vom Kicker des Gegners über alle Duelle zusammen, Floor = max(0; (K − Stopps) / ${NS()}).`,`Deducted from the opposing kicker across all duels combined, floor = max(0; (K − stops) / ${NS()}).`))}
-  ${grp(L('Strafen (alle Positionen)','Penalties (all positions)'),pen)}
-  </div></div>`}
+  const F=FRV(),S0=LM.SC0||LM.SC,SC=LM.SC,ov=(D&&D.scoringOverride)||{},bpw=F.bpw;
+  const cats=sfCats(Object.keys(S0)),tab=cats.some(c=>c.id===state.sct)?state.sct:'qb',ct=cats.find(c=>c.id===tab);
+  const isDef=k=>ct.id==='def';
+  // Wert in Freak FF je Stat
+  const fx={fum:F.fum,pass_fd:F.a.pass_fd??0,pass_sack:F.psack,pass_inc:F.pinc,pass_int:F.pint,rush_fd:null,rec_fd:null};
+  const fv=k=>{if(k in fx)return fx[k];if(tab==='def'){if(k==='def_forced_punts')return STW.pu;if(k==='def_4_and_stop')return STW.fd;return bpw[k]??0}
+    if(tab==='k'&&!F.fg&&/^fg/.test(k))return null;return SC[k]??0};
+  const grp=['DL','LB','DB'].filter(g=>ov[g]&&Object.keys(ov[g]).length),idp=tab==='idp';
+  const sv=k=>S0[k]??0,cell=v=>v==null?'–':scNum(v);
+  const row=(lab,s,f,extra,note)=>{const chg=f!=null&&s!=null&&+f!==+s;return `<tr${chg?' class="chg"':''}><td>${esc(lab)}${note?`<small>${note}</small>`:''}</td><td class="r">${cell(s)}</td><td class="r"><b>${cell(f)}</b></td>${extra||''}</tr>`};
+  let rows='';
+  if(tab==='pen')rows=row(L('Penalty Yards (je Yard, jede Position)','Penalty yards (per yard, any position)'),null,-.1,'',L('Freak-Regel','Freak rule'))+row(L('Kicker-Strafe ohne Yards (pauschal)','Kicker penalty without yards (flat)'),null,-.5,'',L('Freak-Regel','Freak rule'));
+  else{
+    if(tab==='k'&&!F.fg)rows+=[[L('FG bis 30 Yards','FG up to 30 yards'),3],[L('FG je Yard über 30 (Bonus)','FG per yard beyond 30 (bonus)'),.2],[L('FG verschossen aus 50 Yards','Missed FG from 50 yards'),-3],[L('Fehlschuss je Yard weiter','Miss, per yard farther'),.1],[L('Fehlschuss je Yard näher','Miss, per yard closer'),-.1]].map(([l,v])=>row(l,null,v,'',L('Freak-Regel','Freak rule'))).join('');
+    if(tab==='misc')rows+=row(L('First Down (Rushing und Receiving)','First down (rushing and receiving)'),null,F.fd,'',L('Freak-Regel, ersetzt die Sleeper-Werte','Freak rule, replaces the Sleeper values'));
+    rows+=ct.keys.filter(k=>{const s=sv(k),f=fv(k);return (s&&+s!==0)||(f!=null&&+f!==0)||(grp.length&&idp&&grp.some(g=>ov[g][k]!=null))}).map(k=>{
+      const f=fv(k),note=k==='rush_fd'||k==='rec_fd'?L('über „First Down“ (Sonstiges)','via “First down” (Misc)'):tab==='k'&&!F.fg&&/^fg/.test(k)?L('ersetzt durch die Freak-Regel oben','replaced by the Freak rule above'):'';
+      return row(sfLabel(k),sv(k),f,idp&&grp.length?grp.map(g=>`<td class="r">${ov[g][k]!=null?`<b>${scNum(ov[g][k])}</b>`:'·'}</td>`).join(''):'',note)}).join('');
+  }
+  const notes={idp:L('Fair ist ein Duell, wenn die IDP-Seite im Schnitt rund 95 % der Punkte der Offense-Seite holt. Die IDP-Werte legt der Kommissar bei der Einrichtung fest.','A duel is fair when the IDP side scores about 95 % of the offense side\'s points on average. The commissioner sets the IDP values at setup.')+(grp.length?' '+L('Spalten DL, LB, DB: abweichende Werte nur für diese Position, · = wie „Alle“.','Columns DL, LB, DB: different values for that position only, · = same as “All”.'):''),
+    k:L('Wirkt nicht auf die Duelle: Der Kicker punktet bei gestoppten Drives (ein Drittel seiner Punkte je Duell). Die genaue Distanz jedes Fehlschusses kommt aus nflverse.','Does not affect the duels: the kicker scores on stopped drives (a third of his points per duel). The exact distance of every miss comes from nflverse.'),
+    def:L('Wirkt nicht auf die Duelle: Die Team-Defense punktet direkt mit Big Plays. Zugelassene Punkte, Yards und Team-Sacks zählen nicht – das Stoppen läuft über die IDP-Duelle. Erzwungene Punts und 4th-Down-Stopps ziehen dem gegnerischen Kicker Punkte ab.','Does not affect the duels: the team defense scores directly with big plays. Points and yards allowed and team sacks do not count – stopping drives is handled by the IDP duels. Forced punts and 4th-down stops take points from the opposing kicker.'),
+    qb:L('Sacks und unvollständige Pässe zählen bei der Defense, nicht doppelt beim Quarterback.','Sacks and incompletions count for the defense, not twice against the quarterback.'),
+    pen:L('Jede Flagge trifft den bestraften Spieler. Die Team-Defense bekommt keinen Strafabzug.','Every flag hits the penalized player. The team defense gets no penalty deduction.')};
+  setTimeout(sctFocus,0);
+  return `<div class="rules"><h2>Scoring</h2><p class="lead">${L('Alle Scoring-Werte der Liga nach Kategorien. „Sleeper“ = Wert der Liga bei Sleeper, „Freak FF“ = der Wert, der hier zählt. Abweichungen sind markiert.','All league scoring values by category. “Sleeper” = the league\'s value on Sleeper, “Freak FF” = the value that counts here. Differences are highlighted.')}</p>
+  <div class="sctabs" role="tablist">${cats.map(c=>`<button data-sct="${c.id}" role="tab" aria-selected="${c.id===tab}" class="${c.id===tab?'on':''}">${esc(c.lab)}</button>`).join('')}</div>
+  ${notes[tab]?`<p class="orig">${notes[tab]}</p>`:''}
+  <div class="card sctab"><table><thead><tr><th>Stat</th><th class="r">Sleeper</th><th class="r">Freak FF</th>${idp&&grp.length?grp.map(g=>`<th class="r">${g}</th>`).join(''):''}</tr></thead><tbody>${rows||`<tr><td colspan="3" class="orig">${L('Keine Werte in dieser Kategorie.','No values in this category.')}</td></tr>`}</tbody></table></div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sct]');if(!b)return;state.sct=b.dataset.sct;save();const y=scrollY;render();scrollTo(0,y);sctFocus()});
+function sctFocus(){const t=document.querySelector('.sctabs'),o=t&&t.querySelector('.on');if(o)t.scrollLeft=o.offsetLeft-(t.clientWidth-o.offsetWidth)/2}
 function vRegeln(){
   const n=PON();
   return `<div class="rules"><h2>So wird gespielt</h2>

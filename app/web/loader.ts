@@ -574,6 +574,13 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
         const m = await cloud.members(), by = new Map(m.data.map(x => [x.roster_id, x]));
         body += `${await joinLinkHtml()}<h3>${T('Teams und Zuordnung', 'Teams and assignments')}</h3><p class="note">${T(`${m.data.filter(x => x.email).length} von ${teams.length} Teams haben ein Konto.`, `${m.data.filter(x => x.email).length} of ${teams.length} teams have an account.`)}</p><div class="mem">${teams.map(t => { const x = by.get(t.id); return `<div class="mr"><span><b>${esc(t.mgr)}</b><small>${x?.email ? esc(x.email) : x?.invited ? T('eingeladen, noch nicht angenommen', 'invited, not accepted yet') : T('noch niemand', 'nobody yet')}</small></span>${x?.email ? `<span class="mra"><select data-mv="${t.id}" aria-label="${T('Anderem Team zuordnen', 'Assign to another team')}" title="${T('Anderem Team zuordnen', 'Assign to another team')}">${teams.map(o => `<option value="${o.id}"${o.id === t.id ? ' selected' : ''}>${esc(o.mgr)}</option>`).join('')}</select>${t.id === status!.roster_id ? '' : `<button class="sec" data-rm="${t.id}">${T('Entfernen', 'Remove')}</button>`}</span>` : `<button data-inv="${t.id}">${T('Einladungslink', 'Invite link')}</button>`}</div>`; }).join('')}</div>
         <p class="note">${T('Falsches Team? Über die Auswahl ordnest du ein Konto einem anderen Team zu. Ist das Team schon vergeben, tauschen beide Konten.', 'Wrong team? Use the dropdown to assign an account to another team. If that team is taken, the two accounts swap.')}</p>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
+        // Konto ohne Team direkt zuordnen: wartende Konten (Liga-Link geöffnet) und per E-Mail
+        const free = teams.filter(t => !by.get(t.id)?.email), wait = await cloud.waiting().catch(() => []);
+        const opts = `<option value="">${T('Team wählen', 'Pick team')}</option>${free.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}`;
+        body += `<h3>${T('Konto einem Team zuordnen', 'Assign an account to a team')}</h3>
+          ${wait.length ? `<p class="note">${T('Haben den Liga-Link geöffnet, aber noch kein Team gewählt:', 'Opened the league link but have not picked a team yet:')}</p><div class="mem">${wait.map(w => `<div class="mr"><span><b>${esc(w.email)}</b></span><span class="mra"><select data-wt="${esc(w.email)}" aria-label="${T('Team zuordnen', 'Assign team')}">${opts}</select></span></div>`).join('')}</div>` : ''}
+          ${free.length ? `<form id="as-f" class="pwr"><input id="as-mail" type="email" placeholder="${T('E-Mail des Kontos', 'Account email')}" required><select id="as-team" required>${opts}</select><button>${T('Zuordnen', 'Assign')}</button></form>
+          <p class="note">${T('Die Person muss sich vorher einmal in der App angemeldet haben (E-Mail und Code). Ein eigenes Team wählen muss sie nicht.', 'The person must have signed in to the app once (email and code). They do not need to pick a team themselves.')}</p>` : `<p class="note">${T('Alle Teams sind vergeben.', 'All teams are taken.')}</p>`}`;
       }
     }
     else {
@@ -655,6 +662,9 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
       const link = u.toString(), nm = tname(+b.dataset.inv!);
       try { await navigator.clipboard.writeText(link); err(T(`Link für ${nm} kopiert (14 Tage gültig): ${link}`, `Link for ${nm} copied (valid for 14 days): ${link}`), true); } catch { err(T(`Link für ${nm} (14 Tage gültig): ${link}`, `Link for ${nm} (valid for 14 days): ${link}`)); }
     }));
+    const assign = async (mail: string, r: number) => { const e = await cloud.assignMember(mail, r); await paint(esc(e || T(`${mail} ist jetzt ${tname(r)}.`, `${mail} is now ${tname(r)}.`))); };
+    box.querySelectorAll<HTMLSelectElement>('[data-wt]').forEach(sel => sel.addEventListener('change', () => { if (sel.value) void assign(sel.dataset.wt!, +sel.value); }));
+    box.querySelector('#as-f')?.addEventListener('submit', e => { e.preventDefault(); const m = (box.querySelector('#as-mail') as HTMLInputElement).value.trim(), r = +(box.querySelector('#as-team') as HTMLSelectElement).value; if (!m || !r) return; void assign(m, r); });
     box.querySelectorAll<HTMLSelectElement>('[data-mv]').forEach(sel => sel.addEventListener('change', async () => {
       const from = +sel.dataset.mv!, to = +sel.value; if (from === to) return;
       sel.disabled = true;

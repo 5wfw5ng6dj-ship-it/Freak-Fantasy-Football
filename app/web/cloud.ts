@@ -114,6 +114,10 @@ export class Cloud {
   createInvite(rosterId: number) { return this.call<string>('create_invite', { l: this.leagueId, r: rosterId }); }
   members() { return this.call<Member[]>('league_members', { l: this.leagueId }).then(r => ({ data: r.data || [], error: r.error })); }
   moveMember(from: number, to: number) { return this.call('move_member', { l: this.leagueId, r_from: from, r_to: to }).then(r => r.error); }
+  /** Kommissar: Konto per E-Mail einem Team zuordnen (auch wenn die Person noch kein Team gewählt hat) */
+  assignMember(email: string, rosterId: number) { return this.call<{ roster_id: number }>('assign_member', { l: this.leagueId, e: email, r: rosterId }).then(r => r.error); }
+  /** Kommissar: Konten, die den Liga-Link geöffnet, aber noch kein Team gewählt haben */
+  async waiting(): Promise<{ email: string; at: string }[]> { const r = await this.call<{ email: string; at: string }[]>('join_waiting_list', { l: this.leagueId }); return r.data || []; }
   removeMember(rosterId: number) { return this.call('remove_member', { l: this.leagueId, r: rosterId }).then(r => r.error); }
   /** Festgelegte Duelle und Scoring der Liga für alle, die nicht Mitglied sind (null = Liga nicht eingerichtet). */
   async publicSettings(): Promise<{ scoringDecided: true; scoringOverride: any; duels: 1 | 3 | null } | null> {

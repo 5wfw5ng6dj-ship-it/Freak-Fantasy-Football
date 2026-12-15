@@ -316,3 +316,6 @@ create table if not exists join_links (
 );
 alter table join_links enable row level security; -- nur über die Funktionen
 -- Funktionsdefinitionen: backend/migrations/join_links.sql
+
+-- Migration assign_member_waiting: Tabelle join_waiting (Liga-Link geöffnet, noch kein Team), join_info merkt Wartende,
+-- join_league entfernt sie, join_waiting_list(l) und assign_member(l, e, r) für den Kommissar. Siehe Datenbank für die Definitionen.

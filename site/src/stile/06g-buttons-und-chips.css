@@ -27,3 +27,4 @@ html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),#setp .s
 .sctab table{width:100%;border-collapse:collapse;font-size:14px}.sctab th,.sctab td{padding:7px 6px;border-bottom:1px solid rgba(127,127,127,.18);text-align:left;vertical-align:top}
 .sctab .r{text-align:right;white-space:nowrap}.sctab td small{display:block;opacity:.65;font-size:11.5px;margin-top:1px}
 .sctab tr.chg td{background:rgba(224,20,42,.08)}.sctab tr.chg td:first-child{box-shadow:inset 3px 0 0 var(--acc,#e0142a)}
+.card td.pos{color:var(--grn,#12a150)}.card td.neg{color:var(--red,#e0142a)}

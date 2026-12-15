@@ -44,5 +44,23 @@ function vTeam(){
   <div class="card scroll"><table><thead><tr><th>${L('Wo.','Wk')}</th><th>${L('Gegner','Opponent')}</th><th class="r">Score</th>${PAIR.map(p=>`<th class="r hide-s">${esc(p[2])}</th>`).join('')}<th class="r">Stops</th><th class="r">${L('Erg.','Res.')}</th></tr></thead><tbody>
   ${t.log.map(l=>`<tr><td class="num" style="font-size:18px">${l.w}</td><td><a href="#woche" data-week="${l.w}" style="color:inherit">${esc(nm(l.op))}</a> ${l.flip?'<span class="tag">Flip</span>':''}</td>
    <td class="r">${f1(l.f)} : ${f1(l.a)}</td>${l.r.duels.map(x=>`<td class="r hide-s" style="${x.fg?'color:var(--mute)':''}">${x.fg?'FG ':''}${f1(x.val)}</td>`).join('')}<td class="r" title="${SPAIR().map(p=>p[3]).join(' / ')}: ${L('gestoppt (●) oder durchgelassen (○)','stopped (●) or allowed (○)')}">${l.ro.duels.filter(x=>!x.direct).map(x=>x.ex<=0?'●':'○').join('')}</td><td class="r" style="font-weight:700;color:${l.res==='S'?'var(--acc)':'var(--mute)'}">${LANG==='en'?{S:'W',N:'L',U:'T'}[l.res]:l.res}</td></tr>`).join('')}
-  </tbody></table></div>`;
+  </tbody></table></div>${posAvgCard(id)}`;
 }
+
+/* Team-Seite: Durchschnittspunkte je Position (alle aufgestellten Spieler, Freak-Scoring inkl. OL-Boost; DEF = Big Plays) */
+function posAgg(t){const A={},W={n:0};
+  R.forEach((ws,wi)=>{const S=sides(wi)[t];if(!S)return;W.n++;
+    for(const p of S.p){if(p[8]==='ol')continue;const rp=RPOS(p[1]);A[rp]=A[rp]||{v:0,st:0};A[rp].v+=p[3];A[rp].st++}
+    if(S.bp!=null){A.DEF=A.DEF||{v:0,st:0};A.DEF.v+=S.bp;A.DEF.st++}});
+  return {A,W:W.n}}
+function posAvgCard(id){
+  const ORD=['QB','RB','WR','TE','K','DL','LB','DB','DEF'],ids=Object.keys(T).map(Number),all={};
+  for(const t of ids)all[t]=posAgg(t);
+  const me=all[id];if(!me||!me.W)return '';
+  const pw=(x,g)=>x&&x.W&&x.A[g]?x.A[g].v/x.W:null;
+  const rows=ORD.filter(g=>me.A[g]).map(g=>{const v=pw(me,g),lv=ids.map(t=>pw(all[t],g)).filter(x=>x!=null),la=lv.reduce((s,x)=>s+x,0)/(lv.length||1),rk=1+lv.filter(x=>x>v+1e-9).length;
+    const d=v-la,cl=d>=0?'pos':'neg';
+    return `<tr><td><b>${g}</b></td><td class="r num"><b>${f1(v)}</b></td><td class="r num">${f1(me.A[g].v/me.A[g].st)}</td><td class="r num">${f1(la)}</td><td class="r num ${cl}">${d>=0?'+':''}${f1(d)}</td><td class="r num">${rk}/${lv.length}</td></tr>`}).join('');
+  return `<div class="card scroll" style="margin-top:16px"><h3 class="sec" style="margin:0 0 6px">${L('Durchschnittspunkte je Position','Average points by position')}</h3>
+  <table><thead><tr><th>Pos.</th><th class="r">${L('Ø/Woche','Avg/week')}</th><th class="r">${L('Ø/Start','Avg/start')}</th><th class="r">${L('Liga-Ø','League avg')}</th><th class="r">±</th><th class="r">${L('Rang','Rank')}</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="orig hint">${L(`Punkte aller aufgestellten Spieler je Position nach Freak-Scoring (inkl. OL-Boost), über ${me.W} ${me.W===1?'Woche':'Wochen'}. Ø/Woche = alle Starter der Position zusammen (Flex-Spieler zählen bei ihrer Position), Ø/Start = pro aufgestelltem Spieler. DEF = Big Plays der Team-Defense. Liga-Ø und Rang im Vergleich zu allen Teams.`,`Points of all started players per position under Freak scoring (incl. OL boost), over ${me.W} ${me.W===1?'week':'weeks'}. Avg/week = all starters at that position combined (flex players count at their position), avg/start = per started player. DEF = team defense big plays. League avg and rank compared with all teams.`)}</p></div>`}

@@ -518,10 +518,19 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
   }
   const info = await cloud.joinInfo(tok);
   if (info.error || !info.data) { strip(); alertBox(`${T('Liga-Link', 'League link')}: ${info.error || T('ungültig', 'invalid')}`); return; }
-  const taken = new Set(info.data.taken || []), free = teams.filter(t => !taken.has(t.id));
+  // frische Sleeper-Namen: wer gerade erst in Sleeper beigetreten ist, steht in den gespeicherten Daten noch als „Team N“
+  let fresh: Record<number, { mgr: string; name: string; owned: boolean }> = {};
+  try {
+    const [ro, us] = await Promise.all([fetch(`https://api.sleeper.app/v1/league/${leagueId}/rosters`).then(r => r.json()), fetch(`https://api.sleeper.app/v1/league/${leagueId}/users`).then(r => r.json())]);
+    const U = new Map((us as any[]).map(u => [u.user_id, u]));
+    for (const r of ro as any[]) { const u: any = U.get(r.owner_id); fresh[r.roster_id] = { mgr: u?.display_name || `Team ${r.roster_id}`, name: u?.metadata?.team_name || '', owned: !!u }; }
+  } catch { fresh = {}; }
+  const taken = new Set(info.data.taken || []);
+  const free = teams.filter(t => !taken.has(t.id)).map(t => ({ ...t, ...(fresh[t.id] || {}) }))
+    .sort((a: any, b: any) => Number(b.owned ?? true) - Number(a.owned ?? true) || String(a.mgr).localeCompare(String(b.mgr), undefined, { numeric: true }));
   const paint = () => {
     shell(`<p>${T(`Welches Team gehört dir in <b>${esc(data.league)}</b>?`, `Which team is yours in <b>${esc(data.league)}</b>?`)}</p>
-      ${free.length ? `<label for="jn-team">${T('Dein Team (Name wie bei Sleeper)', 'Your team (name as on Sleeper)')}</label><select id="jn-team"><option value="">${T('Team wählen', 'Pick team')}</option>${free.map(t => `<option value="${t.id}">${esc(t.mgr)}${t.name ? ' · ' + esc(t.name) : ''}</option>`).join('')}</select>
+      ${free.length ? `<label for="jn-team">${T('Dein Team (Name wie bei Sleeper)', 'Your team (name as on Sleeper)')}</label><select id="jn-team"><option value="">${T('Team wählen', 'Pick team')}</option>${free.map((t: any) => `<option value="${t.id}">${esc(t.mgr)}${t.name ? ' · ' + esc(t.name) : ''}${t.owned === false ? T(' (bei Sleeper noch frei)', ' (still open on Sleeper)') : ''}</option>`).join('')}</select>
       <p class="note">${T('Wähle nur dein eigenes Team. Der Kommissar sieht die Zuordnung und kann sie ändern.', 'Only pick your own team. The commissioner sees the assignment and can change it.')}</p>
       <div class="row"><button id="jn-ok">${T('Beitreten', 'Join')}</button></div>` : `<p class="note">${T('Alle Teams sind schon vergeben. Wende dich an den Kommissar.', 'All teams are taken. Please contact the commissioner.')}</p>`}`);
     bindLang(box, paint);

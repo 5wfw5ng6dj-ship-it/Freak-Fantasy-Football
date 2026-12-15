@@ -166,7 +166,7 @@ const CSS = `
 #ffl .st{font-size:14px;color:#5b6270}
 #ffl .lng{display:flex;justify-content:flex-end;gap:4px;margin:-8px -6px 4px 0}#ffl .lng button{min-height:30px;padding:4px 9px;font-size:12px;background:#eef0f3;color:#14171c}#ffl .lng button.on{background:#14171c;color:#fff}
 #ffl-acc-p .ok{color:#0b6f63;font-weight:700}#ffl-acc-p .pwr{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#ffl-acc-p .pwr input{flex:1 1 180px}
-#ffl-acc-p{position:fixed;inset:0;z-index:99997;background:rgba(10,10,12,.45);display:grid;place-items:center;padding:16px;font:15px/1.5 Inter,system-ui,sans-serif;color:#14171c}
+#ffl-acc-p{position:fixed;inset:0;z-index:99997;background:rgba(10,10,12,.45);display:grid;place-items:center;padding:16px;font:15px/1.5 Inter,system-ui,sans-serif;color:#14171c}#ffl-acc-p.top{z-index:100001}
 #ffl-acc-p .box{width:min(520px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;padding:18px 18px 12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #ffl-acc-p .hd2{display:flex;justify-content:space-between;align-items:center}#ffl-acc-p h2{margin:0;font:900 italic 24px Anton,Inter,sans-serif}#ffl-acc-p h3{margin:14px 0 6px;font:800 italic 15px Inter,sans-serif}
 #ffl-acc-p .x{width:40px;height:40px;border-radius:50%;border:0;background:#e6e9ee;font-size:22px;cursor:pointer}
@@ -385,9 +385,9 @@ async function run() {
       } catch (e) { console.warn('Berechnung für die Einrichtung fehlgeschlagen:', e); wait.box.remove(); setupDialog(mkCtx(data, false)); }
     }
     if (notice) alertBox(notice);
-    // Nach der ersten Anmeldung per Link einmalig auf das Passwort hinweisen (für andere Geräte und die installierte App)
+    // Nach der ersten Anmeldung (Code oder Link) einmalig das Konto mit dem Passwortfeld öffnen (für andere Geräte und die installierte App)
     // Passwort-Hinweis nicht über dem Einrichtungsdialog (kommt beim nächsten Öffnen)
-    else if (!setupOpen && cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); alertBox(T('Tipp: Lege unter Einstellungen → Konto ein Passwort fest. Dann kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link wieder rein.', 'Tip: set a password under Settings → Account. Then you can sign in on any device and in the installed app without an email link.'), () => accountPanel(cloud, status, data)); }
+    else if (!setupOpen && cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); void accountPanel(cloud, status, data, true); }
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
     const openLineup = async () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
@@ -418,19 +418,23 @@ function activateBar(open: () => void) {
 }
 
 // ---------- Konto: Anmelden, Liga aktivieren, Mitglieder verwalten ----------
-async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
+/** angeforderter Code: E-Mail merken, damit das Codefeld nach dem Wechsel in die Mail-App wieder da ist */
+const OTPK = 'ffl-otp';
+function pendingOtp(): string | null { try { const p = JSON.parse(ls.get(OTPK) || 'null'); return p && Date.now() - p.t < 3600e3 ? p.m : null; } catch { return null; } }
+async function accountPanel(cloud: Cloud, status: Status | null, data: any, askPw = false) {
   const box = document.createElement('div'); box.id = 'ffl-acc-p';
   const teams: any[] = data.teams, tname = (id: number | null) => teams.find(t => t.id === id)?.mgr || '–';
   const close = () => box.remove();
   const paint = async (note = '') => {
     let body = '';
     const who = () => `<p>${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud.user!.email || '')}</b>`;
+    const pend = cloud.user ? null : pendingOtp();
     if (!cloud.user) {
       body = `<p>${T('Mit Anmeldung gilt deine Aufstellung für die ganze Liga.', 'When signed in, your lineup counts for the whole league.')}</p>
-        <form id="acc-login"><label for="acc-mail">${T('E-Mail', 'Email')}</label><input id="acc-mail" type="email" autocomplete="email" required>
+        <form id="acc-login"><label for="acc-mail">${T('E-Mail', 'Email')}</label><input id="acc-mail" type="email" autocomplete="email" required value="${esc(pend || '')}">
         <label for="acc-pw">${T('Passwort', 'Password')}</label><input id="acc-pw" type="password" autocomplete="current-password">
         <div class="row" style="flex-wrap:wrap"><button id="acc-pwin">${T('Mit Passwort anmelden', 'Sign in with password')}</button><button class="sec" id="acc-link" type="button">${T('Code per E-Mail senden', 'Email me a code')}</button></div></form>
-        <form id="acc-code" class="pwr" hidden><input id="acc-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" placeholder="${T('Code aus der E-Mail', 'Code from the email')}" required><button>${T('Code bestätigen', 'Confirm code')}</button></form>
+        <p class="note" style="margin:.6em 0 .2em">${T('Code aus der E-Mail:', 'Code from the email:')}</p><form id="acc-code" class="pwr"><input id="acc-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" placeholder="${T('Code aus der E-Mail', 'Code from the email')}" required><button>${T('Code bestätigen', 'Confirm code')}</button></form>
         <p class="note">${T('Beim ersten Mal (oder ohne Passwort) meldest du dich mit dem Code oder Link aus der E-Mail an. Danach kannst du im Konto ein Passwort festlegen und kommst damit auf jedem Gerät und in der installierten App wieder rein. Passwort vergessen? Einfach den Link anfordern und ein neues festlegen.', 'The first time (or without a password) you sign in with the code or link from the email. Afterwards you can set a password in your account and use it on any device and in the installed app. Forgot your password? Request the link and set a new one.')}</p>`;
     } else if (!status?.claimed) {
       body = `${who()}.</p><p>${T(`„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.`, `“${esc(data.league)}” is not activated in the app yet. Whoever activates it becomes commissioner and invites the others by link.`)}</p>
@@ -446,8 +450,8 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
         <p class="note">${T('Falsches Team? Über die Auswahl ordnest du ein Konto einem anderen Team zu. Ist das Team schon vergeben, tauschen beide Konten.', 'Wrong team? Use the dropdown to assign an account to another team. If that team is taken, the two accounts swap.')}</p>${m.error ? `<p class="err">${esc(m.error)}</p>` : ''}`;
       }
     }
-    if (cloud.user) body += `<h3>${T('Passwort', 'Password')}</h3><p class="note">${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
-      <form id="acc-setpw" class="pwr"><input type="email" autocomplete="username" value="${esc(cloud.user.email || '')}" hidden><input id="acc-npw" type="password" autocomplete="new-password" minlength="8" placeholder="${T('Neues Passwort (mind. 8 Zeichen)', 'New password (min. 8 characters)')}" required><button>${T('Passwort speichern', 'Save password')}</button></form>
+    if (cloud.user) body += `<h3 id="acc-pwh">${T('Passwort', 'Password')}</h3><p class="note">${askPw ? `<b>${T('Du bist angemeldet. Lege jetzt ein Passwort fest – dann brauchst du beim nächsten Mal keine E-Mail.', 'You are signed in. Set a password now – then you won\'t need an email next time.')}</b> ` : ''}${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
+      <form id="acc-setpw" class="pwr"><input type="email" autocomplete="username" value="${esc(cloud.user.email || '')}" hidden><input id="acc-npw" type="password" autocomplete="new-password" minlength="8" placeholder="${T('Neues Passwort, mind. 8 Zeichen', 'New password, 8+ characters')}" required><button>${T('Passwort speichern', 'Save password')}</button></form>
       <div class="row"><button class="sec" id="acc-out">${T('Abmelden', 'Sign out')}</button></div>`;
     box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Konto', 'Account')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
     box.querySelector('.x')!.addEventListener('click', close);
@@ -466,15 +470,17 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
     box.querySelector('#acc-link')?.addEventListener('click', async () => {
       const m = mail(); if (!/.+@.+\..+/.test(m)) return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email address first.'));
       const r = authMsg(await cloud.signIn(m)); err(r ? `${T('Fehler', 'Error')}: ${r}` : T(`E-Mail an ${m} gesendet. Gib den Code hier ein – oder öffne den Link auf diesem Gerät.`, `Email sent to ${m}. Enter the code here – or open the link on this device.`), !r);
-      if (!r) { const f = box.querySelector('#acc-code') as HTMLFormElement; f.hidden = false; (f.querySelector('#acc-otp') as HTMLInputElement).focus(); }
+      if (!r) { ls.set(OTPK, JSON.stringify({ m, t: Date.now() })); showCode(); }
     });
+    const showCode = () => (box.querySelector('#acc-otp') as HTMLInputElement).focus();
     box.querySelector('#acc-code')?.addEventListener('submit', async e => {
       e.preventDefault(); const code = (box.querySelector('#acc-otp') as HTMLInputElement).value.replace(/\s+/g, '');
+      if (!/.+@.+\..+/.test(mail())) return err(T('Bitte oben die E-Mail-Adresse eingeben, an die der Code ging.', 'Please enter the email address the code was sent to above.'));
       if (!/^\d{6,10}$/.test(code)) return err(T('Bitte den Code aus der E-Mail eingeben.', 'Please enter the code from the email.'));
       err(T('Anmelden …', 'Signing in …'));
       const r = authMsg(await cloud.verifyCode(mail(), code));
       if (r) return err(r);
-      location.reload();
+      ls.del(OTPK); location.reload();
     });
     box.querySelector('#acc-setpw')?.addEventListener('submit', async e => {
       e.preventDefault(); const pw = (box.querySelector('#acc-npw') as HTMLInputElement).value;
@@ -511,6 +517,7 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any) {
   };
   document.body.appendChild(box);
   await paint();
+  if (askPw) { (box.querySelector('#acc-pwh') as HTMLElement | null)?.scrollIntoView({ block: 'center' }); (box.querySelector('#acc-npw') as HTMLInputElement | null)?.focus(); }
 }
 
 // ---------- Installierbare App ----------
@@ -537,7 +544,8 @@ function confirmMailLink(cloud: Cloud): Promise<void> {
   if (!link) return Promise.resolve();
   const clearHash = () => { const u = new URL(location.href); u.hash = ''; history.replaceState(null, '', u.toString()); };
   return new Promise(done => {
-    const box = document.createElement('div'); box.id = 'ffl-acc-p';
+    // über dem Ladebildschirm (#ffl), sonst ist „Anmelden“ auf einem neuen Gerät verdeckt
+    const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.className = 'top';
     const finish = () => { clearHash(); box.remove(); done(); };
     const invite = new URLSearchParams(location.search).has('einladung');
     box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Anmelden', 'Sign in')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>

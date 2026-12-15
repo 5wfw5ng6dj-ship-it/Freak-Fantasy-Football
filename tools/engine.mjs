@@ -220,6 +220,33 @@ function missExact(nfv, s, w, team, name, sc) {
   return [ex - est, [["fgmiss", ds.length, ex, ds]]];
 }
 
+// src/olpick.ts
+function olAutoFrom(season) {
+  const s = +season;
+  return s > 2026 ? 1 : s === 2026 ? 15 : 99;
+}
+var OLPOS = /* @__PURE__ */ new Set(["OL", "OT", "OG", "G", "T", "C"]);
+function olPositionsFrom(rows, players) {
+  const byg = /* @__PURE__ */ new Map(), byn = /* @__PURE__ */ new Map(), byn0 = /* @__PURE__ */ new Map();
+  const sorted = rows.map((r, i) => [r, i]).sort((a, b) => (parseInt(a[0].week) || 0) - (parseInt(b[0].week) || 0) || a[1] - b[1]);
+  for (const [r] of sorted) {
+    const pos = r.depth_chart_position;
+    if (r.position !== "OL" || !["T", "G", "C"].includes(pos)) continue;
+    const t = r.team === "LA" ? "LAR" : r.team, k = nk(r.full_name);
+    if ((r.gsis_id || "").trim()) byg.set(r.gsis_id.trim(), pos);
+    byn.set(k + "|" + t, pos);
+    byn0.set(k, pos);
+  }
+  const out = {};
+  for (const [sid, p] of Object.entries(players)) {
+    if (!p || !OLPOS.has(p.position) || !p.team) continue;
+    const k = nk(p.full_name || "");
+    const r = byg.get((p.gsis_id || "").trim()) || byn.get(k + "|" + p.team) || byn0.get(k) || { OT: "T", T: "T", OG: "G", G: "G", C: "C" }[p.position];
+    if (r) out[sid] = r;
+  }
+  return out;
+}
+
 // src/balance.ts
 var REF_LEAGUE = "1389959398931070976";
 var ADJ_IDP = ["idp_tkl_solo", "idp_tkl_ast", "idp_tkl_loss", "idp_sack", "idp_qb_hit", "idp_pass_def", "idp_int", "idp_ff", "idp_fum_rec"];
@@ -308,7 +335,7 @@ function hash64(s) {
 // src/build.ts
 var M = { QB: "QB", RB: "RBTE", FB: "RBTE", TE: "RBTE", WR: "WR", K: "K", DL: "DL", DE: "DL", DT: "DL", NT: "DL", LB: "LB", ILB: "LB", OLB: "LB", DB: "DB", CB: "DB", S: "DB", SS: "DB", FS: "DB" };
 var OFF = /* @__PURE__ */ new Set(["QB", "RBTE", "WR"]);
-var OLPOS = /* @__PURE__ */ new Set(["OL", "OT", "OG", "G", "T", "C"]);
+var OLPOS2 = /* @__PURE__ */ new Set(["OL", "OT", "OG", "G", "T", "C"]);
 var REF = { pm: 0.145, ps: 0.067, tm: 0.089, ts: 0.06, ym: 2.41, ys: 0.94, cs: 0.8 };
 var B_ = 0.5;
 var S_ = 1.1;
@@ -324,6 +351,8 @@ async function buildLeague(src, opt = {}) {
   const LU = opt.lineups ?? appData?.lineups ?? void 0;
   const picksAll = JSON.parse(JSON.stringify(picksRaw || {}));
   for (const [w, v] of Object.entries(appData?.ol || {})) for (const [rid, pk] of Object.entries(v)) if (pk && pk.kind === "team" && pk.team) (picksAll[w] ||= {})[rid] = pk.team;
+  const OLA = olAutoFrom(L.season);
+  for (const w of Object.keys(picksAll)) if (+w >= OLA) delete picksAll[w];
   if (!L) throw new Error("Liga nicht gefunden \u2013 Liga-ID pr\xFCfen");
   const rp = L.roster_positions.filter((p) => p !== "BN");
   const SC0 = L.scoring_settings;
@@ -583,7 +612,7 @@ async function buildLeague(src, opt = {}) {
     const pen = /* @__PURE__ */ new Map();
     for (const [pid, s] of Object.entries(st)) {
       const p = P[pid];
-      if (p && OLPOS.has(p.position) && p.team && s.penalty_yd) pen.set(p.team, (pen.get(p.team) || 0) + s.penalty_yd);
+      if (p && OLPOS2.has(p.position) && p.team && s.penalty_yd) pen.set(p.team, (pen.get(p.team) || 0) + s.penalty_yd);
     }
     const rows = {};
     for (const g of SCH.filter((g2) => g2.week === w)) for (const [t, o] of [[g.home, g.away], [g.away, g.home]]) {
@@ -607,7 +636,8 @@ async function buildLeague(src, opt = {}) {
   for (let w = 1; w <= weeks.length; w++) ol[String(w)] = await olweek(w);
   for (const p of po) if (p.done) ol[String(p.week)] = await olweek(p.week);
   let olproj = null;
-  if (nxt) {
+  const nxtW = nxt ? nxt.week : po.find((p) => !p.done)?.week;
+  if (nxtW != null) {
     const acc = {};
     for (const w of Object.values(ol)) for (const [t, r] of Object.entries(w)) (acc[t] ||= []).push(r);
     olproj = {};
@@ -629,12 +659,12 @@ async function buildLeague(src, opt = {}) {
       f.olp = Object.fromEntries(Object.entries(olall).filter(([t]) => pl.has(t)));
     }
     const byes = /* @__PURE__ */ new Set();
-    for (const x of SCH) if (x.week === nxt.week) {
+    for (const x of SCH) if (x.week === nxtW) {
       byes.add(x.home);
       byes.add(x.away);
     }
     olproj = Object.fromEntries(Object.entries(olproj).filter(([t]) => byes.has(t)));
-    if (DONE.size) {
+    if (nxt && DONE.size) {
       const cur = await olweek(nxt.week);
       for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 };
     }
@@ -648,6 +678,7 @@ async function buildLeague(src, opt = {}) {
     olp: olproj,
     ol,
     picks: picksAll,
+    olAutoFrom: OLA,
     league: L.name,
     season: L.season,
     asof: now.toISOString().slice(0, 10),
@@ -681,29 +712,6 @@ function loadMisses(src, season) {
 function fmtDT(d) {
   const z = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
-}
-
-// src/olpick.ts
-var OLPOS2 = /* @__PURE__ */ new Set(["OL", "OT", "OG", "G", "T", "C"]);
-function olPositionsFrom(rows, players) {
-  const byg = /* @__PURE__ */ new Map(), byn = /* @__PURE__ */ new Map(), byn0 = /* @__PURE__ */ new Map();
-  const sorted = rows.map((r, i) => [r, i]).sort((a, b) => (parseInt(a[0].week) || 0) - (parseInt(b[0].week) || 0) || a[1] - b[1]);
-  for (const [r] of sorted) {
-    const pos = r.depth_chart_position;
-    if (r.position !== "OL" || !["T", "G", "C"].includes(pos)) continue;
-    const t = r.team === "LA" ? "LAR" : r.team, k = nk(r.full_name);
-    if ((r.gsis_id || "").trim()) byg.set(r.gsis_id.trim(), pos);
-    byn.set(k + "|" + t, pos);
-    byn0.set(k, pos);
-  }
-  const out = {};
-  for (const [sid, p] of Object.entries(players)) {
-    if (!p || !OLPOS2.has(p.position) || !p.team) continue;
-    const k = nk(p.full_name || "");
-    const r = byg.get((p.gsis_id || "").trim()) || byn.get(k + "|" + p.team) || byn0.get(k) || { OT: "T", T: "T", OG: "G", G: "G", C: "C" }[p.position];
-    if (r) out[sid] = r;
-  }
-  return out;
 }
 
 // src/extra.ts
@@ -1110,7 +1118,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "c09576f1eb8c" : "dev";
+var ENGINE = true ? "e83a34ae3ae5" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

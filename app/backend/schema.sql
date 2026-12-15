@@ -304,3 +304,6 @@ begin
   if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
   if not public.has_pw() then raise exception 'Bitte zuerst ein Passwort festlegen'; end if;
 end $$;
+
+-- Migration ol_auto_qb: save_ol_pick ignoriert ab Saison 2026 Woche 15 jede Wahl (OL = Line des aufgestellten QB):
+--   if s::int > 2026 or (s::int = 2026 and w >= 15) then return; end if;

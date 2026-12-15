@@ -147,3 +147,5 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
 })();
 // Sprache von außen umschalten (Dialoge der Liga-App)
 window.fflSetLang=l=>{LANG=state.lang=l;save();try{localStorage.setItem('ffl-lang',l)}catch(_){}window.dispatchEvent(new Event('ffl-lang'));if(D)render()};
+// Ligadaten für die Liga-App (z. B. Playoff-Paarungen für die Aufstellung)
+window.fflData=()=>D;

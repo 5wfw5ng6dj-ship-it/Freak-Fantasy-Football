@@ -18,7 +18,7 @@ if (a[0] === '--dirs') {
   const data = JSON.parse(JSON.stringify(await buildLeague(src)));
   files = { data, ...JSON.parse(JSON.stringify(await buildExtra(src, data))) };
 }
-const IGN = new Set(['asof', 'poCfg']);  // poCfg: Playoff-Einstellungen von Sleeper (neues Feld)
+const IGN = new Set(['asof', 'poCfg', 'olAutoFrom']);  // poCfg: Playoff-Einstellungen von Sleeper (neues Feld)
 let total = 0;
 for (const [name, got] of Object.entries(files)) {
   const f = join(refDir, name + '.json');

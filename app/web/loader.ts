@@ -394,7 +394,7 @@ async function run() {
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},
-          cloud: { rid: status!.roster_id!, save: async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (await cloud!.saveOl(String(data.season), week, ol)) } });
+          cloud: { rid: status!.roster_id!, save: async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
       } else void openEditor({ ...common, store: loadStore(), saveStore: s => ls.set(storeKey(), JSON.stringify(s)) });
       markNav(true); scrollTo(0, 0);
     };

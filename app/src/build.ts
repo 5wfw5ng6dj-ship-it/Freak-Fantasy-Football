@@ -4,6 +4,7 @@
  */
 import { pyRound, PySum, pySum } from './pyround.js';
 import { duelCount, type DuelCount } from './duels.js';
+import { olAutoFrom } from './olpick.js';
 import { REF_LEAGUE, TRACK_KEYS } from './balance.js';
 import { BP_CUSTOM, isDefKey, STOP_KEYS, defWeights, stopWeights, skillScoring, scoringWith, type ScoringOverride, missExact, missesFromRows, nflverseMisses, normProj, pts, type NflverseMisses, type Sc, type Stats } from './scoring.js';
 import type { Source } from './source.js';
@@ -35,6 +36,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   const LU = opt.lineups ?? appData?.lineups ?? undefined;
   const picksAll: any = JSON.parse(JSON.stringify(picksRaw || {}));
   for (const [w, v] of Object.entries((appData?.ol || {}) as Record<string, Record<string, any>>)) for (const [rid, pk] of Object.entries(v)) if (pk && pk.kind === 'team' && pk.team) (picksAll[w] ||= {})[rid] = pk.team;
+  // keine OL-Wahl mehr ab olAutoFrom: dann zählt immer die Line des aufgestellten QB
+  const OLA = olAutoFrom(L.season); for (const w of Object.keys(picksAll)) if (+w >= OLA) delete picksAll[w];
   if (!L) throw new Error('Liga nicht gefunden – Liga-ID prüfen');
   const rp: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const SC0: Sc = L.scoring_settings;
@@ -263,7 +266,9 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
   for (let w = 1; w <= weeks.length; w++) ol[String(w)] = await olweek(w);
   for (const p of po) if (p.done) ol[String(p.week)] = await olweek(p.week);
   let olproj: any = null;
-  if (nxt) {
+  // OL-Prognose auch für offene Playoff-Wochen (nach der regulären Saison gibt es kein „next“)
+  const nxtW = nxt ? nxt.week : po.find(p => !p.done)?.week;
+  if (nxtW != null) {
     const acc: Record<string, any[]> = {};
     for (const w of Object.values(ol)) for (const [t, r] of Object.entries(w as Record<string, any>)) (acc[t] ||= []).push(r);
     olproj = {};
@@ -277,12 +282,12 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
       const pl = new Set<string>(); for (const x of SCH) if (x.week === f.week) { pl.add(x.home); pl.add(x.away); }
       f.olp = Object.fromEntries(Object.entries(olall).filter(([t]) => pl.has(t)));
     }
-    const byes = new Set<string>(); for (const x of SCH) if (x.week === nxt.week) { byes.add(x.home); byes.add(x.away); }
+    const byes = new Set<string>(); for (const x of SCH) if (x.week === nxtW) { byes.add(x.home); byes.add(x.away); }
     olproj = Object.fromEntries(Object.entries(olproj).filter(([t]) => byes.has(t)));
-    if (DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
+    if (nxt && DONE.size) { const cur = await olweek(nxt.week); for (const t of DONE) if (t in cur) olproj[t] = { ...cur[t], fin: 1 }; }
   }
   const data = {
-    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), ...(opt.scoringOverride?.all && Object.keys(opt.scoringOverride.all).some(k => isDefKey(k) || STOP_KEYS.includes(k)) ? { bpw: BP, stw: STW } : {}), olp: olproj, ol, picks: picksAll, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
+    scoring: SC, rp, ...(opt.scoringOverride ? { scoringOverride: opt.scoringOverride } : {}), ...(DC !== 3 ? { duels: DC } : {}), ...(opt.scoringOverride?.all && Object.keys(opt.scoringOverride.all).some(k => isDefKey(k) || STOP_KEYS.includes(k)) ? { bpw: BP, stw: STW } : {}), olp: olproj, ol, picks: picksAll, olAutoFrom: OLA, league: L.name, season: L.season, asof: now.toISOString().slice(0, 10),
     playoffTeams: NOPO ? 0 : L.settings.playoff_teams, poCfg: { type: L.settings.playoff_type ?? 0, seed: L.settings.playoff_seed_type ?? 0, round: PRT }, teams, weeks, next: nxt, fut, po, regEnd: REG,
   };
   log(weeks.length, 'Wochen; Prognose', nxt && nxt.week, 'weitere', fut.map(f => f.week));

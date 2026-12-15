@@ -17,6 +17,11 @@ export type OLPick =
 export const OL_MAX_PLAYERS = 3;
 /** Einzel-OL vorerst abgeschaltet: Es gibt keine öffentlichen Blocking-Daten je Spieler (nur Team-Werte). */
 export const OL_PLAYERS_ENABLED = false;
+/**
+ * Ab dieser Woche gibt es keine OL-Wahl mehr: jedes Team bekommt automatisch die Line seines aufgestellten QB.
+ * Bis dahin gespeicherte Wahlen bleiben für die gespielten Wochen gültig (Saison 2026 bis Woche 14).
+ */
+export function olAutoFrom(season: string | number): number { const s = +season; return s > 2026 ? 1 : s === 2026 ? 15 : 99; }
 const OLPOS = new Set(['OL', 'OT', 'OG', 'G', 'T', 'C']);
 const ROLE: Record<string, OLRole> = { OT: 'T', T: 'T', OG: 'G', G: 'G', C: 'C', OL: 'OL' };
 

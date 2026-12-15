@@ -63,7 +63,10 @@ export async function openEditor(o: {
 }) {
   const { src, data } = o;
   const [P, L, R, SCH] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p))) as any[];
-  const nxt = data.next;
+  // nach der regulären Saison: erste offene Playoff-Woche (Paarungen baut die Website nach den Sleeper-Regeln in D.fut)
+  let nxt = data.next;
+  if (!nxt) { const fe = (((window as any).fflData?.()?.fut || []) as any[]).filter(f => f.po && !f.final).sort((a, b) => a.week - b.week)[0]; if (fe) nxt = { week: fe.week, games: fe.games || [], done: fe.done || [], asof: fe.asof, olp: fe.olp }; }
+  const OLP: Record<string, any> = (data.next ? data.olp : nxt?.olp) || data.olp || {};
   closeEditor();
   const root = document.createElement('div'); root.id = 'ffe'; document.documentElement.appendChild(root);
   if (o.asTab) { root.classList.add('tab'); const h = document.querySelector('header'); root.style.setProperty('--ffe-top', `${h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 0}px`); }
@@ -102,6 +105,8 @@ export async function openEditor(o: {
     while (starters.length < slots.length) starters.push('0');
     ol = o.store.ol[String(week)]?.[String(rid)] || (data.picks?.[String(week)]?.[String(rid)] ? { kind: 'team', team: data.picks[String(week)][String(rid)] } : { kind: 'team', team: '' });
     if (!OL_PLAYERS_ENABLED && ol.kind === 'players') ol = { kind: 'team', team: '' };
+    // keine OL-Wahl mehr ab olAutoFrom: immer die Line des aufgestellten QB
+    if (week >= (data.olAutoFrom ?? 99)) ol = { kind: 'team', team: '' };
     sel = null; msg = '';
   };
   init();
@@ -133,9 +138,9 @@ export async function openEditor(o: {
     // Offensive Line wie im Playbook: fünf Blöcke an der Line (LT, LG, C, RG, RT), Center über dem QB
     if (!OL_PLAYERS_ENABLED || ol.kind === 'team') {
       const qi = slots.indexOf('QB'), team = ol.kind === 'team' && ol.team ? ol.team : (qi >= 0 ? teamOf(starters[qi]) : '');
-      const g = team ? (data.olp || {})[team] : null;
+      const g = team ? OLP[team] : null;
       const lab = ['LT', 'LG', '', 'RG', 'RT'];
-      s += `<g class="olt" style="cursor:pointer" role="button" aria-label="${T('Offensive Line wählen', 'Pick offensive line')}">`;
+      s += week >= (data.olAutoFrom ?? 99) ? `<g class="olt" aria-label="${T('Offensive Line deines Quarterbacks', 'Your quarterback\'s offensive line')}">` : `<g class="olt" style="cursor:pointer" role="button" aria-label="${T('Offensive Line wählen', 'Pick offensive line')}">`;
       for (let i = 0; i < 5; i++) {
         const x = 180 + (i - 2) * 23, y = S + 12;
         obst.push([x - 11, y - 10, x + 11, y + 10]);
@@ -238,17 +243,18 @@ export async function openEditor(o: {
     if (!op) { msg = T('Kein Gegner in dieser Woche gefunden.', 'No opponent found this week.'); render(); return; }
     const og: Record<Group, number> = { QB: 0, RBTE: 0, WR: 0, DL: 0, LB: 0, DB: 0, K: 0 };
     for (const p of op.p) if (p[2] in og) og[p[2] as Group] += p[3];
-    const oteam = data.picks?.[String(week)]?.[String(op.t)] || op.qbt, og2 = (data.olp || {})[oteam];
+    const oteam = data.picks?.[String(week)]?.[String(op.t)] || op.qbt, og2 = OLP[oteam];
     if (og2) for (const p of op.p) for (const [k, , pt] of p[7] || []) { if (pt <= 0) continue; if (p[2] === 'QB' && /^(pass_|bonus_pass)/.test(k)) og.QB += (og2.fp - 1) * pt; if ((p[2] === 'QB' || p[2] === 'RBTE') && /^(rush_|bonus_rush)/.test(k)) og[p[2] as Group] += (og2.fr - 1) * pt; }
     const stopAvg = o.meta?.stopAvg || {};
-    const qbIdx = slots.indexOf('QB'), curOl = ol.kind === 'team' ? (ol.team || (qbIdx >= 0 ? teamOf(starters[qbIdx]) : '')) : null;
+    const olAuto = week >= (data.olAutoFrom ?? 99), qbIdx = slots.indexOf('QB'), curOl = ol.kind === 'team' ? (ol.team || (qbIdx >= 0 ? teamOf(starters[qbIdx]) : '')) : null;
     const inp: OptInput = {
       slots, start: starters.slice(), pool: roster().players, locked, eligible: okFor, groupOf: groupOfSlot,
       val: p => ptsOf(p)?.v ?? 0, passPts: p => posPts(p, /^(pass_|bonus_pass)/), rushPts: p => posPts(p, /^(rush_|bonus_rush)/),
       defStops: d => { const a = stopAvg[d]; return a ? 0.5 * a[0] + 1 * a[1] : 0; },
       defBp: d => { const s = pj?.[d] || {}; let t = 0; for (const k in BPW) t += BPW[k] * (s[k] || 0); return t; },
       opp: { g: og, st: op.st || 0, bp: op.bp || 0 },
-      ol: ol.kind === 'team' ? Object.entries(data.olp || {}).map(([team, g]: [string, any]) => ({ team, fp: g.fp, fr: g.fr })) : [],
+      olOf: olAuto ? (st: string[]) => { const g = qbIdx >= 0 ? OLP[teamOf(st[qbIdx])] : null; return g ? { fp: g.fp, fr: g.fr } : { fp: 1, fr: 1 }; } : undefined,
+      ol: olAuto ? [] : ol.kind === 'team' ? Object.entries(OLP).map(([team, g]: [string, any]) => ({ team, fp: g.fp, fr: g.fr })) : [],
       olFixed: ol.kind === 'players' ? { fp: 1, fr: 1 } : null, duels: data.duels || 3,
     };
     const r = optimize(inp, curOl);
@@ -323,7 +329,7 @@ export async function openEditor(o: {
     const errs = validateLineup(starters, slots, roster(), P);
     const olErr = ol.kind === 'players' && ol.players.length ? validateOLPick(ol, P, OLPOS) : [];
     const olList = olq.trim().length >= 2 ? OLALL.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(olq.trim().toLowerCase())).slice(0, 30) : [];
-    const olTeams = Object.entries(data.olp || {}).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
+    const olTeams = Object.entries(OLP).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
     root.innerHTML = `<div class="ffe-in">
       <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
       <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
@@ -333,12 +339,12 @@ export async function openEditor(o: {
         <div class="side">
           <div class="bench z" data-bench="1"><h3>${T('Bank', 'Bench')}</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || `<p class="note">${T('Alle Spieler stehen auf dem Feld.', 'All players are on the field.')}</p>`}${roster().ex.length ? `<p class="note">${T('Taxi Squad und IR (nicht startberechtigt)', 'Taxi squad and IR (not eligible)')}: ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
           <div class="olbox"><h3>Offensive Line</h3>
-            ${OL_PLAYERS_ENABLED ? `<div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">${T('Ganze Line', 'Whole line')}</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">${T('Einzelne Spieler', 'Single players')}</button></div>` : ''}
+            ${week >= (data.olAutoFrom ?? 99) ? (() => { const qi = slots.indexOf('QB'), t = qi >= 0 ? teamOf(starters[qi]) : '', g = t ? OLP[t] : null; return `<p class="note">${t ? T(`Automatisch die Line deines Quarterbacks: <b>${esc(t)}</b>`, `Automatically your quarterback's line: <b>${esc(t)}</b>`) + (g ? ` · Pass ${f1(g.gp)} · ${T('Lauf', 'Run')} ${f1(g.gr)}` : '') : T('Automatisch die Line deines Quarterbacks – stell einen QB auf.', 'Automatically your quarterback\'s line – start a QB.')}</p>`; })() : `${OL_PLAYERS_ENABLED ? `<div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">${T('Ganze Line', 'Whole line')}</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">${T('Einzelne Spieler', 'Single players')}</button></div>` : ''}
             ${ol.kind === 'team'
               ? `<select id="ffe-olt"><option value="">${T('automatisch (OL des eigenen QB)', 'automatic (your QB\'s OL)')}</option>${olTeams.map(([t, g]) => `<option value="${t}"${ol.kind === 'team' && ol.team === t ? ' selected' : ''}>${t} · Pass ${f1(g.gp)} · ${T('Lauf', 'Run')} ${f1(g.gr)}</option>`).join('')}</select>`
               : `<p class="note">${T('Je einen Tackle (T), Guard (G) und Center (C) aus beliebigen Teams auf die drei Plätze an der Line ziehen. Die Wertung dafür ist noch offen, bis dahin zählt die Wahl neutral.', 'Drag one tackle (T), guard (G) and center (C) from any teams onto the three spots on the line. Scoring for this is not final yet; until then the pick counts as neutral.')}</p>
                  <input id="ffe-olq" placeholder="${T('Name oder Team suchen, z. B. BUF', 'Search name or team, e.g. BUF')}" value="${esc(olq)}" autocomplete="off">
-                 <div class="chips ol">${olList.map(p => `<button class="chip olc${sel === 'ol:' + p.id ? ' on' : ''}" data-olp="${esc(p.id)}"${OL_SLOTS.includes(p.role) ? '' : ` disabled title="${T('Position unbekannt', 'Position unknown')}"`}><b>${esc(short(p.name))}</b><small>${esc(p.role)} · ${esc(p.team)}${p.injury ? ' · ' + esc(p.injury) : ''}</small></button>`).join('') || (olq.trim().length >= 2 ? `<p class="note">${T('Kein OL-Spieler gefunden.', 'No OL player found.')}</p>` : '')}</div>`}
+                 <div class="chips ol">${olList.map(p => `<button class="chip olc${sel === 'ol:' + p.id ? ' on' : ''}" data-olp="${esc(p.id)}"${OL_SLOTS.includes(p.role) ? '' : ` disabled title="${T('Position unbekannt', 'Position unknown')}"`}><b>${esc(short(p.name))}</b><small>${esc(p.role)} · ${esc(p.team)}${p.injury ? ' · ' + esc(p.injury) : ''}</small></button>`).join('') || (olq.trim().length >= 2 ? `<p class="note">${T('Kein OL-Spieler gefunden.', 'No OL player found.')}</p>` : '')}</div>`}`}
           </div>
         </div>
       </div>
@@ -389,7 +395,7 @@ export async function openEditor(o: {
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));
     root.querySelector('#ffe-olt')?.addEventListener('change', e => { ol = { kind: 'team', team: (e.target as HTMLSelectElement).value }; render(); });
     // OL-Blöcke auf dem Feld antippen → OL-Auswahl öffnen
-    root.querySelector('.olt')?.addEventListener('click', () => { const sel = root.querySelector<HTMLSelectElement>('#ffe-olt'); if (!sel) return; sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { sel.focus(); try { (sel as any).showPicker?.(); } catch { /* nicht überall erlaubt */ } }, 350); });
+    if (week < (data.olAutoFrom ?? 99)) root.querySelector('.olt')?.addEventListener('click', () => { const sel = root.querySelector<HTMLSelectElement>('#ffe-olt'); if (!sel) return; sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { sel.focus(); try { (sel as any).showPicker?.(); } catch { /* nicht überall erlaubt */ } }, 350); });
     const q = root.querySelector<HTMLInputElement>('#ffe-olq');
     q?.addEventListener('input', () => { olq = q.value; const pos = q.selectionStart; render(); const n = root.querySelector<HTMLInputElement>('#ffe-olq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
 

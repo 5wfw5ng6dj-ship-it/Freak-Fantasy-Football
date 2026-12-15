@@ -26,6 +26,7 @@ export interface OptInput {
   opp: { g: Record<Group, number>; st: number; bp: number };
   ol: { team: string; fp: number; fr: number }[]; // wählbare ganze Lines (leer = OL nicht optimieren)
   olFixed?: { fp: number; fr: number } | null;   // feste OL (z. B. Einzelspieler-Wahl)
+  olOf?: (st: string[]) => { fp: number; fr: number }; // OL ergibt sich aus der Aufstellung (Line des aufgestellten QB)
   duels?: DuelCount;                             // Anzahl Duelle der Liga (Standard 3)
 }
 export interface OptResult { starters: string[]; ol: string | null; margin: number; mine: number; theirs: number; before: { margin: number; mine: number; theirs: number; ol: string | null } }
@@ -54,6 +55,7 @@ export function evaluate(inp: OptInput, st: string[], ol: { fp: number; fr: numb
 }
 
 function bestOl(inp: OptInput, st: string[]) {
+  if (inp.olOf) { const r = evaluate(inp, st, inp.olOf(st)); return { ...r, ol: null as string | null }; }
   if (inp.olFixed || !inp.ol.length) { const r = evaluate(inp, st, inp.olFixed || { fp: 1, fr: 1 }); return { ...r, ol: null as string | null }; }
   let best = { margin: -Infinity, mine: 0, theirs: 0, ol: null as string | null };
   for (const o of inp.ol) { const r = evaluate(inp, st, o); if (r.margin > best.margin + 1e-9) best = { ...r, ol: o.team }; }
@@ -61,7 +63,7 @@ function bestOl(inp: OptInput, st: string[]) {
 }
 
 export function optimize(inp: OptInput, currentOl: string | null): OptResult {
-  const olCur = inp.olFixed || inp.ol.find(o => o.team === currentOl) || { fp: 1, fr: 1 };
+  const olCur = inp.olOf ? inp.olOf(inp.start) : inp.olFixed || inp.ol.find(o => o.team === currentOl) || { fp: 1, fr: 1 };
   const before = { ...evaluate(inp, inp.start, olCur), ol: currentOl };
   const isLocked = (i: number) => inp.locked(inp.start[i]);
   // gierige Startaufstellung: gesperrte Plätze bleiben, sonst feste Plätze vor Flex-Plätzen nach Prognose füllen

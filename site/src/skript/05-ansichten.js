@@ -77,10 +77,10 @@ function olPop(pl){const o=pl.ol||{},it=pl[7]||[],ps=it.filter(x=>/^Pass boost /
   return `<p class="pwhd"><span>${L('Gesamter OL-Boost','Total OL boost')}</span><b>${f1(pl[3])}</b></p>${st?`<p class="orig${pl.olfin?'':' pendnote'}">${st}</p>`:''}${sec(L('Pass-Anteil','Pass share'),ps,o.fp)}${sec(L('Run-Anteil','Run share'),rs,o.fr)}<p class="orig">${L('Boost = (Faktor − 1) × positive Pass- bzw. Lauf-Punkte des Spielers.','Boost = (factor − 1) × the player’s positive passing or rushing points.')}</p>`}
 function olGain(side){let a=0,b=0;for(const p of (side.pe||[])){if(p[8]==='ol'){if(p[2]==='QB')a+=p[3];else b+=p[3]}}return [a,b]}
 function olHead(side){const o=side._ol;if(o&&FLOWLIVE&&!o.fin)return `<span class="olpend">${olHead0(side)} · ${L('vorläufig (Saisonschnitt)','provisional (season avg)')}</span>`;return olHead0(side)}
-function olHead0(side){const o=side._ol;if(!o)return `OL: ${L('keine Wahl','no pick')} · ×${f2(1)}`;return `OL ${esc(o.team)}${o.auto?` <span class="orig">(${L('QB-Team','QB team')})</span>`:''}: Pass <b>×${f2(o.fp)}</b> · Run <b>×${f2(o.fr)}</b>`}
+function olHead0(side){const o=side._ol;if(!o)return `OL: ${L('keine','none')} · ×${f2(1)}`;return `OL ${esc(o.team)}${o.auto?` <span class="orig">(${L('QB-Team','QB team')})</span>`:''}: Pass <b>×${f2(o.fp)}</b> · Run <b>×${f2(o.fr)}</b>`}
 function olList(side){
   const o=side._ol;
-  if(!o)return `<p class="orig">${L('Für diese Woche wurde keine OL gewählt. Pass- und Run-Faktor bleiben bei 1,00.','No OL was picked for this week. Pass and run factors stay at 1.00.')}</p>`;
+  if(!o)return `<p class="orig">${L('Keine OL: Ohne aufgestellten Quarterback bleiben Pass- und Run-Faktor bei 1,00.','No OL: without a starting quarterback, pass and run factors stay at 1.00.')}</p>`;
   const [ga,gb]=olGain(side);
   if(o.missing)return `<p class="orig">${L(`${esc(o.team)} hat in dieser Woche keine Daten (Bye oder Spiel fehlt). Faktor 1,00.`,`${esc(o.team)} has no data this week (bye or missing game). Factor 1.00.`)}</p>`;
   const vals=`<ul class="olv"><li><span>Pass</span><b>×${f2(o.fp)}</b><em>${L('Note','Grade')} ${f1(o.gp)}</em></li><li><span>Run</span><b>×${f2(o.fr)}</b><em>${L('Note','Grade')} ${f1(o.gr)}</em></li><li><span>QB vs DL</span><b>${sgn(ga)}</b><em></em></li><li><span>RB+TE vs LB</span><b>${sgn(gb)}</b><em></em></li></ul>`;

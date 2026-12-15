@@ -1,6 +1,6 @@
 /* ---------- Regel-Engine (Differenz-Methode) ---------- */
 let PICKS={};
-function pickOf(t,wk){return ((PICKS[wk]||{})[t])||''}
+function pickOf(t,wk){if(D&&D.olAutoFrom&&+wk>=D.olAutoFrom)return '';return ((PICKS[wk]||{})[t])||''}
 function olOf(side,wk,proj){let pk=pickOf(side.t,wk),auto=false;if(!pk){pk=side.qbt||'';auto=true}if(!pk)return null;const r=proj?(D.olp||{})[pk]:((D.ol||{})[wk]||{})[pk];return r?{team:pk,auto,proj:!!proj,...r}:{team:pk,auto,proj:!!proj,missing:true,fp:1,fr:1}}
 function qbtOf(rid,wk){const ws=D.next&&wk===String(D.next.week)?D.next.games:D.weeks[+wk-1]||[];for(const g of ws)for(const sd of g)if(sd.t===rid)return sd.qbt||'';return ''}
 function boostOf(p,ol){if(!ol||!p[7])return [0,0];let ps=0,rs=0;for(const [k,v,pt] of p[7]){if(pt<=0)continue;if(p[2]==='QB'&&/^(pass_|bonus_pass)/.test(k))ps+=pt;if((p[2]==='QB'||p[2]==='RBTE')&&/^(rush_|bonus_rush)/.test(k))rs+=pt}return [(ol.fp-1)*ps,(ol.fr-1)*rs]}

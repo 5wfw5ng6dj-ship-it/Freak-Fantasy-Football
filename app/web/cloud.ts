@@ -103,6 +103,8 @@ export class Cloud {
       if (inv) await Promise.race([inv, new Promise(r => setTimeout(r, 2000))]);
     } catch { /* ohne Nachrechnen weiter – der nächste planmäßige Lauf holt es nach */ }
   }
+  /** Prüfcode für die Aktivierung: muss in den Sleeper-Teamnamen eines Sleeper-Kommissars */
+  claimCode() { return this.call<string>('claim_code', { l: this.leagueId }); }
   claim(name: string, rosterId: number) { return this.call('claim_league', { l: this.leagueId, n: name, my_roster_id: rosterId }).then(r => r.error); }
   redeem(token: string) { return this.call<{ league_id: string; roster_id: number }>('redeem_invite', { t: token }); }
   /** gemeinsamer Liga-Link (Kommissar): vorhandenen holen oder anlegen; renew = neuen Token erzeugen */

@@ -366,6 +366,12 @@ async function run() {
     // Beschriftungen als Getter, damit sie beim Sprachwechsel im Zahnrad-Menü mitwechseln
     W.fflSettings = [
       ...(cloud ? [{ get label() { return cloud.user ? T('Konto', 'Account') : T('Anmelden', 'Sign in'); }, get sub() { return cloud.user ? `${cloud.user.email || ''}${member ? (status?.commish ? T(' · Kommissar', ' · commissioner') : T(' · Team zugeordnet', ' · team assigned')) : ''}` : T('Aufstellungen für die ganze Liga speichern', 'Save lineups for the whole league'); }, onClick: () => accountPanel(cloud, status, data) }] : []),
+      // Kommissar: Liga-Link jederzeit kopieren (vorhandener Link, wird nur beim allerersten Mal angelegt)
+      { get label() { return T('Liga-Link kopieren', 'Copy league link'); }, get sub() { return T('Ein Link für alle Manager, z. B. für den Sleeper-Chat', 'One link for all managers, e.g. for the Sleeper chat'); }, show: () => !!(cloud?.user && status?.commish), onClick: async () => {
+        const r = await cloud!.joinLink(false); if (r.error || !r.data) return alertBox(`${T('Liga-Link', 'League link')}: ${r.error || T('kein Link erhalten', 'no link received')}`);
+        const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', leagueId); u.searchParams.set('beitritt', r.data);
+        try { await navigator.clipboard.writeText(u.toString()); alertBox(T('Liga-Link kopiert.', 'League link copied.')); } catch { alertBox(`${T('Liga-Link', 'League link')}: ${u.toString()}`); }
+      } },
       // Duelle und Scoring sind nach dem Einrichten fest; ändern nur über Entfernen und neu Einrichten (keine weiteren Hinweise)
       { get label() { return T('Liga entfernen', 'Remove league'); }, get sub() { return T('Neu einrichten: Aufstellungen und Mitglieder werden gelöscht', 'Set up again: lineups and members are deleted'); }, show: () => canEdit && !!lcfg.scoringDecided, onClick: () => removeLeague(cloud!) },
       { get label() { return T('Daten neu berechnen', 'Recalculate data'); }, get sub() { return T('Gespeicherte Berechnung auf diesem Gerät verwerfen', 'Discard the saved calculation on this device'); }, onClick: async () => { await dropResult(leagueId); location.reload(); } },

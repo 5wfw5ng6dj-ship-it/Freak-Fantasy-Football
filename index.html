@@ -1613,7 +1613,7 @@ function vTeam(){
   <div class="card scroll"><table><thead><tr><th>${L('Wo.','Wk')}</th><th>${L('Gegner','Opponent')}</th><th class="r">Score</th>${PAIR.map(p=>`<th class="r hide-s">${esc(p[2])}</th>`).join('')}<th class="r">Stops</th><th class="r">${L('Erg.','Res.')}</th></tr></thead><tbody>
   ${t.log.map(l=>`<tr><td class="num" style="font-size:18px">${l.w}</td><td><a href="#woche" data-week="${l.w}" style="color:inherit">${esc(nm(l.op))}</a> ${l.flip?'<span class="tag">Flip</span>':''}</td>
    <td class="r">${f1(l.f)} : ${f1(l.a)}</td>${l.r.duels.map(x=>`<td class="r hide-s" style="${x.fg?'color:var(--mute)':''}">${x.fg?'FG ':''}${f1(x.val)}</td>`).join('')}<td class="r" title="${SPAIR().map(p=>p[3]).join(' / ')}: ${L('gestoppt (●) oder durchgelassen (○)','stopped (●) or allowed (○)')}">${l.ro.duels.filter(x=>!x.direct).map(x=>x.ex<=0?'●':'○').join('')}</td><td class="r" style="font-weight:700;color:${l.res==='S'?'var(--acc)':'var(--mute)'}">${LANG==='en'?{S:'W',N:'L',U:'T'}[l.res]:l.res}</td></tr>`).join('')}
-  </tbody></table></div>${sunCard(id)}`;
+  </tbody></table></div>`;
 }
 
 function rulesFold(h){return h.replace(/<div class="card"><h3>([\s\S]*?)<\/h3>([\s\S]*?)<\/div>(?=\s*(?:<div class="card">|<\/div>))/g,(m,t,b)=>`<details class="card rfold"><summary><h3>${t}</h3></summary>${b}</details>`)}

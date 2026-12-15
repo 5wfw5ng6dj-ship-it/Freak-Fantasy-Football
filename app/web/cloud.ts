@@ -11,7 +11,7 @@ import { tr } from './i18n.js';
 export interface SbLike {
   auth: {
     getSession(): Promise<{ data: { session: { user: { id: string; email?: string } } | null } }>;
-    signInWithOtp(a: { email: string; options?: { emailRedirectTo?: string } }): Promise<{ error: { message: string } | null }>;
+    signInWithOtp(a: { email: string; options?: { emailRedirectTo?: string; shouldCreateUser?: boolean } }): Promise<{ error: { message: string } | null }>;
     signInWithPassword(a: { email: string; password: string }): Promise<{ data?: { session: { user: { id: string; email?: string } } | null }; error: { message: string } | null }>;
     updateUser(a: { password: string }): Promise<{ error: { message: string } | null }>;
     verifyOtp(a: { email: string; token: string; type: 'email' } | { token_hash: string; type: OtpType }): Promise<{ data?: { session: { user: { id: string; email?: string } } | null } | null; error: { message: string } | null }>;
@@ -55,10 +55,16 @@ export class Cloud {
   }
   async init() { const { data } = await this.sb.auth.getSession(); this.user = data.session?.user ?? null; return this; }
 
-  async signIn(email: string) {
+  /** Code und Link per E-Mail; create = false legt kein neues Konto an (Passwort vergessen). */
+  async signIn(email: string, create = true) {
     const u = new URL(location.href); u.hash = '';
-    const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: u.toString() } });
+    const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: u.toString(), shouldCreateUser: create } });
     return msg(error);
+  }
+  /** Gibt es zu der Adresse schon ein Konto – und hat es ein Passwort? null = unbekannt (Fehler) */
+  async accountState(email: string): Promise<'none' | 'nopw' | 'pw' | null> {
+    const r = await this.call<string>('account_state', { e: email });
+    return r.data === 'none' || r.data === 'nopw' || r.data === 'pw' ? r.data : null;
   }
   /** Code aus der E-Mail eingeben (funktioniert auch, wenn die Mail auf einem anderen Gerät gelesen wird). */
   async verifyCode(email: string, code: string) {

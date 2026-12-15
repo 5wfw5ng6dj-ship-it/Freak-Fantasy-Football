@@ -281,3 +281,13 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public_leagues() from public;
 grant execute on function public_leagues() to anon, authenticated;
+
+-- Gibt es zu einer E-Mail schon ein Konto (mit Passwort)? Für die Anmeldung: Konto mit Passwort → keine Mail, sondern Passwort-Anmeldung.
+-- Antwort nur 'none' | 'nopw' | 'pw'. Hinweis: verrät, ob eine Adresse registriert ist (bewusst in Kauf genommen).
+create or replace function public.account_state(e text) returns text
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select case when coalesce(u.encrypted_password,'') <> '' then 'pw' else 'nopw' end
+    from auth.users u where lower(u.email) = lower(trim(e)) and u.deleted_at is null limit 1), 'none');
+$$;
+revoke all on function public.account_state(text) from public;
+grant execute on function public.account_state(text) to anon, authenticated;

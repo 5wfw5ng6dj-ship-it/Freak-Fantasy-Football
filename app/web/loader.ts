@@ -178,7 +178,7 @@ const CSS = `
 #ffl-act{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99990;display:flex;justify-content:center;pointer-events:none}#ffl-act button{pointer-events:auto;width:min(480px,100%);min-height:52px;border:0;border-radius:14px;background:#e0142a;color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
 body.ffl-actpad{padding-bottom:84px}
 #ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
-#ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
+#ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.lnk:not(.x){background:none;color:#e0142a;padding:10px 4px;font-weight:700;text-decoration:underline;text-underline-offset:3px}#ffl-acc-p button.sec{background:#eef0f3;color:#14171c}
 #ffl-acc-p .mem{display:grid;gap:6px}#ffl-acc-p .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p .mr small{display:block;color:#6b7280;font-size:12px;overflow-wrap:anywhere}#ffl-acc-p .mr>span:first-child{min-width:0}#ffl-acc-p .mra{display:flex;gap:6px;align-items:center;flex:none}#ffl-acc-p .mra select{width:118px;padding:8px 6px;font-size:13px;min-height:40px}
 #ffl-acc-p table.bal{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}#ffl-acc-p .bal th,#ffl-acc-p .bal td{padding:6px 4px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}#ffl-acc-p .bal th:first-child,#ffl-acc-p .bal td:first-child{text-align:left}#ffl-acc-p .bal input{width:72px;padding:6px;font-size:15px;text-align:right}#ffl-acc-p .note{font-size:12.5px;color:#6b7280}#ffl-acc-p .scroll{overflow-x:auto;margin:0 -4px}#ffl-acc-p td.sub{font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;padding-top:10px}#ffl-acc-p .bal.sh td{vertical-align:top}#ffl-acc-p .bal.sh small{color:#6b7280}#ffl-acc-p ul.chg{list-style:none;padding:0;margin:6px 0}#ffl-acc-p ul.chg li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f3}#ffl-acc-p ul.chg small{color:#6b7280;font-weight:700}#ffl-acc-p .bal.ed td,#ffl-acc-p .bal.ed th{padding:4px 2px}#ffl-acc-p .bal.ed input{width:52px;padding:7px 4px;font-size:15px;text-align:center}#ffl-acc-p .bal.ed td:first-child{white-space:normal;font-size:12.5px;line-height:1.2}@media(max-width:520px){#ffl-acc-p .bal.sh th:nth-child(5),#ffl-acc-p .bal.sh td:nth-child(5){display:none}}
 #ffl-acc-p .err{color:#5b6270;font-size:13.5px;overflow-wrap:anywhere;min-height:18px}
@@ -387,7 +387,7 @@ async function run() {
     if (notice) alertBox(notice);
     // Nach der ersten Anmeldung (Code oder Link) einmalig das Konto mit dem Passwortfeld öffnen (für andere Geräte und die installierte App)
     // Passwort-Hinweis nicht über dem Einrichtungsdialog (kommt beim nächsten Öffnen)
-    else if (!setupOpen && cloud?.user && !ls.get(`ffl-pw:${cloud.user.id}`)) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); void accountPanel(cloud, status, data, true); }
+    else if (!setupOpen && cloud?.user && (!ls.get(`ffl-pw:${cloud.user.id}`) || ls.get('ffl-pwreset'))) { ls.set(`ffl-pw:${cloud.user.id}`, '1'); ls.del('ffl-pwreset'); void accountPanel(cloud, status, data, true); }
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
     const openLineup = async () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
@@ -433,9 +433,9 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
       body = `<p>${T('Mit Anmeldung gilt deine Aufstellung für die ganze Liga.', 'When signed in, your lineup counts for the whole league.')}</p>
         <form id="acc-login"><label for="acc-mail">${T('E-Mail', 'Email')}</label><input id="acc-mail" type="email" autocomplete="email" required value="${esc(pend || '')}">
         <label for="acc-pw">${T('Passwort', 'Password')}</label><input id="acc-pw" type="password" autocomplete="current-password">
-        <div class="row" style="flex-wrap:wrap"><button id="acc-pwin">${T('Mit Passwort anmelden', 'Sign in with password')}</button><button class="sec" id="acc-link" type="button">${T('Code per E-Mail senden', 'Email me a code')}</button></div></form>
+        <div class="row" style="flex-wrap:wrap"><button id="acc-pwin">${T('Mit Passwort anmelden', 'Sign in with password')}</button><button class="lnk" id="acc-forgot" type="button">${T('Passwort vergessen?', 'Forgot password?')}</button><button class="sec" id="acc-link" type="button">${T('Code per E-Mail senden', 'Email me a code')}</button></div></form>
         <p class="note" style="margin:.6em 0 .2em">${T('Code aus der E-Mail:', 'Code from the email:')}</p><form id="acc-code" class="pwr"><input id="acc-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" placeholder="${T('Code aus der E-Mail', 'Code from the email')}" required><button>${T('Code bestätigen', 'Confirm code')}</button></form>
-        <p class="note">${T('Beim ersten Mal (oder ohne Passwort) meldest du dich mit dem Code oder Link aus der E-Mail an. Danach kannst du im Konto ein Passwort festlegen und kommst damit auf jedem Gerät und in der installierten App wieder rein. Passwort vergessen? Einfach den Link anfordern und ein neues festlegen.', 'The first time (or without a password) you sign in with the code or link from the email. Afterwards you can set a password in your account and use it on any device and in the installed app. Forgot your password? Request the link and set a new one.')}</p>`;
+        <p class="note">${T('Beim ersten Mal (oder ohne Passwort) meldest du dich mit dem Code oder Link aus der E-Mail an. Danach kannst du im Konto ein Passwort festlegen und kommst damit auf jedem Gerät und in der installierten App wieder rein. Passwort vergessen? Tippe auf „Passwort vergessen?“.', 'The first time (or without a password) you sign in with the code or link from the email. Afterwards you can set a password in your account and use it on any device and in the installed app. Forgot your password? Tap “Forgot password?”.')}</p>`;
     } else if (!status?.claimed) {
       body = `${who()}.</p><p>${T(`„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.`, `“${esc(data.league)}” is not activated in the app yet. Whoever activates it becomes commissioner and invites the others by link.`)}</p>
         <label for="acc-team">${T('Dein Team', 'Your team')}</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
@@ -457,20 +457,33 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
     box.querySelector('.x')!.addEventListener('click', close);
     box.addEventListener('click', e => { if (e.target === box) close(); });
     bindLang(box, () => void paint());
-    const err = (t: string, ok = false) => { const e = box.querySelector('#acc-err')!; e.textContent = t; e.classList.toggle('ok', ok); };
+    const err = (t: string, ok = false) => { const e = box.querySelector('#acc-err')! as HTMLElement; e.textContent = t; e.classList.toggle('ok', ok); if (t) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     const mail = () => (box.querySelector('#acc-mail') as HTMLInputElement).value.trim();
     box.querySelector('#acc-login')?.addEventListener('submit', async e => {
       e.preventDefault(); const pw = (box.querySelector('#acc-pw') as HTMLInputElement).value;
       if (!pw) return err(T('Bitte Passwort eingeben – oder den Link per E-Mail anfordern.', 'Please enter your password – or request the email link.'));
       err(T('Anmelden …', 'Signing in …'));
       const r = authMsg(await cloud.signInPassword(mail(), pw));
-      if (r) return err(r);
+      if (r) return err(isEn() && /invalid login/i.test(r) ? 'Wrong email or password. Forgot it or never set one? Tap “Forgot password?” – you get a code and then set a new one.' : r);
       ls.set(`ffl-pw:${cloud.user!.id}`, '1'); location.reload();
     });
     box.querySelector('#acc-link')?.addEventListener('click', async () => {
       const m = mail(); if (!/.+@.+\..+/.test(m)) return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email address first.'));
+      // Konto mit Passwort: keine Mail schicken, sondern zur Anmeldung mit Passwort führen
+      if ((await cloud.accountState(m)) === 'pw') {
+        (box.querySelector('#acc-pw') as HTMLInputElement).focus();
+        return err(T('Zu dieser Adresse gibt es schon ein Konto mit Passwort. Melde dich oben mit deinem Passwort an – oder tippe auf „Passwort vergessen?“.', 'This address already has an account with a password. Sign in with your password above – or tap “Forgot password?”.'));
+      }
       const r = authMsg(await cloud.signIn(m)); err(r ? `${T('Fehler', 'Error')}: ${r}` : T(`E-Mail an ${m} gesendet. Gib den Code hier ein – oder öffne den Link auf diesem Gerät.`, `Email sent to ${m}. Enter the code here – or open the link on this device.`), !r);
       if (!r) { ls.set(OTPK, JSON.stringify({ m, t: Date.now() })); showCode(); }
+    });
+    box.querySelector('#acc-forgot')?.addEventListener('click', async () => {
+      const m = mail(); if (!/.+@.+\..+/.test(m)) { (box.querySelector('#acc-mail') as HTMLInputElement).focus(); return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email address first.')); }
+      if ((await cloud.accountState(m)) === 'none') return err(T('Zu dieser Adresse gibt es noch kein Konto. Mit „Code per E-Mail senden“ legst du eins an.', 'There is no account for this address yet. Use “Email me a code” to create one.'));
+      const r = authMsg(await cloud.signIn(m, false));
+      if (r) return err(`${T('Fehler', 'Error')}: ${r}`);
+      ls.set(OTPK, JSON.stringify({ m, t: Date.now() })); ls.set('ffl-pwreset', '1'); showCode();
+      err(T(`Code an ${m} gesendet. Gib ihn unten ein (oder öffne den Link) – danach legst du ein neues Passwort fest.`, `Code sent to ${m}. Enter it below (or open the link) – then set a new password.`), true);
     });
     const showCode = () => (box.querySelector('#acc-otp') as HTMLInputElement).focus();
     box.querySelector('#acc-code')?.addEventListener('submit', async e => {

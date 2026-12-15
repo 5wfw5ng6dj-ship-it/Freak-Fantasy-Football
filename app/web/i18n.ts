@@ -60,7 +60,7 @@ export function trList(ms: string[]): string[] { return ms.map(tr); }
 
 /** Englische Meldungen von Supabase-Auth für die deutsche Ansicht */
 const AUTH_DE: [RegExp, string][] = [
-  [/invalid login credentials/i, 'E-Mail oder Passwort falsch. Noch kein Passwort? Dann mit Link anmelden und im Konto ein Passwort festlegen.'],
+  [/invalid login credentials/i, 'E-Mail oder Passwort falsch. Passwort vergessen oder noch keins festgelegt? Tippe auf „Passwort vergessen?“ – du bekommst einen Code und legst danach ein neues fest.'],
   [/password should be at least (\d+)/i, 'Das Passwort braucht mindestens $1 Zeichen.'],
   [/should be different from the old password/i, 'Das neue Passwort muss sich vom alten unterscheiden.'],
   [/rate limit|too many|security purposes/i, 'Zu viele Versuche oder E-Mails in kurzer Zeit. Bitte etwas später erneut versuchen.'],

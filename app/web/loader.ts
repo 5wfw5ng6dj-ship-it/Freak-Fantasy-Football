@@ -406,7 +406,11 @@ async function run() {
     };
     setLineupOpener(openLineup);
     if (unclaimed && cloud) activateBar(() => accountPanel(cloud, status, data));
-    const joinTok = new URLSearchParams(location.search).get('beitritt');
+    // Liga-Link merken: überlebt Abmelden, Konto-Wechsel und Anmelde-Links ohne Parameter
+    const JK = 'ffl-join', urlTok = new URLSearchParams(location.search).get('beitritt');
+    if (urlTok) ls.set(JK, JSON.stringify({ l: leagueId, t: urlTok, ts: Date.now() }));
+    let joinTok = urlTok;
+    if (!joinTok) { try { const p = JSON.parse(ls.get(JK) || 'null'); if (p && p.l === leagueId && Date.now() - p.ts < 7 * 864e5) joinTok = p.t; } catch { /* egal */ } }
     if (joinTok && cloud && !setupOpen) void joinFlow(cloud, status, data, joinTok);
   } catch (e: any) {
     if (quickShown) { console.warn('Hintergrund-Prüfung fehlgeschlagen:', e); return; }
@@ -473,7 +477,7 @@ async function passwordGate(cloud: Cloud): Promise<void> {
  * danach ein freies Team wählen. Wer schon ein Team hat, bekommt nur einen Hinweis.
  */
 async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: string) {
-  const strip = () => { const u = new URL(location.href); u.searchParams.delete('beitritt'); history.replaceState(null, '', u.toString()); };
+  const strip = () => { ls.del('ffl-join'); const u = new URL(location.href); u.searchParams.delete('beitritt'); history.replaceState(null, '', u.toString()); };
   const teams: any[] = data.teams;
   const box = document.createElement('div'); box.id = 'ffl-acc-p';
   const shell = (inner: string) => { box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Liga beitreten', 'Join league')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${inner}<p class="err" id="jn-err"></p></div>`; box.querySelector('.x')!.addEventListener('click', () => box.remove()); };
@@ -487,7 +491,20 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
     };
     paint(); document.body.appendChild(box); return;
   }
-  if (status?.roster_id) { strip(); alertBox(T(`Du bist in dieser Liga schon Team „${teams.find(t => t.id === status.roster_id)?.mgr || status.roster_id}“.`, `You are already team “${teams.find(t => t.id === status.roster_id)?.mgr || status.roster_id}” in this league.`)); return; }
+  if (status?.roster_id) {
+    // schon Mitglied: z. B. der Kommissar testet den Link im eigenen Browser → anderes Konto anbieten
+    const tn = teams.find(t => t.id === status.roster_id)?.mgr || String(status.roster_id);
+    const paint0 = () => {
+      shell(`<p>${T(`Du bist als <b>${esc(cloud.user!.email || '')}</b> angemeldet und in dieser Liga schon Team <b>${esc(tn)}</b>.`, `You are signed in as <b>${esc(cloud.user!.email || '')}</b> and already team <b>${esc(tn)}</b> in this league.`)}</p>
+        <p class="note">${T('Willst du mit einem anderen Konto beitreten? Dann meldest du dich hier ab und mit der anderen E-Mail-Adresse an – der Liga-Link bleibt dabei erhalten.', 'Want to join with a different account? Sign out here and sign in with the other email address – the league link is kept.')}</p>
+        <div class="row" style="flex-wrap:wrap;align-items:center"><button id="jn-keep">${T('Passt so', 'That\'s fine')}</button><button class="sec" id="jn-other">${T('Mit anderem Konto beitreten', 'Join with another account')}</button></div>`);
+      bindLang(box, paint0);
+      box.querySelector('#jn-keep')!.addEventListener('click', () => { strip(); box.remove(); });
+      box.querySelector('.x')!.addEventListener('click', strip);
+      box.querySelector('#jn-other')!.addEventListener('click', async () => { await cloud.signOut(); const u = new URL(location.href); u.searchParams.set('beitritt', tok); location.href = u.toString(); });
+    };
+    paint0(); document.body.appendChild(box); return;
+  }
   const info = await cloud.joinInfo(tok);
   if (info.error || !info.data) { strip(); alertBox(`${T('Liga-Link', 'League link')}: ${info.error || T('ungültig', 'invalid')}`); return; }
   const taken = new Set(info.data.taken || []), free = teams.filter(t => !taken.has(t.id));
@@ -540,7 +557,7 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
         <label for="acc-team">${T('Dein Team', 'Your team')}</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
         <div class="row"><button id="acc-claim">${T('Liga aktivieren', 'Activate league')}</button></div>`;
     } else if (!status.roster_id) {
-      body = `${who()}.</p><p>${T('Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Bitte den Kommissar um deinen Einladungslink.', 'This league is activated, but no team is assigned to your account yet. Ask the commissioner for your invite link.')}</p>`;
+      body = `${who()}.</p><p>${T('Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Öffne den Liga-Link oder deinen Einladungslink vom Kommissar.', 'This league is activated, but no team is assigned to your account yet. Open the league link or your invite link from the commissioner.')}</p>`;
     } else {
       body = `${who()} · Team <b>${esc(tname(status.roster_id))}</b>${status.commish ? T(' · Kommissar', ' · commissioner') : ''}</p>`;
       if (status.commish) {

@@ -322,3 +322,9 @@ alter table join_links enable row level security; -- nur über die Funktionen
 
 -- Migration remove_member_from_week: remove_member(l, r, from_week, s) entfernt den Manager komplett (Zuordnung, Einladung,
 -- Warteliste) und löscht seine gespeicherten Aufstellungen/OL-Wahlen nur für Wochen ohne Anpfiff (per kickoffs, sonst ab from_week).
+
+-- Migration schedule_sync_and_verified_claim: Erweiterungen http + pg_cron; ffl_sync_schedule() füllt stündlich (Cron „ffl-spielplan“, Minute 7)
+-- kickoffs (ESPN, Saison-Wochen 1–18) und player_team (spieler.json der Website) → Spielersperre auf dem Server.
+-- Liga aktivieren nur als Sleeper-Kommissar: claim_code(l) liefert „FFF-1234“, der in den Sleeper-Teamnamen muss;
+-- claim_league(l, n, r) prüft per sleeper_verify (is_owner + Teamname) und ordnet das Team automatisch zu.
+-- leagues.sleeper_owner merkt den geprüften Sleeper-Kommissar; eine ungeprüfte Aktivierung kann der echte Kommissar übernehmen.

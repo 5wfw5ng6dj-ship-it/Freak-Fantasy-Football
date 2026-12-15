@@ -291,3 +291,16 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.account_state(text) from public;
 grant execute on function public.account_state(text) to anon, authenticated;
+
+-- Ohne Passwort kein Zugriff (Migration require_password): has_pw()/need_pw(); is_commish, is_member und my_roster
+-- verlangen ein Passwort, und alle Schreib-Funktionen beginnen mit „perform need_pw();“
+-- (claim_league, create_invite, delete_league, league_members, move_member, redeem_invite, remove_member,
+--  save_lineup, save_ol_pick, set_settings). Die Definitionen oben sind damit überholt; maßgeblich ist die Datenbank.
+create or replace function public.has_pw() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists(select 1 from auth.users u where u.id = auth.uid() and coalesce(u.encrypted_password,'') <> '')
+$$;
+create or replace function public.need_pw() returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Nicht angemeldet'; end if;
+  if not public.has_pw() then raise exception 'Bitte zuerst ein Passwort festlegen'; end if;
+end $$;

@@ -328,3 +328,6 @@ alter table join_links enable row level security; -- nur über die Funktionen
 -- Liga aktivieren nur als Sleeper-Kommissar: claim_code(l) liefert „FFF-1234“, der in den Sleeper-Teamnamen muss;
 -- claim_league(l, n, r) prüft per sleeper_verify (is_owner + Teamname) und ordnet das Team automatisch zu.
 -- leagues.sleeper_owner merkt den geprüften Sleeper-Kommissar; eine ungeprüfte Aktivierung kann der echte Kommissar übernehmen.
+
+-- Migration open_claim_with_takeover: claim_league(l, n, r) wieder ohne Nachweis (wer zuerst aktiviert, wird Kommissar);
+-- takeover_league(l, n) übernimmt eine aktivierte Liga für den echten Sleeper-Kommissar per Prüfcode (claim_code) und setzt die Einrichtung zurück.

@@ -575,13 +575,14 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
         <p class="note">${T('Neu hier? Beim ersten Mal meldest du dich mit dem Code oder Link aus der E-Mail an und legst danach ein Passwort fest. Ab dann meldest du dich mit E-Mail und Passwort an – auf jedem Gerät und in der installierten App. Passwort vergessen? Tippe auf „Passwort vergessen?“.', 'New here? The first time you sign in with the code or link from the email and then set a password. From then on you sign in with email and password – on any device and in the installed app. Forgot your password? Tap “Forgot password?”.')}</p>
         <p class="note">${T('Wie wir mit deinen Daten umgehen: <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>.', 'How we handle your data: <a href="/datenschutz.html" target="_blank" rel="noopener">privacy policy</a>.')}</p>`;
     } else if (!status?.claimed) {
-      const cc = await cloud.claimCode();
-      body = `${who()}.</p><p>${T(`„${esc(data.league)}“ ist in der App noch nicht aktiviert. Aktivieren kann nur ein Kommissar der Sleeper-Liga – er wird hier Kommissar und lädt die anderen per Link ein.`, `“${esc(data.league)}” is not activated in the app yet. Only a commissioner of the Sleeper league can activate it – they become commissioner here and invite the others by link.`)}</p>
-        ${cc.data ? `<p><b>${T('So weist du nach, dass du Kommissar bist:', 'How to prove you are commissioner:')}</b></p><ol class="note" style="margin:.2em 0 .6em 1.2em;padding:0"><li>${T('Öffne bei Sleeper diese Liga → dein Team → Teamname bearbeiten.', 'In Sleeper open this league → your team → edit team name.')}</li><li>${T('Setze den Teamnamen auf', 'Set the team name to')} <b style="font-size:1.15em;letter-spacing:.04em">${esc(cc.data)}</b> ${T('(oder hänge ihn an).', '(or append it).')}</li><li>${T('Tippe hier auf „Prüfen und aktivieren“. Danach kannst du den Teamnamen wieder zurücksetzen.', 'Tap “Verify and activate” here. Afterwards you can change the team name back.')}</li></ol>` : `<p class="err">${esc(cc.error || '')}</p>`}
-        <div class="row"><button id="acc-claim">${T('Prüfen und aktivieren', 'Verify and activate')}</button></div>
-        <p class="note">${T('Dein Team erkennt die App automatisch über Sleeper.', 'The app detects your team automatically via Sleeper.')}</p>`;
+      body = `${who()}.</p><p>${T(`„${esc(data.league)}“ ist in der App noch nicht aktiviert. Wer aktiviert, wird Kommissar und lädt die anderen per Link ein.`, `“${esc(data.league)}” is not activated in the app yet. Whoever activates it becomes commissioner and invites the others by link.`)}</p>
+        <label for="acc-team">${T('Dein Team', 'Your team')}</label><select id="acc-team">${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select>
+        <div class="row"><button id="acc-claim">${T('Liga aktivieren', 'Activate league')}</button></div>`;
     } else if (!status.roster_id) {
-      body = `${who()}.</p><p>${T('Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Öffne den Liga-Link oder deinen Einladungslink vom Kommissar.', 'This league is activated, but no team is assigned to your account yet. Open the league link or your invite link from the commissioner.')}</p>`;
+      body = `${who()}.</p><p>${T('Diese Liga ist aktiviert, aber deinem Konto ist noch kein Team zugeordnet. Öffne den Liga-Link oder deinen Einladungslink vom Kommissar.', 'This league is activated, but no team is assigned to your account yet. Open the league link or your invite link from the commissioner.')}</p>
+        <details class="tko"><summary>${T('Ich bin Kommissar dieser Sleeper-Liga, aber jemand anderes hat sie hier aktiviert', 'I am commissioner of this Sleeper league, but someone else activated it here')}</summary>
+          <p class="note">${T('Du kannst die Liga übernehmen. Dafür weist du einmal nach, dass du bei Sleeper Kommissar bist: Tippe auf „Prüfcode anzeigen“, setze den Code bei Sleeper in dieser Liga als deinen Teamnamen und tippe dann auf „Übernehmen“. Danach kannst du den Teamnamen zurücksetzen. Die Einrichtung (Duelle, Scoring) beginnt dann neu.', 'You can take over the league. Prove once that you are commissioner on Sleeper: tap “Show code”, set it as your team name in this league on Sleeper, then tap “Take over”. Afterwards you can change the team name back. Setup (duels, scoring) then starts over.')}</p>
+          <div class="row" style="flex-wrap:wrap;align-items:center"><button class="sec" id="tko-code">${T('Prüfcode anzeigen', 'Show code')}</button><b id="tko-c" style="font-size:1.15em;letter-spacing:.04em"></b><button id="tko-go">${T('Übernehmen', 'Take over')}</button></div></details>`;
     } else if (manage && status.commish) {
       body = `<p class="note">${T('Nur für dich als Kommissar sichtbar.', 'Only visible to you as commissioner.')}</p>`;
       {
@@ -653,9 +654,14 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
       ls.set(`ffl-haspw:${cloud.user!.id}`, '1'); (box.querySelector('#acc-npw') as HTMLInputElement).value = '';
       err(T('Passwort gespeichert. Ab jetzt kannst du dich überall mit E-Mail und Passwort anmelden.', 'Password saved. From now on you can sign in anywhere with email and password.'), true);
     });
-    box.querySelector('#acc-claim')?.addEventListener('click', async () => {
+    box.querySelector('#tko-code')?.addEventListener('click', async () => { const r = await cloud.claimCode(); if (r.error) return err(r.error); box.querySelector('#tko-c')!.textContent = r.data || ''; });
+    box.querySelector('#tko-go')?.addEventListener('click', async () => {
       err(T('Prüfe bei Sleeper …', 'Checking with Sleeper …'));
-      const r = await cloud.claim(data.league, status?.roster_id || 0);
+      const r = await cloud.takeover(data.league); if (r) return err(r);
+      await cloud.recompute(); location.reload();
+    });
+    box.querySelector('#acc-claim')?.addEventListener('click', async () => {
+      const r = await cloud.claim(data.league, +(box.querySelector('#acc-team') as HTMLSelectElement).value);
       if (r) return err(r);
       await cloud.recompute();
       location.reload();

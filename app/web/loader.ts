@@ -910,7 +910,7 @@ function customEditor(c: Ctx, start: ScoringOverride, done: (ov: ScoringOverride
       ${ct.note ? `<p class="note">${esc(ct.note())}</p>` : ''}
       <div class="scroll"><table class="bal ed"><thead><tr><th>Stat</th><th>Sleeper</th><th>${idp ? T('Alle', 'All') : 'Freak FF'}</th>${idp ? '<th>DL</th><th>LB</th><th>DB</th>' : ''}</tr></thead><tbody>
       ${ct.fields.map(row).join('')}
-      ${tab === 'misc' ? `<tr${fd !== fdBonus(null) ? ' class="chg"' : ''}><td>${lab('fd')} <small>${T('Freak-Regel', 'Freak rule')}</small></td><td>–</td><td><select data-fd>${[0, 0.5, 1].map(v => `<option value="${v}"${v === fd ? ' selected' : ''}>${nf(v)}</option>`).join('')}</select></td></tr>` : ''}
+      ${tab === 'misc' ? `<tr${fd !== fdBonus(null) ? ' class="chg"' : ''}><td>${lab('fd')} <small>${T('Freak-Regel', 'Freak rule')}</small></td><td>–</td><td><span class="pmw"><input type="text" inputmode="decimal" autocomplete="off" data-fd value="${fd}" aria-label="First Down"></span></td></tr>` : ''}
       </tbody></table></div>
       <div class="row" style="flex-wrap:wrap"><button id="ce-done">${T('Fertig – Verhältnis ansehen', 'Done – show the effect')}</button><button class="sec" id="ce-reset">${T('Reiter auf Sleeper zurücksetzen', 'Reset tab to Sleeper')}</button></div></div>`;
     box.querySelector('.x')!.addEventListener('click', finish);
@@ -918,7 +918,7 @@ function customEditor(c: Ctx, start: ScoringOverride, done: (ov: ScoringOverride
     bindLang(box, paint);
     box.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(x => x.addEventListener('click', () => { tab = x.dataset.tab!; paint(); }));
     box.querySelector('#ce-reset')!.addEventListener('click', () => { for (const f of ct.fields) { delete allV[f.key]; for (const g of ['DL', 'LB', 'DB'] as const) delete pos[g][f.key]; } if (tab === 'misc') fd = fdBonus(null); paint(); });
-    box.querySelector<HTMLSelectElement>('[data-fd]')?.addEventListener('change', e => { fd = +(e.target as HTMLSelectElement).value; paint(); });
+    box.querySelector<HTMLInputElement>('[data-fd]')?.addEventListener('change', e => { const v = Number((e.target as HTMLInputElement).value.trim().replace(',', '.')); if (Number.isFinite(v) && v >= 0 && v <= 5) fd = Math.round(v * 10) / 10; setTimeout(paint); });
     box.querySelectorAll<HTMLButtonElement>('[data-pm]').forEach(bt => bt.addEventListener('click', () => { const k = bt.dataset.pm!; allV[k] = snap(k, -cur(k)); paint(); }));
     box.querySelectorAll<HTMLInputElement>('input[data-k]').forEach(i => i.addEventListener('change', () => {
       const k = i.dataset.k!, g = i.dataset.g!, raw = i.value.trim().replace(',', '.').replace(/[−–]/g, '-');

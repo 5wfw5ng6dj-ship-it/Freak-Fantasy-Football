@@ -41,7 +41,8 @@ const isIdpKey = (k: string) => k.startsWith('idp_');
  */
 /** Freak-Regel: RB, TE und WR bekommen Punkte pro First Down (Rush und Receiving); Standard 0,5, je Liga 0, 0,5 oder 1. */
 export const FD_VALUES = [0, 0.5, 1];
-export function fdBonus(ov?: ScoringOverride | null): number { const v = ov?.all?.rush_fd; return v != null && FD_VALUES.includes(v) ? v : 0.5; }
+/** First-Down-Bonus: Freak-Standard 0,5; eigene Werte der Liga 0–5 (Vorschlag nutzt nur FD_VALUES) */
+export function fdBonus(ov?: ScoringOverride | null): number { const v = ov?.all?.rush_fd; return v != null && Number.isFinite(v) && v >= 0 && v <= 5 ? v : 0.5; }
 /** Stats der Team-Defense (in Freak FF nur direkt, nicht in den Duellen); Stopps gegen den Kicker extra. */
 export const STOP_KEYS = ['def_forced_punts', 'def_4_and_stop'];
 const DEF_EXTRA = ['sack', 'sack_yd', 'int', 'int_ret_yd', 'fum_rec', 'fum_ret_yd', 'ff', 'safe', 'blk_kick', 'blk_kick_ret_yd', 'fg_ret_yd', 'qb_hit', 'tkl', 'tkl_ast', 'tkl_loss', 'tkl_solo', 'fum_rec_td', 'def_td', 'st_td'];

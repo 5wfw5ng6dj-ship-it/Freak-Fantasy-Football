@@ -1,7 +1,7 @@
 function rulesFold(h){return h.replace(/<div class="card"><h3>([\s\S]*?)<\/h3>([\s\S]*?)<\/div>(?=\s*(?:<div class="card">|<\/div>))/g,(m,t,b)=>`<details class="card rfold"><summary><h3>${t}</h3></summary>${b}</details>`)}
 /** Freak-Regeln mit den eigenen Werten der Liga (vom Kommissar bei der Einrichtung festgelegt) */
 function FRV(){const a=(D&&D.scoringOverride&&D.scoringOverride.all)||{},has=k=>a[k]!=null;
-  return {a,own:!!(D&&D.scoringOverride),fd:[0,.5,1].includes(a.rush_fd)?a.rush_fd:.5,fum:has('fum')?a.fum:0,pint:has('pass_int')?a.pass_int:-2,psack:has('pass_sack')?a.pass_sack:0,pinc:has('pass_inc')?a.pass_inc:0,
+  return {a,own:!!(D&&D.scoringOverride),fd:Number.isFinite(a.rush_fd)&&a.rush_fd>=0&&a.rush_fd<=5?a.rush_fd:.5,fum:has('fum')?a.fum:0,pint:has('pass_int')?a.pass_int:-2,psack:has('pass_sack')?a.pass_sack:0,pinc:has('pass_inc')?a.pass_inc:0,
     fg:Object.keys(a).some(k=>/^fg/.test(k)),td6:!has('def_td')&&!has('st_td')&&!has('idp_def_td'),pr:has('pr_yd')?a.pr_yd:.1,bpw:(D&&D.bpw)||Object.fromEntries(BPL.map(([k,,v])=>[k,v]))}}
 const fN=v=>scNum(v),PkD=v=>(+v===1||+v===-1)?`${fN(v)} Punkt`:`${fN(v)} Punkte`,PkE=v=>(+v===1||+v===-1)?`${fN(v)} point`:`${fN(v)} points`;
 function scNum(v){return (+v).toLocaleString(LOC(),{maximumFractionDigits:3})}

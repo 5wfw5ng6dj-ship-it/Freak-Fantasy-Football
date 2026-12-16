@@ -98,4 +98,5 @@ V.hubo=vHubOrig;VNAMES.hubo=['Übersicht','Overview'];
 WVIEWS[0]='hubo';
 
 /* render() um die zweite Ansicht ergänzen */
-{const r0=render;render=function(){r0();try{renderPane2()}catch(e){console.error(e)}}}
+function wkFocus(){document.querySelectorAll('.wk').forEach(w=>{const o=w.querySelector('.on');if(o)w.scrollLeft=o.offsetLeft-w.offsetLeft-(w.clientWidth-o.offsetWidth)/2})}
+{const r0=render;render=function(){r0();try{renderPane2()}catch(e){console.error(e)}try{wkFocus()}catch(_){}}}

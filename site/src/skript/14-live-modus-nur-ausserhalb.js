@@ -68,7 +68,7 @@ const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
 function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
   const mt=i?g.B.t:g.A.t,ot0=i?g.A.t:g.B.t,me=rnpTot(q,mt),ot=rnpTot(q,ot0);
   return `<div class="lproj${me>ot?' win '+(i?'tb':'ta'):''}">${L('Prognose','Projected')} ${f1(me)}</div>`}
-function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,OVA=(LM.scoringOverride&&LM.scoringOverride.all)||{},OV=k=>OVA[k]!=null?OVA[k]:null,FDV=[0,.5,1].includes(OVA.rush_fd)?OVA.rush_fd:.5,SKILL=Object.assign({},LM.SCO||SC,{fum:OV('fum')??0,rush_fd:FDV,rec_fd:FDV,pass_fd:OV('pass_fd')??0}),QBS=Object.assign({},SKILL,{pass_sack:OV('pass_sack')??0,pass_inc:OV('pass_inc')??0,pass_int:OV('pass_int')??-2});
+function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,OVA=(LM.scoringOverride&&LM.scoringOverride.all)||{},OV=k=>OVA[k]!=null?OVA[k]:null,FDV=Number.isFinite(OVA.rush_fd)&&OVA.rush_fd>=0&&OVA.rush_fd<=5?OVA.rush_fd:.5,SKILL=Object.assign({},LM.SCO||SC,{fum:OV('fum')??0,rush_fd:FDV,rec_fd:FDV,pass_fd:OV('pass_fd')??0}),QBS=Object.assign({},SKILL,{pass_sack:OV('pass_sack')??0,pass_inc:OV('pass_inc')??0,pass_int:OV('pass_int')??-2});
   const M={QB:'QB',RB:'RBTE',FB:'RBTE',TE:'RBTE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB'},OFF=new Set(['QB','RBTE','WR']);
   const BPS=(D&&D.bpw)||{int:2,fum_rec:2,ff:1,safe:4,blk_kick:2,def_td:6,st_td:6};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v},r2=v=>Math.round(v*100)/100;

@@ -842,7 +842,7 @@ html[data-look=silver] .wk button.on,html[data-look=silver] .rchips button.on,ht
 html[data-look=silver] .rchips button.me:not(.on){box-shadow:inset 0 0 0 2px var(--k-acc)}
 html[data-look=silver] button:disabled{opacity:.45}
 html[data-look=silver] .carnav button,html[data-look=silver] .rnav button,html[data-look=silver] .pwnav button{min-height:var(--k-h-s);min-width:var(--k-h-s);border-radius:var(--k-r-s);background:var(--k-surface);color:var(--k-ink);border:1px solid var(--k-line2)}
-html[data-look=silver] .wk{gap:6px;flex-wrap:wrap}
+html[data-look=silver] .wk{gap:6px;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:2px}html[data-look=silver] .wk::-webkit-scrollbar{display:none}html[data-look=silver] .wk button{flex:none!important;scroll-snap-align:center}
 
 /* Tabellen: Namen in einer Zeile mit Auslassung, Zahlen rechtsbündig in Tabellenziffern */
 html[data-look=silver] table{border-collapse:collapse;width:100%}
@@ -1804,7 +1804,7 @@ function posAvgCard(id){
 function rulesFold(h){return h.replace(/<div class="card"><h3>([\s\S]*?)<\/h3>([\s\S]*?)<\/div>(?=\s*(?:<div class="card">|<\/div>))/g,(m,t,b)=>`<details class="card rfold"><summary><h3>${t}</h3></summary>${b}</details>`)}
 /** Freak-Regeln mit den eigenen Werten der Liga (vom Kommissar bei der Einrichtung festgelegt) */
 function FRV(){const a=(D&&D.scoringOverride&&D.scoringOverride.all)||{},has=k=>a[k]!=null;
-  return {a,own:!!(D&&D.scoringOverride),fd:[0,.5,1].includes(a.rush_fd)?a.rush_fd:.5,fum:has('fum')?a.fum:0,pint:has('pass_int')?a.pass_int:-2,psack:has('pass_sack')?a.pass_sack:0,pinc:has('pass_inc')?a.pass_inc:0,
+  return {a,own:!!(D&&D.scoringOverride),fd:Number.isFinite(a.rush_fd)&&a.rush_fd>=0&&a.rush_fd<=5?a.rush_fd:.5,fum:has('fum')?a.fum:0,pint:has('pass_int')?a.pass_int:-2,psack:has('pass_sack')?a.pass_sack:0,pinc:has('pass_inc')?a.pass_inc:0,
     fg:Object.keys(a).some(k=>/^fg/.test(k)),td6:!has('def_td')&&!has('st_td')&&!has('idp_def_td'),pr:has('pr_yd')?a.pr_yd:.1,bpw:(D&&D.bpw)||Object.fromEntries(BPL.map(([k,,v])=>[k,v]))}}
 const fN=v=>scNum(v),PkD=v=>(+v===1||+v===-1)?`${fN(v)} Punkt`:`${fN(v)} Punkte`,PkE=v=>(+v===1||+v===-1)?`${fN(v)} point`:`${fN(v)} points`;
 function scNum(v){return (+v).toLocaleString(LOC(),{maximumFractionDigits:3})}
@@ -2305,7 +2305,7 @@ const rnpTot=(q,t)=>q.A.t===t?q.ra.total:q.rb.total;
 function liveProjLine(g,i){if(!PROG||!RNP||!D.next||!D.next.isLive)return '';const q=rnpOf(g.A.t,g.B.t);if(!q)return '';
   const mt=i?g.B.t:g.A.t,ot0=i?g.A.t:g.B.t,me=rnpTot(q,mt),ot=rnpTot(q,ot0);
   return `<div class="lproj${me>ot?' win '+(i?'tb':'ta'):''}">${L('Prognose','Projected')} ${f1(me)}</div>`}
-function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,OVA=(LM.scoringOverride&&LM.scoringOverride.all)||{},OV=k=>OVA[k]!=null?OVA[k]:null,FDV=[0,.5,1].includes(OVA.rush_fd)?OVA.rush_fd:.5,SKILL=Object.assign({},LM.SCO||SC,{fum:OV('fum')??0,rush_fd:FDV,rec_fd:FDV,pass_fd:OV('pass_fd')??0}),QBS=Object.assign({},SKILL,{pass_sack:OV('pass_sack')??0,pass_inc:OV('pass_inc')??0,pass_int:OV('pass_int')??-2});
+function liveSide(x,STA,PRJ,DONE,LIVE,zero){PRJ=normPrj(PRJ);const SC=LM.SC,SCD=LM.SCD||{},SC0=LM.SC0||SC,P=LM.players,OVA=(LM.scoringOverride&&LM.scoringOverride.all)||{},OV=k=>OVA[k]!=null?OVA[k]:null,FDV=Number.isFinite(OVA.rush_fd)&&OVA.rush_fd>=0&&OVA.rush_fd<=5?OVA.rush_fd:.5,SKILL=Object.assign({},LM.SCO||SC,{fum:OV('fum')??0,rush_fd:FDV,rec_fd:FDV,pass_fd:OV('pass_fd')??0}),QBS=Object.assign({},SKILL,{pass_sack:OV('pass_sack')??0,pass_inc:OV('pass_inc')??0,pass_int:OV('pass_int')??-2});
   const M={QB:'QB',RB:'RBTE',FB:'RBTE',TE:'RBTE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB'},OFF=new Set(['QB','RBTE','WR']);
   const BPS=(D&&D.bpw)||{int:2,fum_rec:2,ff:1,safe:4,blk_kick:2,def_td:6,st_td:6};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v},r2=v=>Math.round(v*100)/100;
@@ -2362,7 +2362,7 @@ async function liveWaiver(J,B,wk,started){const now=Date.now();if(WAIV&&now-WAIV
   for(const w of [tw+1,tw+2,tw+3])if(w<=18&&!LPRJN.f[w]){try{LPRJN.f[w]=await J(B+'/projections/nfl/regular/'+LM.season+'/'+w)}catch(e){LPRJN.f[w]={}}}
   WAIV=calcWaiver(tw,LPRJN.d,LOCK,LPRJN.f);WAIVT=now}
 let WPF=null;
-function calcWaiver(tw,PRJ,LOCK,FUT){PRJ=normPrj(PRJ);LOCK=LOCK||new Set();FUT=FUT||{};const SC=LM.SC,P=LM.players,SKILL=Object.assign({},LM.SCO||SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
+function calcWaiver(tw,PRJ,LOCK,FUT){PRJ=normPrj(PRJ);LOCK=LOCK||new Set();FUT=FUT||{};const SC=LM.SC,P=LM.players,SKILL=Object.assign({},LM.SCO||SC,(()=>{const A=(LM.scoringOverride&&LM.scoringOverride.all)||{},F=Number.isFinite(A.rush_fd)&&A.rush_fd>=0&&A.rush_fd<=5?A.rush_fd:.5;return {fum:A.fum??0,rush_fd:F,rec_fd:F,pass_fd:A.pass_fd??0}})()),QBS=Object.assign({},SKILL,{pass_sack:0,pass_inc:0,pass_int:-2});
   const PG={QB:'QB',RB:'RB',FB:'RB',TE:'TE',WR:'WR',K:'K',DL:'DL',DE:'DL',DT:'DL',NT:'DL',LB:'LB',ILB:'LB',OLB:'LB',DB:'DB',CB:'DB',S:'DB',SS:'DB',FS:'DB',DEF:'DEF'};
   const pts=(s,sc)=>{let v=0;for(const k in sc)if(s[k])v+=sc[k]*s[k];return v};
   const OA=oppAll(),rostered=new Set();const ridOf={};for(const r of (LROS||[]))for(const pid of (r.players||[])){rostered.add(pid);ridOf[pid]=r.roster_id}
@@ -3329,7 +3329,8 @@ V.hubo=vHubOrig;VNAMES.hubo=['Übersicht','Overview'];
 WVIEWS[0]='hubo';
 
 /* render() um die zweite Ansicht ergänzen */
-{const r0=render;render=function(){r0();try{renderPane2()}catch(e){console.error(e)}}}
+function wkFocus(){document.querySelectorAll('.wk').forEach(w=>{const o=w.querySelector('.on');if(o)w.scrollLeft=o.offsetLeft-w.offsetLeft-(w.clientWidth-o.offsetWidth)/2})}
+{const r0=render;render=function(){r0();try{renderPane2()}catch(e){console.error(e)}try{wkFocus()}catch(_){}}}
 
 </script>
 </body>

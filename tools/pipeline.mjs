@@ -82,10 +82,9 @@ function normProj(s) {
 }
 var IDP_GROUPS = ["DL", "LB", "DB"];
 var isIdpKey = (k) => k.startsWith("idp_");
-var FD_VALUES = [0, 0.5, 1];
 function fdBonus(ov) {
   const v = ov?.all?.rush_fd;
-  return v != null && FD_VALUES.includes(v) ? v : 0.5;
+  return v != null && Number.isFinite(v) && v >= 0 && v <= 5 ? v : 0.5;
 }
 var STOP_KEYS = ["def_forced_punts", "def_4_and_stop"];
 var DEF_EXTRA = ["sack", "sack_yd", "int", "int_ret_yd", "fum_rec", "fum_ret_yd", "ff", "safe", "blk_kick", "blk_kick_ret_yd", "fg_ret_yd", "qb_hit", "tkl", "tkl_ast", "tkl_loss", "tkl_solo", "fum_rec_td", "def_td", "st_td"];
@@ -1146,7 +1145,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "e83a34ae3ae5" : "dev";
+var ENGINE = true ? "c7f7cd181da2" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

@@ -92,7 +92,17 @@ export async function openEditor(o: {
   closeEditor();
   const root = document.createElement('div'); root.id = 'ffe'; document.documentElement.appendChild(root);
   if (o.asTab) { root.classList.add('tab'); const h = document.querySelector('header'); root.style.setProperty('--ffe-top', `${h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 0}px`); }
-  const close = () => { if (!root.isConnected) return; root.remove(); document.body.style.overflow = ''; if (current === close) current = null; o.onClose?.(); };
+  const reallyClose = () => { if (!root.isConnected) return; root.remove(); document.body.style.overflow = ''; if (current === close) current = null; window.removeEventListener('beforeunload', onUnload); o.onClose?.(); };
+  // Ungespeicherte Änderungen: vor dem Verlassen fragen (OK = speichern, Abbrechen = verwerfen); beim Schließen des Browsers warnt der Browser
+  let dirty = () => false, saveNow: () => Promise<boolean> = async () => true;
+  const onUnload = (e: BeforeUnloadEvent) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
+  window.addEventListener('beforeunload', onUnload);
+  const close = () => {
+    if (root.isConnected && dirty() && window.confirm(T('Du hast die Aufstellung geändert. Jetzt speichern?\n\nOK = speichern · Abbrechen = Änderungen verwerfen', 'You changed the lineup. Save now?\n\nOK = save · Cancel = discard changes'))) {
+      void saveNow().then(ok => { if (!ok) reallyClose(); }); return;
+    }
+    reallyClose();
+  };
   current = close;
   document.body.style.overflow = 'hidden';
   injectCss();
@@ -141,6 +151,8 @@ export async function openEditor(o: {
     }
   };
   init();
+  let base = JSON.stringify([starters, ol]);
+  dirty = () => rid != null && JSON.stringify([starters, ol]) !== base;
   // Startberechtigt: Kader ohne Taxi Squad und IR
   const roster = () => { const r = (R as any[]).find(r => r.roster_id === rid) || { players: [] }, ex = new Set([...(r.taxi || []), ...(r.reserve || [])]); return { players: (r.players || []).filter((p: string) => !ex.has(p)), ex: [...ex] as string[] }; };
   const teamOf = (pid: string) => (/^[A-Z]{2,3}$/.test(pid) ? pid : P[pid]?.team) || '';
@@ -324,12 +336,43 @@ export async function openEditor(o: {
     return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : ''}${lk ? T(' · läuft', ' · live') : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
   }
 
+  /** Speichern (Server oder Browser); true = gespeichert. Danach lädt die App neu (onSaved). */
+  saveNow = async () => {
+    if (o.cloud) {
+      const b = root.querySelector<HTMLButtonElement>('#ffe-save'); if (b) { b.disabled = true; b.textContent = T('Speichert …', 'Saving …'); }
+      const err = await o.cloud.save(week, starters.slice(), ol);
+      if (err) { msg = `${T('Nicht gespeichert', 'Not saved')}: ${err.replace(/(Spieler|Player) (\S+)/, (_m, w, id) => `${w} ${nameOf(id)}`)}`; if (root.isConnected) render(); else window.alert(msg); return false; }
+    } else {
+      const w = String(week), r = String(rid);
+      (o.store.lineups[w] ||= {})[r] = starters.slice();
+      if (ol.kind === 'team' && !ol.team) { if (o.store.ol[w]) delete o.store.ol[w][r]; } else (o.store.ol[w] ||= {})[r] = ol;
+      o.saveStore(o.store);
+    }
+    base = JSON.stringify([starters, ol]); reallyClose(); o.onSaved(); return true;
+  };
+
+  /** Normale Aufstellungsliste: Kaderplatz links, Spieler mit Position · Team, Punkte rechts; antippen = Alternativen */
+  function listHtml() {
+    const row = (i: number) => {
+      const sl = slots[i], pid = starters[i], empty = !pid || pid === '0', off = OFFSLOTS.has(sl), pt = empty ? null : ptsOf(pid), lk = !empty && locked(pid);
+      const p = empty ? {} : (P[pid] || {}), tm = empty ? '' : teamOf(pid), bye = !!tm && !playing.has(tm);
+      const selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk;
+      return `<div class="lrow ${off ? 'o' : 'd'}${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
+        + `<span class="sb">${esc(SPOT[sl] || LABEL[sl] || sl)}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(posOf(pid))} · ${esc(tm || 'FA')}${bye ? ' · BYE' : ''}${(p as any).injury_status ? ` · <em class="inj">${esc((p as any).injury_status)}</em>` : ''}${lk ? T(' · gesperrt', ' · locked') : ''}</small>`}</span>`
+        + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span><span class="ar" aria-hidden="true">›</span></div>`;
+    };
+    const ix = (f: (sl: string) => boolean) => slots.map((_, i) => i).filter(i => f(slots[i]));
+    const sec = (t: string, a: number[]) => a.length ? `<h3 class="lh">${t}</h3><div class="lst">${a.map(row).join('')}</div>` : '';
+    return `<div class="lineup">${sec('Offense', ix(sl => OFFSLOTS.has(sl) && sl !== 'K'))}${sec('Kicker', ix(sl => sl === 'K'))}${sec('Defense', ix(sl => !OFFSLOTS.has(sl)))}</div>`;
+  }
+
   function render() {
     if (rid == null) {
       root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
         <label class="lbl">${T('Welches Team gehört dir?', 'Which team is yours?')}<select id="ffe-team"><option value="">${T('Team wählen', 'Pick team')}</option>${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select></label></div>`;
       root.querySelector('.x')!.addEventListener('click', close);
-      root.querySelector('#ffe-team')!.addEventListener('change', e => { rid = +(e.target as HTMLSelectElement).value || null; init(); render(); });
+      root.querySelector('#ffe-team')!.addEventListener('change', e => { rid = +(e.target as HTMLSelectElement).value || null; init(); base = JSON.stringify([starters, ol]); render(); });
       return;
     }
     const me = teams.find(t => t.id === rid), on = new Set(starters);
@@ -343,9 +386,9 @@ export async function openEditor(o: {
     root.innerHTML = `<div class="ffe-in">
       <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
       <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
-      <p class="hint">${T('Spieler ziehen (Bank ↔ Feld) oder einen Spieler auf dem Feld antippen und aus den passenden Alternativen wählen.', 'Drag players (bench ↔ field) or tap a player on the field and choose from the eligible alternatives.')}</p>
+      <p class="hint">${T('Spieler antippen und aus den passenden Alternativen wählen – oder einen Bankspieler antippen und dann den Platz. Punkte: grau = Prognose, farbig = gespielt.', 'Tap a player and choose from the eligible alternatives – or tap a bench player, then the slot. Points: gray = projection, colored = played.')}</p>
       <div class="grid">
-        ${oppRow()}<div class="fwrap">${fieldSvg()}</div>
+        <div class="main">${oppRow()}${listHtml()}</div>
         <div class="side">
           <div class="bench z" data-bench="1"><h3>${T('Bank', 'Bench')}</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || `<p class="note">${T('Alle Spieler stehen auf dem Feld.', 'All players are on the field.')}</p>`}${roster().ex.length ? `<p class="note">${T('Taxi Squad und IR (nicht startberechtigt)', 'Taxi squad and IR (not eligible)')}: ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
           <div class="olbox"><h3>Offensive Line</h3>
@@ -359,11 +402,10 @@ export async function openEditor(o: {
         </div>
       </div>
       <div class="err">${esc(trList([...errs, ...olErr]).slice(0, 4).join(' · ') || msg)}</div>
-      <footer><button class="opt" id="ffe-opt" title="${T('Beste Aufstellung nach Duell-Wertung', 'Best lineup under duel scoring')}">${T('Optimal', 'Optimize')}</button><button class="sec" id="ffe-reset" title="${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}">${T('Wie Sleeper', 'From Sleeper')}</button><button id="ffe-save"${errs.length || olErr.length ? ' disabled' : ''}>${T('Speichern', 'Save')}</button></footer>
+      <footer><button class="opt" id="ffe-opt" title="${T('Beste Aufstellung nach Duell-Wertung', 'Best lineup under duel scoring')}">${T('Optimal', 'Optimize')}</button><button class="sec" id="ffe-reset" title="${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}">${T('Wie Sleeper', 'From Sleeper')}</button><button id="ffe-save" class="${dirty() ? 'dirty' : ''}"${errs.length || olErr.length ? ' disabled' : ''}>${dirty() ? T('Änderungen speichern', 'Save changes') : T('Gespeichert', 'Saved')}</button></footer>
       <p class="note">${o.cloud ? T('Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.', 'Saved for the whole league. The server also checks players whose game has started.') : T('Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.', 'Saved only in this browser. Sign in to make the lineup count for the whole league.')}</p>
     </div>`;
     bind();
-    placeLabels();
   }
 
   // ---------- Platzieren ----------
@@ -390,18 +432,7 @@ export async function openEditor(o: {
     root.querySelector('.x')!.addEventListener('click', close);
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen (noch nicht gespeichert).', 'Sleeper lineup applied (not saved yet).'); render(); });
-    root.querySelector('#ffe-save')!.addEventListener('click', async () => {
-      if (o.cloud) {
-        const b = root.querySelector<HTMLButtonElement>('#ffe-save')!; b.disabled = true; b.textContent = T('Speichert …', 'Saving …');
-        const err = await o.cloud.save(week, starters.slice(), ol);
-        if (err) { msg = `${T('Nicht gespeichert', 'Not saved')}: ${err.replace(/(Spieler|Player) (\S+)/, (_m, w, id) => `${w} ${nameOf(id)}`)}`; render(); return; }
-        return o.onSaved();
-      }
-      const w = String(week), r = String(rid);
-      (o.store.lineups[w] ||= {})[r] = starters.slice();
-      if (ol.kind === 'team' && !ol.team) { if (o.store.ol[w]) delete o.store.ol[w][r]; } else (o.store.ol[w] ||= {})[r] = ol;
-      o.saveStore(o.store); o.onSaved();
-    });
+    root.querySelector('#ffe-save')!.addEventListener('click', () => { void saveNow(); });
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));
     root.querySelector('#ffe-olt')?.addEventListener('change', e => { ol = { kind: 'team', team: (e.target as HTMLSelectElement).value }; render(); });
     // OL-Blöcke auf dem Feld antippen → OL-Auswahl öffnen
@@ -409,9 +440,9 @@ export async function openEditor(o: {
     const q = root.querySelector<HTMLInputElement>('#ffe-olq');
     q?.addEventListener('input', () => { olq = q.value; const pos = q.selectionStart; render(); const n = root.querySelector<HTMLInputElement>('#ffe-olq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
 
-    const drags = root.querySelectorAll<HTMLElement | SVGElement>('[data-pid], [data-olp], g[data-slot], g[data-ol]');
+    const drags = root.querySelectorAll<HTMLElement | SVGElement>('[data-pid], [data-olp], [data-slot], g[data-ol]');
     drags.forEach(el => el.addEventListener('pointerdown', (ev: Event) => startDrag(ev as PointerEvent, el)));
-    root.querySelectorAll<SVGGElement>('g[data-slot]').forEach(g => g.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') { e.preventDefault(); if (!tapTarget(g)) openPicker(+g.dataset.slot!); } }));
+    root.querySelectorAll<HTMLElement>('[data-slot]').forEach(g => g.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') { e.preventDefault(); if (!tapTarget(g)) openPicker(+g.dataset.slot!); } }));
   }
   type Src = { pid: string; from: number | null; ol: boolean; olFrom: number | null };
   function srcOf(el: Element): Src | null {
@@ -435,7 +466,7 @@ export async function openEditor(o: {
     if (!s.ol && locked(s.pid)) { msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY; let ghost: HTMLDivElement | null = null, over: Element | null = null;
-    const zones = () => root.querySelectorAll(s.ol ? 'g[data-ol]' : 'g[data-slot]');
+    const zones = () => root.querySelectorAll(s.ol ? 'g[data-ol]' : '[data-slot]');
     const ok = (z: Element) => s.ol ? true : (() => { const j = +(z as HTMLElement).dataset.slot!; return okFor(slots[j], s.pid) && !locked(starters[j]); })();
     const move = (e: PointerEvent) => {
       if (!ghost && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
@@ -447,7 +478,7 @@ export async function openEditor(o: {
       }
       ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
       if (e.clientY > innerHeight - 50) root.scrollBy(0, 14); else if (e.clientY < 50) root.scrollBy(0, -14);
-      const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('g[data-slot],g[data-ol],[data-bench]') || null;
+      const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot],g[data-ol],[data-bench]') || null;
       if (t !== over) { over?.classList.remove('over'); over = t; over?.classList.add('over'); }
     };
     const off = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); };
@@ -502,13 +533,34 @@ function injectCss() {
 #ffe .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--k-mute,#4b5260);margin:6px 0 2px}#ffe .meta b{color:#e0142a}
 #ffe .hint{font-size:13px;color:var(--k-mute,#6b7280);margin:4px 0 10px}#ffe .note{font-size:12.5px;color:var(--k-mute,#6b7280);margin:6px 0}
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#ffe .lineup .lh{margin:14px 0 6px;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--k-mute,#6b7280)}
+#ffe .lst{display:flex;flex-direction:column;border:1px solid var(--k-line,#dde0e6);border-radius:12px;overflow:hidden;background:var(--k-surface,#fff)}
+#ffe .lrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto 14px;align-items:center;gap:10px;min-height:56px;padding:6px 12px;border-top:1px solid var(--k-line,#dde0e6);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#ffe .lrow:first-child{border-top:0}
+#ffe .lrow:hover{background:var(--k-surface2,#f5f6f8)}
+#ffe .lrow:focus-visible{outline:3px solid var(--k-ink,#14171c);outline-offset:-3px}
+#ffe .lrow .sb{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 6px;border-radius:7px;font:800 12px system-ui,sans-serif;color:#fff;background:#d1001f;text-align:center}
+#ffe .lrow.d .sb{background:#0b8f80}
+#ffe .lrow .pn{display:flex;flex-direction:column;min-width:0}
+#ffe .lrow .pn b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k-ink,#14171c)}
+#ffe .lrow .pn small{font-size:12px;color:var(--k-mute,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ffe .lrow .pn i{color:var(--k-mute,#6b7280)}
+#ffe .lrow .inj{color:#d1001f;font-style:normal;font-weight:700}
+#ffe .lrow .pp{font:800 16px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}
+#ffe .lrow .pp.act{font-style:normal;color:#d1001f}#ffe .lrow.d .pp.act{color:#0b8f80}
+#ffe .lrow .ar{color:var(--k-mute,#9aa2ae);font-size:18px}
+#ffe .lrow.e .sb{background:transparent;color:#d1001f;border:1.5px dashed currentColor}#ffe .lrow.d.e .sb{color:#0b8f80}
+#ffe .lrow.lk{opacity:.7}
+#ffe .lrow.hint,#ffe .lrow.ok{background:color-mix(in srgb,#0b8f80 10%,transparent)}
+#ffe .lrow.over{background:color-mix(in srgb,#0b8f80 22%,transparent)}
+#ffe footer #ffe-save.dirty{background:#d1001f!important;border-color:#d1001f!important;color:#fff!important}
 @media(min-width:860px){#ffe .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:var(--k-surface2,#f7f8fa);padding-bottom:4px}
 #ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:pan-y}
 #ffe .opprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px auto 8px;max-width:520px;font-size:13px}
 #ffe .opprow .on{flex:1 1 100%;color:var(--k-mute,#6b7280)}#ffe .opprow .on b{color:var(--k-ink,#14171c)}
 #ffe .opprow .grp{display:flex;gap:6px}
-#ffe .opprow .oc{display:inline-flex;align-items:baseline;gap:4px;min-height:30px;padding:4px 10px;border-radius:8px;font-weight:700;font-size:12.5px;background:var(--k-s2,#f1f3f6)}
+#ffe .opprow .oc{display:inline-flex;align-items:baseline;gap:4px;min-height:30px;padding:4px 10px;border-radius:8px;font-weight:700;font-size:12.5px;background:var(--k-surface2,#f1f3f6);color:var(--k-ink,#14171c);border:1px solid var(--k-line,#dde0e6)}
 #ffe .opprow .oc b{font-size:15px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
 #ffe .fld{--pb-bg:#f7f4ea;--pb-grid:rgba(40,70,120,.13);--pb-grid2:rgba(40,70,120,.22);--pb-ink:#1b2431;--pb-mute:#667083;--pb-route:rgba(209,0,31,.55)}
 html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);--pb-grid2:rgba(235,245,238,.18);--pb-ink:#eef3ef;--pb-mute:#a9b6ae;--pb-route:rgba(255,120,130,.6)}

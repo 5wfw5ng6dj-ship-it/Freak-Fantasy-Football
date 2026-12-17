@@ -389,12 +389,20 @@ export async function openEditor(o: {
   /** Duell-Gruppe nach echter Position (leere Plätze nach Kaderplatz-Typ) */
   const GRP: Record<string, string> = { QB: 'QB', RB: 'RBTE', TE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB', K: 'K', DEF: 'DEF' };
   const SLOTGRP: Record<string, string> = { QB: 'QB', SUPER_FLEX: 'QB', RB: 'RBTE', TE: 'RBTE', WRRB_FLEX: 'RBTE', FLEX: 'RBTE', WR: 'WR', REC_FLEX: 'WR', K: 'K', DEF: 'DEF', IDP_FLEX: 'LB' };
-  const grpOf = (i: number) => { const pid = starters[i], sl = slots[i]; if (pid && pid !== '0') { const g = GRP[GROUP[posOf(pid)] || '']; if (g) return g; } return SLOTGRP[sl] || GRP[GROUP[sl] || ''] || 'LB'; };
+  const OFFGS = new Set(['QB', 'RBTE', 'WR']);
+  const posList = (pid: string) => [P[pid]?.position, ...((P[pid]?.fantasy_positions || []) as string[])].filter((x, k, a) => x && a.indexOf(x) === k) as string[];
+  // wie die Berechnung (build.ts group): fester Platz zählt für die Gruppe des Platzes, Flex-Plätze für die Position des Spielers
+  const grpOf = (i: number) => {
+    const pid = starters[i], sl = slots[i], filled = !!pid && pid !== '0';
+    if (filled && /^(FLEX|REC_FLEX|SUPER_FLEX|WRRB_FLEX)$/.test(sl)) { for (const f of posList(pid)) { const g = GRP[GROUP[f] || '']; if (g && OFFGS.has(g)) return g; } }
+    if (filled && sl === 'IDP_FLEX') { const g = GRP[GROUP[posOf(pid)] || '']; if (g) return g; }
+    return SLOTGRP[sl] || GRP[GROUP[sl] || ''] || 'LB';
+  };
   const GNAME: Record<string, [string, string]> = { QB: ['QB', 'QB'], RBTE: ['RB + TE', 'RB + TE'], WR: ['WR', 'WR'], DL: ['DL', 'DL'], LB: ['LB', 'LB'], DB: ['DB', 'DB'] };
   function oppCounts() {
     // Zahl je Gruppe und Punkte: beendete Spiele mit echten Punkten (Kennung 'fin'), sonst Prognose
     const op = oppSide(), c: Record<string, number> = {}, pt: Record<string, number> = {}, fin: Record<string, number> = {};
-    for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) { const g = GRP[GROUP[q[1]] || GROUP[q[2]] || '']; if (!g) continue; c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); if (q[8] === 'fin') fin[g] = (fin[g] || 0) + 1; }
+    for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) { const g = ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || '']; if (!g) continue; c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); if (q[8] === 'fin') fin[g] = (fin[g] || 0) + 1; }
     return { c, pt, fin, has: !!op };
   }
 
@@ -402,11 +410,13 @@ export async function openEditor(o: {
   function listHtml() {
     const row = (i: number) => {
       const sl = slots[i], pid = starters[i], empty = !pid || pid === '0', pt = empty ? null : ptsOf(pid), lk = !empty && locked(pid);
-      const p: any = empty ? {} : (P[pid] || {}), tm = empty ? '' : teamOf(pid), g = empty ? (GROUP[sl] || '') : (GROUP[posOf(pid)] || ''), col = PCOL[g] || '#c9ced6';
+      const p: any = empty ? {} : (P[pid] || {}), tm = empty ? '' : teamOf(pid), gg = grpOf(i);
+      const g = gg === 'RBTE' ? (empty ? (GROUP[sl] === 'TE' ? 'TE' : 'RB') : (GROUP[posOf(pid)] === 'TE' ? 'TE' : 'RB')) : gg, col = PCOL[g] || '#c9ced6';
+      const pl = empty ? '' : posList(pid).filter(x => x !== 'DEF').join('/') || posOf(pid);
       const flex = /FLEX/.test(sl), selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk, kt = empty ? '' : kickTxt(tm);
       return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
-        + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g || posOf(pid)))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
-        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(posOf(pid))} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}</small>${kt ? `<small class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</small>` : ''}`}</span>`
+        + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g === 'K' || g === 'DEF' ? posOf(pid) : g))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}</small>${kt ? `<small class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</small>` : ''}`}</span>`
         + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
     const { c, pt, fin, has } = oppCounts();

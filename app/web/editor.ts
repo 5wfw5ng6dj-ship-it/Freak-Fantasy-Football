@@ -418,7 +418,14 @@ export async function openEditor(o: {
       return `<div class="lu-ob" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Gegner in diesem Duell', 'Opponent in this duel')}"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span><span class="lu-dots">${'<i></i>'.repeat(Math.min(n, 8))}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
     };
     const idx = (gs: string[]) => slots.map((_, i) => i).filter(i => gs.includes(grpOf(i)));
-    const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw"><div class="lst">${a.map(row).join('')}</div>${opp.length ? bar(opp) : ''}</div></div>` : ''; };
+    // Strich links vom Gegnerkasten: eigene Punkte (erzielt bzw. Prognose) im Verhältnis zum Gegner; voll = du punktest bzw. stoppst ihn
+    const meter = (a: number[], opp: string[]) => {
+      if (!has) return '';
+      const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = opp.reduce((x, g) => x + (pt[g] || 0), 0);
+      const fr = ov > 0 ? Math.min(1, me / ov) : 1, win = me >= ov;
+      return `<div class="lu-me${win ? ' win' : ''}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)}"><small>${f1(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
+    };
+    const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${opp.length && has ? ' m' : ''}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}</div></div>` : ''; };
     const MODES: Record<number, [string[], string[], string, string][]> = {
       3: [[['QB'], ['DL'], T('Duell 1 · Passspiel', 'Duel 1 · Pass game'), 'QB ↔ DL'], [['RBTE'], ['LB'], T('Duell 2 · Laufspiel', 'Duel 2 · Ground game'), 'RB+TE ↔ LB'], [['WR'], ['DB'], T('Duell 3 · Passempfänger', 'Duel 3 · Receivers'), 'WR ↔ DB']],
       1: [[['RBTE', 'WR'], ['DL', 'LB', 'DB'], T('Duell · Offense gegen IDP', 'Duel · Offense vs IDP'), 'RB+TE+WR ↔ DL+LB+DB']],
@@ -612,6 +619,13 @@ function injectCss() {
 #ffe .lu-b{display:block;margin:6px 0 10px}
 #ffe .lu-bt{font:800 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--k-mute,#6b7280);margin:0 0 4px 2px}
 #ffe .lu-bt:empty{display:none}
+#ffe .lu-bw.m{align-items:start}
+#ffe .lu-side{display:flex;gap:4px;align-items:stretch}
+#ffe .lu-me{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0}
+#ffe .lu-me small{font:800 9.5px/1 system-ui,sans-serif;color:var(--k-ink,#14171c);font-variant-numeric:tabular-nums;white-space:nowrap}
+#ffe .lu-me .tr{position:relative;flex:1;width:5px;border-radius:3px;background:var(--k-line,#dde0e6);overflow:hidden}
+#ffe .lu-me .tr i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;background:var(--k-mute,#8a919c)}
+#ffe .lu-me.win .tr i{background:#16a34a}
 #ffe .lu-bw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 #ffe .lst{display:flex;flex-direction:column;border:1px solid var(--k-line,#dde0e6);border-radius:12px;overflow:hidden;background:var(--k-surface,#fff)}
 #ffe .lrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:58px;padding:6px 12px 6px 8px;border-top:1px solid var(--k-line,#dde0e6);border-left:5px solid var(--pc);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}

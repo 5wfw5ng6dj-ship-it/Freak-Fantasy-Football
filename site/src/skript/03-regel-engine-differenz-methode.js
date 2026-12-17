@@ -14,7 +14,7 @@ function groups(side){const g={QB:0,RBTE:0,WR:0,DL:0,LB:0,DB:0,K:0};for(const p 
 function attack(me,op){
   const a=groups(me),b=groups(op);
   const n=NS(),floor=Math.max(0,a.K/n-op.st/n);
-  // ohne IDP-Gegner (d = '') punktet die Gruppe direkt: volle Punkte inkl. OL-Boost, kein K-Boden
+  // ohne IDP-Gegner (d = '') punktet die Gruppe direkt: volle Punkte inkl. OL-Boost, kein K-Floor
   const duels=PAIR.map(([o,d,lo,ld])=>{const O=a[o],Dv=d?b[d]:0,ex=O-Dv;return{lo,ld,O,D:Dv,ex,val:d?Math.max(ex,floor):O,fg:d?ex<floor:false,direct:!d,op:(me.pe||me.p).filter(p=>inG(p[2],o)),dp:d?(op.pe||op.p).filter(p=>inG(p[2],d)):[]}});
   const total=duels.reduce((s,x)=>s+x.val,0)+me.bp;
   return{duels,floor,bp:me.bp,total,K:a.K,off:a.QB+a.RBTE+a.WR};

@@ -41,7 +41,7 @@ function flowHTML(r,flip){
     s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 10px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 10px var(--fnum)">${f1(SR)}</text>`;
     if(FLOWLIVE&&(Ls.pend||Rs.pend))s+=`<text x="176" y="${bb+21}" text-anchor="end" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Ls.pend?'+'+f1(Ls.pend):''}</text><text x="184" y="${bb+21}" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Rs.pend?'+'+f1(Rs.pend):''}</text>`;
     const rc=atkL?CL:CRt,dy=FLOWLIVE&&(Ls.pend||Rs.pend)?8:0;
-    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · K-Boden','stopped · K floor'):L('Überschuss','surplus')}</text>`;
+    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · K-Floor','stopped · K floor'):L('Überschuss','surplus')}</text>`;
     const id='f'+(BKDN++);BKD[id]={h:`<div class="bk">${breakdown(x,flip)}</div>`,t:`${flip?x.ld:x.lo} vs ${flip?x.lo:x.ld}`};
     return `<button class="flow" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
 

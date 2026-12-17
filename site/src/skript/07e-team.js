@@ -10,7 +10,7 @@ function bigplays(t,id){
 function allstops(t,id){
   const rows=t.log.map(l=>{const n=l.ro.duels.filter(x=>!x.direct&&x.ex<=0).length;return `<div class="wrow"><span class="wl"><b>${L('Wo.','Wk')} ${l.w}</b><a href="#woche" data-week="${l.w}">${esc(nm(l.op))}</a></span><span class="dots">${PAIR.map((p,k)=>p[1]?`<span class="${l.ro.duels[k].ex<=0?'on':''}">${esc(p[3])}</span>`:'').join('')}</span><span class="wr"><span class="st ${n===NS()?'ok':'no'}">${n}/${NS()}</span></span></div>`}).join('');
   const all=t.log.filter(l=>l.ro.duels.every(x=>x.direct||x.ex<=0)).length,tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>!d.direct&&d.ex<=0).length,0),rk=1+Object.values(T).filter(x=>tot(x)>tot(t)).length;
-  return panel(id,L('Stopps pro Woche','Stops per week'),`${all}/${t.log.length} ${NS()>1?L(`Wochen alle ${NW(NS())} gestoppt`,`weeks all ${NW(NS())} stopped`):L('Wochen gestoppt','weeks stopped')} · ${tot(t)} ${L('Stopps gesamt','stops total')} (${L('Platz','rank')} ${rk}/${Object.keys(T).length}) · ${L('markiert = Duell gestoppt','marked = duel stopped')}`,rows);
+  return panel(id,L('Stops pro Woche','Stops per week'),`${all}/${t.log.length} ${NS()>1?L(`Wochen alle ${NW(NS())} gestoppt`,`weeks all ${NW(NS())} stopped`):L('Wochen gestoppt','weeks stopped')} · ${tot(t)} ${L('Stops gesamt','stops total')} (${L('Platz','rank')} ${rk}/${Object.keys(T).length}) · ${L('markiert = Duell gestoppt','marked = duel stopped')}`,rows);
 }
 
 function tnav(id,key){const list=Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)),i=list.findIndex(x=>x.id===id),p=list[(i-1+list.length)%list.length],n=list[(i+1)%list.length];
@@ -37,7 +37,7 @@ function vTeam(){
   return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}<h2>${esc(t.mgr)}: ${t.W}-${t.L}${t.T?'-'+t.T:''}, Seed ${t.seed}</h2>
   <p class="lead">${t.name?esc(t.name)+' · ':''}Division ${esc(t.div)} · Original ${t.oW}-${t.oL} · ${f1(t.PF)} ${L('Duell-Punkte','duel points')}, ${f1(t.PA)} ${L('kassiert','against')}.</p>
   ${nextLine(t)}${waiverCard(id)}
-  <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Boden.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
+  <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Floor.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
   ${teamViz(t,won,stop,n)}
   ${PAIR.map((p,k)=>weekly(t,k,false,'o'+k)).join('')}${bigplays(t,'o3')}
   ${PAIR.map((p,k)=>p[1]?weekly(t,k,true,'d'+k):'').join('')}${allstops(t,'d3')}

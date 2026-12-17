@@ -37,6 +37,7 @@ const isQ=w=>typeof w==='string'&&w[0]==='q',futOf=w=>isQ(w)?(D.fut||[]).findInd
 function curList(){let w=state.week;if(isQ(w)&&futOf(w)<0){w=state.week=RN?'p':null}if(w!=null&&w!=='p'&&!isQ(w)&&!(+w>=1&&+w<=D.weeks.length))w=state.week=RN?'p':null;if(w==='p'&&!RN)w=state.week=null;if(w==='p')return RN;const i=futOf(w);if(i>=0)return RF[i];return R[(+w||D.weeks.length)-1]||R[R.length-1]}
 try{const s=JSON.parse(localStorage.getItem('duell-ui')||'{}');state={...state,...s}}catch(e){}
 if(!state.lang){try{const g=localStorage.getItem('ffl-lang');if(g)state.lang=g}catch(_){}}if(state.lang==='en')LANG='en';delete state.me;
+if(!/\/app\//.test(location.pathname))try{localStorage.setItem('ffl-root','1')}catch(_){} // Besucher der Liga-Seite: Startseite leitet künftig direkt weiter
 const LOOKS=['silver'];if(!LOOKS.includes(state.look))state.look='silver';document.documentElement.dataset.look=state.look;
 let JN={};const jn=(n,c='')=>JN[n]?`<span class="jn ${c}">${esc(JN[n])}</span>`:'';const DEFG={DL:1,LB:1,DB:1};let PINFO={};
 const save=()=>{try{localStorage.setItem('duell-ui',JSON.stringify(state))}catch(e){}};

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Freak Fantasy Football – IDP vs. offense, head to head</title>
+<meta name="description" content="A second scoring mode for your Sleeper IDP league: your offense plays head-to-head duels against the opposing IDP players. Same rosters, same lineups.">
+<link rel="icon" href="/app/favicon-32.png">
+<link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+<meta property="og:title" content="Freak Fantasy Football">
+<meta property="og:description" content="Your Sleeper IDP league, second scoring: offense and IDP play head-to-head duels.">
+<script>
+/* Weiterleitung: Wer einen Liga-Link (Hash/Parameter) hat oder die Liga-Seite schon kennt, landet direkt dort. ?start zeigt immer die Startseite. */
+(function(){var q=location.search,h=location.hash;if(/[?&]start\b/.test(q))return;
+ if((h&&h.length>1)||/[?&](liga|rohdaten|w|team)=/.test(q)){location.replace('dynasty.html'+q+h);return}
+ try{var ls=localStorage,auth=false;for(var i=0;i<ls.length;i++)if(/^sb-.*-auth-token$/.test(ls.key(i)))auth=true;
+  if(ls.getItem('ffl-root')||(ls.getItem('duell-ui')&&!auth))location.replace('dynasty.html')}catch(e){}
+ try{var l=localStorage.getItem('ffl-lang')||((navigator.language||'').slice(0,2)==='de'?'de':'en');document.documentElement.dataset.l=l;document.documentElement.lang=l}catch(e){}
+ try{if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.mode='dark'}catch(e){}})();
+</script>
+<style>
+@font-face{font-family:IF;src:url(fonts/inter-bli.woff2) format("woff2");font-weight:800 900;font-style:italic}
+@font-face{font-family:IF;src:url(fonts/inter-sbi.woff2) format("woff2");font-weight:600 700;font-style:italic}
+html{--bg:#eef0f3;--s:#fff;--s2:#f5f6f8;--line:#dde0e6;--ink:#13161b;--mute:#5f6672;--acc:#e0142a;--def:#0b8f80;--acc-s:rgba(224,20,42,.1);--def-s:rgba(11,143,128,.12);--gold:#c98a00;--r:14px;--sh:0 1px 2px rgba(16,20,30,.06),0 4px 14px rgba(16,20,30,.06)}
+html[data-mode=dark]{color-scheme:dark;--bg:#0d0f13;--s:#171a20;--s2:#1d2128;--line:#2a2f38;--ink:#e9ecf1;--mute:#9aa2ae;--acc:#ff4458;--def:#2bc6b2;--acc-s:rgba(255,68,88,.14);--def-s:rgba(43,198,178,.14);--gold:#f2b33d;--sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25)}
+html[data-l=de] .en,html[data-l=en] .de{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}
+.w{max-width:1080px;margin:0 auto;padding:0 18px}
+h1,h2,h3,.big,.wm{font-family:IF,system-ui,sans-serif;font-style:italic;font-weight:900;letter-spacing:-.02em;line-height:1.08}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;gap:12px;height:60px}
+.wm{font-size:21px;text-decoration:none;white-space:nowrap}.wm::first-letter{color:var(--acc)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--s);color:var(--ink);font:700 15px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lang button{min-height:36px;padding:0 10px;border:0;background:var(--s);color:var(--mute);font:700 13px system-ui;cursor:pointer}
+html[data-l=de] .lang [data-set=de],html[data-l=en] .lang [data-set=en]{background:var(--ink);color:var(--bg)}
+.hero{padding-top:44px;padding-bottom:18px}
+.hero h1{font-size:clamp(34px,7vw,60px);margin:0 0 14px}
+.hero h1 em{color:var(--acc);font-style:inherit}
+.hero p.lead{font-size:clamp(17px,2.4vw,20px);color:var(--mute);max-width:720px;margin:0 0 22px}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px}
+.path{display:block;padding:18px;border-radius:var(--r);background:var(--s);border:1px solid var(--line);box-shadow:var(--sh);text-decoration:none}
+.path b{display:block;font-size:17px;margin-bottom:4px}
+.path>span{display:block;color:var(--mute);font-size:14.5px}
+.path>span.go{display:inline-block;margin-top:12px;font-weight:800;color:var(--acc)}
+.path.p1{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),var(--sh)}
+section{padding:30px 0}
+h2{font-size:clamp(26px,4.6vw,36px);margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 18px;max-width:720px}
+.duels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.duel{background:var(--s);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.duel .no{font:800 12px system-ui;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.vs{display:flex;align-items:center;gap:10px;margin:10px 0}
+.vs .o,.vs .d{flex:1;text-align:center;padding:12px 6px;border-radius:10px;font-family:IF,system-ui;font-style:italic;font-weight:900;font-size:24px}
+.vs .o{background:var(--acc-s);color:var(--acc)}.vs .d{background:var(--def-s);color:var(--def)}
+.vs .o small,.vs .d small{display:block;font:600 12px system-ui;font-style:normal;color:var(--mute);margin-top:2px}
+.vs i{font:900 14px IF,system-ui;color:var(--mute)}
+.duel p{margin:0;color:var(--mute);font-size:14.5px}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;counter-reset:s}
+.step{background:var(--s);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 16px 58px;position:relative;box-shadow:var(--sh)}
+.step:before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:9px;background:var(--ink);color:var(--bg);font:900 16px/30px IF,system-ui;font-style:italic;text-align:center}
+.step h3{font-size:19px;margin:2px 0 4px}
+.step p{margin:0;color:var(--mute);font-size:15px}
+.calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--s);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh)}
+.panel h3{font-size:18px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:118px 1fr 58px;align-items:center;gap:10px;margin:6px 0}
+.row label{font-size:14px;font-weight:600}
+.row output{font:800 15px system-ui;text-align:right;font-variant-numeric:tabular-nums}
+.row.o label{color:var(--acc)}.row.d label{color:var(--def)}
+input[type=range]{width:100%;accent-color:var(--ink);height:28px}
+.grp{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.grp:first-of-type{border:0;margin:0;padding:0}
+.gt{font:800 12px system-ui;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin:4px 0}
+.res .line{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.res .line .x{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.res .line b{font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--s2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar i.fg{background:var(--gold)}
+.tag{display:inline-block;font:800 11px system-ui;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.tag.fg{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold)}
+.tag.ok{background:var(--acc-s);color:var(--acc)}
+.tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:12px}
+.tot .big{font-size:40px}
+.verdict{margin-top:10px;padding:12px;border-radius:10px;font-weight:700;background:var(--s2)}
+.verdict.win{background:var(--acc-s);color:var(--acc)}
+.verdict.loss{background:var(--def-s);color:var(--def)}
+.gl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;margin:0}
+.gl div{padding:10px 0;border-bottom:1px solid var(--line)}
+.gl dt{font-weight:800}.gl dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cta{text-align:center;padding:36px 0 46px}
+.cta .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+footer{border-top:1px solid var(--line);padding:18px 0 30px;color:var(--mute);font-size:14px}
+footer .w{display:flex;flex-wrap:wrap;gap:8px 18px}
+@media(max-width:820px){.duels,.how{grid-template-columns:1fr}.calc{grid-template-columns:1fr}.steps,.gl{grid-template-columns:1fr}}
+@media(max-width:560px){.paths{grid-template-columns:1fr}.hero{padding-top:28px}header .hide-s{display:none}.row{grid-template-columns:96px 1fr 52px}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a class="wm" href="/?start">Freak Fantasy Football</a><span class="sp"></span>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-set="de">DE</button><button type="button" data-set="en">EN</button></div>
+  <a class="btn sm" href="/app/"><span class="de">Anmelden</span><span class="en">Sign in</span></a>
+</div></header>
+
+<main>
+<div class="w hero">
+  <h1><span class="de">Deine IDP-Liga.<br><em>Offense gegen IDP</em>, Kopf an Kopf.</span><span class="en">Your IDP league.<br><em>Offense vs. IDP</em>, head to head.</span></h1>
+  <p class="lead"><span class="de">Freak Fantasy Football ist eine zweite Wertung für deine Sleeper-IDP-Liga. Gleiche Kader, gleiche Aufstellung – aber deine Offense muss an den IDP-Spielern des Gegners vorbei. Nur was sie mehr leistet, zählt.</span><span class="en">Freak Fantasy Football is a second scoring mode for your Sleeper IDP league. Same rosters, same lineups – but your offense has to get past your opponent’s IDP players. Only what it does beyond them counts.</span></p>
+  <div class="paths">
+    <a class="path p1" href="/app/"><b><span class="de">Ich habe eine IDP-Liga auf Sleeper</span><span class="en">I have an IDP league on Sleeper</span></b><span><span class="de">Liga verbinden, Mitmanager per Link einladen, parallel zur Sleeper-Saison spielen.</span><span class="en">Connect your league, invite your leaguemates with a link, play alongside your Sleeper season.</span></span><span class="go"><span class="de">Liga verbinden ›</span><span class="en">Connect league ›</span></span></a>
+    <a class="path" href="#so-gehts"><b><span class="de">Ich will erst verstehen, wie es geht</span><span class="en">Show me how it works first</span></b><span><span class="de">Die drei Duelle, der Rechenweg und ein Beispiel zum Ausprobieren.</span><span class="en">The three duels, how scoring works and an example to play with.</span></span><span class="go"><span class="de">So funktioniert’s ›</span><span class="en">How it works ›</span></span></a>
+  </div>
+</div>
+
+<section id="so-gehts"><div class="w">
+  <h2><span class="de">Drei Duelle pro Matchup</span><span class="en">Three duels per matchup</span></h2>
+  <p class="sub"><span class="de">Ein Matchup ist dein ganzes Spiel der Woche. Es besteht aus drei Duellen: Jede Offense-Gruppe spielt gegen die IDP-Gruppe des Gegners, die ihr im echten Football gegenübersteht.</span><span class="en">A matchup is your whole game of the week. It consists of three duels: each offense group plays against the opposing IDP group it would face on a real football field.</span></p>
+  <div class="duels">
+    <div class="duel"><div class="no"><span class="de">Duell 1 · Passspiel</span><span class="en">Duel 1 · Pass game</span></div>
+      <div class="vs"><div class="o">QB<small><span class="de">dein Quarterback</span><span class="en">your quarterback</span></small></div><i>vs</i><div class="d">DL<small><span class="de">ihre D-Line</span><span class="en">their D-line</span></small></div></div>
+      <p><span class="de">Kommt dein Quarterback gegen Pass Rush und Sacks an?</span><span class="en">Can your quarterback beat the pass rush?</span></p></div>
+    <div class="duel"><div class="no"><span class="de">Duell 2 · Laufspiel</span><span class="en">Duel 2 · Ground game</span></div>
+      <div class="vs"><div class="o">RB+TE<small><span class="de">Running Backs, Tight Ends</span><span class="en">running backs, tight ends</span></small></div><i>vs</i><div class="d">LB<small>Linebacker</small></div></div>
+      <p><span class="de">Laufen und fangen deine Backs an den Linebackern vorbei?</span><span class="en">Do your backs run and catch past the linebackers?</span></p></div>
+    <div class="duel"><div class="no"><span class="de">Duell 3 · Passempfänger</span><span class="en">Duel 3 · Receivers</span></div>
+      <div class="vs"><div class="o">WR<small>Wide Receiver</small></div><i>vs</i><div class="d">DB<small><span class="de">Cornerbacks, Safeties</span><span class="en">corners, safeties</span></small></div></div>
+      <p><span class="de">Gewinnen deine Receiver gegen die Secondary?</span><span class="en">Do your receivers beat the secondary?</span></p></div>
+  </div>
+  <p class="note"><span class="de">Ligen mit wenigen IDP-Plätzen spielen mit einem Duell: RB, TE und WR gemeinsam gegen alle IDP-Spieler, der Quarterback punktet direkt.</span><span class="en">Leagues with few IDP spots play one duel instead: RB, TE and WR together against all IDP players, the quarterback scores directly.</span></p>
+</div></section>
+
+<section><div class="w">
+  <h2><span class="de">So entsteht das Ergebnis</span><span class="en">How the score is made</span></h2>
+  <p class="sub"><span class="de">Kein neues Spiel, kein neuer Draft: Die Punkte der Spieler kommen aus deiner Sleeper-Liga. Freak Fantasy Football rechnet sie nur anders zusammen.</span><span class="en">No new game, no new draft: player points come from your Sleeper league. Freak Fantasy Football just adds them up differently.</span></p>
+  <div class="steps">
+    <div class="step"><h3><span class="de">Spieler punkten wie gewohnt</span><span class="en">Players score as usual</span></h3><p><span class="de">Jeder Starter holt Punkte nach dem Scoring deiner Liga, mit kleinen Anpassungen, damit nichts doppelt zählt (z. B. kein Sack-Abzug beim QB, der zählt schon für die Defense).</span><span class="en">Every starter scores by your league’s settings, with small tweaks so nothing counts twice (e.g. no sack penalty for the QB – the sack already counts for the defense).</span></p></div>
+    <div class="step"><h3><span class="de">Nur der Vorsprung zählt</span><span class="en">Only the margin counts</span></h3><p><span class="de">In jedem Duell werden die gegnerischen IDP-Punkte von deinen Offense-Punkten abgezogen. QB 21,4 gegen DL 15,2 bringt dir 6,2.</span><span class="en">In each duel the opposing IDP points are subtracted from your offense points. QB 21.4 vs. DL 15.2 earns you 6.2.</span></p></div>
+    <div class="step"><h3><span class="de">Gestoppt? Dann kickt der Kicker</span><span class="en">Stopped? Your kicker kicks</span></h3><p><span class="de">Bleibt der Vorsprung unter dem Kicker-Floor, ist der Drive gestoppt und das Duell bringt den Floor: deine Kicker-Punkte minus die Stops der gegnerischen Team-Defense, geteilt durch drei.</span><span class="en">If the margin stays below the kicker floor, the drive is stopped and the duel is worth the floor: your kicker points minus the opposing team defense’s stops, divided by three.</span></p></div>
+    <div class="step"><h3><span class="de">Plus Big Plays, dann zählt die Summe</span><span class="en">Add big plays – highest total wins</span></h3><p><span class="de">Interceptions, Fumbles, Safeties und Defense-Touchdowns deiner Team-Defense zählen direkt. Mehr Punkte gewinnt; bei Gleichstand entscheidet die stärkere Offense. Die Offensive Line deines QB-Teams verstärkt oder schwächt Pass- und Laufpunkte um bis zu 20 %.</span><span class="en">Interceptions, fumbles, safeties and defensive touchdowns by your team defense count directly. More points wins; on a tie, the stronger offense wins. Your QB team’s offensive line boosts or weakens passing and rushing points by up to 20%.</span></p></div>
+  </div>
+</div></section>
+
+<section id="beispiel"><div class="w">
+  <h2><span class="de">Probier es aus</span><span class="en">Try it</span></h2>
+  <p class="sub"><span class="de">Ein Beispiel-Angriff mit typischen Wochenwerten. Schieb die Regler – gerechnet wird genau wie in der App.</span><span class="en">An example attack with typical weekly values. Move the sliders – it is calculated exactly like in the app.</span></p>
+  <div class="calc">
+    <div class="panel" id="inp">
+      <div class="grp"><div class="gt"><span class="de">Duell 1</span><span class="en">Duel 1</span></div>
+        <div class="row o"><label for="qb"><span class="de">Dein QB</span><span class="en">Your QB</span></label><input id="qb" type="range" min="0" max="45" step="0.1" value="21.4"><output for="qb"></output></div>
+        <div class="row d"><label for="dl"><span class="de">Ihre DL</span><span class="en">Their DL</span></label><input id="dl" type="range" min="0" max="45" step="0.1" value="15.2"><output for="dl"></output></div></div>
+      <div class="grp"><div class="gt"><span class="de">Duell 2</span><span class="en">Duel 2</span></div>
+        <div class="row o"><label for="rb"><span class="de">Deine RB+TE</span><span class="en">Your RB+TE</span></label><input id="rb" type="range" min="0" max="45" step="0.1" value="18.6"><output for="rb"></output></div>
+        <div class="row d"><label for="lb"><span class="de">Ihre LB</span><span class="en">Their LB</span></label><input id="lb" type="range" min="0" max="45" step="0.1" value="19.9"><output for="lb"></output></div></div>
+      <div class="grp"><div class="gt"><span class="de">Duell 3</span><span class="en">Duel 3</span></div>
+        <div class="row o"><label for="wr"><span class="de">Deine WR</span><span class="en">Your WR</span></label><input id="wr" type="range" min="0" max="45" step="0.1" value="23.1"><output for="wr"></output></div>
+        <div class="row d"><label for="db"><span class="de">Ihre DB</span><span class="en">Their DB</span></label><input id="db" type="range" min="0" max="45" step="0.1" value="16.4"><output for="db"></output></div></div>
+      <div class="grp"><div class="gt"><span class="de">Kicker, Stops, Big Plays</span><span class="en">Kicker, stops, big plays</span></div>
+        <div class="row o"><label for="k"><span class="de">Dein Kicker</span><span class="en">Your kicker</span></label><input id="k" type="range" min="0" max="25" step="0.5" value="9"><output for="k"></output></div>
+        <div class="row d"><label for="pu"><span class="de">Ihre Punts</span><span class="en">Their forced punts</span></label><input id="pu" type="range" min="0" max="10" step="1" value="4"><output for="pu"></output></div>
+        <div class="row d"><label for="fd"><span class="de">Ihre 4th-Stops</span><span class="en">Their 4th-down stops</span></label><input id="fd" type="range" min="0" max="4" step="1" value="0"><output for="fd"></output></div>
+        <div class="row o"><label for="bp"><span class="de">Deine Big Plays</span><span class="en">Your big plays</span></label><input id="bp" type="range" min="0" max="20" step="1" value="2"><output for="bp"></output></div>
+        <div class="row d"><label for="opp"><span class="de">Gegner gesamt</span><span class="en">Opponent total</span></label><input id="opp" type="range" min="0" max="60" step="0.1" value="15.8"><output for="opp"></output></div></div>
+    </div>
+    <div class="panel res" id="res" aria-live="polite"></div>
+  </div>
+  <p class="note"><span class="de">Standardwerte: erzwungener Punt 0,5, 4th-Down-Stop 1 Punkt. „Gegner gesamt“ steht für das, was der Gegner mit seinem Angriff gegen deine IDP-Spieler holt – dort wird genauso gerechnet. Jede Liga kann das Scoring anpassen.</span><span class="en">Defaults: forced punt 0.5, 4th-down stop 1 point. “Opponent total” stands for what your opponent’s attack earns against your IDP players – calculated the same way. Every league can adjust the scoring.</span></p>
+</div></section>
+
+<section><div class="w">
+  <h2><span class="de">So kommt deine Liga dazu</span><span class="en">Bringing your league over</span></h2>
+  <p class="sub"><span class="de">Kostenlos, ohne Werbung. Die Sleeper-Liga bleibt, wie sie ist – Freak Fantasy Football liest nur mit.</span><span class="en">Free, no ads. Your Sleeper league stays exactly as it is – Freak Fantasy Football only reads along.</span></p>
+  <div class="how">
+    <div class="step"><h3><span class="de">Liga verbinden</span><span class="en">Connect</span></h3><p><span class="de">Konto anlegen, Sleeper-Liga auswählen, Duelle und Scoring festlegen. Die App schlägt faire Werte vor.</span><span class="en">Create an account, pick your Sleeper league, set duels and scoring. The app suggests balanced values.</span></p></div>
+    <div class="step"><h3><span class="de">Mitmanager einladen</span><span class="en">Invite</span></h3><p><span class="de">Ein Liga-Link für alle. Jeder wählt sein Team, der Commissioner kann auch selbst zuweisen.</span><span class="en">One league link for everyone. Each manager picks their team; the commissioner can also assign them.</span></p></div>
+    <div class="step"><h3><span class="de">Spielen</span><span class="en">Play</span></h3><p><span class="de">Aufstellung wie gewohnt in Sleeper. Ergebnisse, Tabelle und Playoffs im Freak-Format live in der App.</span><span class="en">Set lineups in Sleeper as usual. Results, standings and playoffs in Freak format, live in the app.</span></p></div>
+  </div>
+</div></section>
+
+<section id="glossar"><div class="w">
+  <h2><span class="de">Begriffe</span><span class="en">Glossary</span></h2>
+  <dl class="gl" id="gl"></dl>
+</div></section>
+
+<div class="w cta">
+  <h2><span class="de">Bereit für die zweite Saison?</span><span class="en">Ready for a second season?</span></h2>
+  <div class="btns"><a class="btn pri" href="/app/"><span class="de">Liga verbinden</span><span class="en">Connect your league</span></a><a class="btn" href="/dynasty.html"><span class="de">Beispiel-Liga ansehen</span><span class="en">See an example league</span></a></div>
+  <p class="note"><span class="de">Die Beispiel-Liga ist die IDP Dynasty (16 Teams) – eine komplette Saison im Freak-Format.</span><span class="en">The example league is IDP Dynasty (16 teams) – a full season in Freak format.</span></p>
+</div>
+</main>
+
+<footer><div class="w"><span>Freak Fantasy Football</span><a href="/dynasty.html">IDP Dynasty</a><a href="/app/">App</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html"><span class="de">Datenschutz</span><span class="en">Privacy</span></a><span class="en">Not affiliated with Sleeper or the NFL.</span><span class="de">Keine Verbindung zu Sleeper oder der NFL.</span></div></footer>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const lang=()=>document.documentElement.dataset.l;
+const nf=(x,d=1)=>x.toLocaleString(lang()==='de'?'de-DE':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const T=(de,en)=>lang()==='de'?de:en;
+const STW={pu:.5,fd:1},N=3;
+// Gleicher Rechenweg wie attack() in der App: Duellwert = max(Offense − IDP; Kicker-Floor), Floor = max(0; K/N − Stops/N), Summe + Big Plays
+function attack(v){
+  const st=STW.pu*v.pu+STW.fd*v.fd,floor=Math.max(0,v.k/N-st/N);
+  const duels=[['QB','DL',v.qb,v.dl],['RB+TE','LB',v.rb,v.lb],['WR','DB',v.wr,v.db]].map(([o,d,O,Dv])=>{const ex=O-Dv;return{o,d,O,D:Dv,ex,val:Math.max(ex,floor),fg:ex<floor}});
+  return{duels,floor,st,total:duels.reduce((s,x)=>s+x.val,0)+v.bp,off:v.qb+v.rb+v.wr};
+}
+const ids=['qb','dl','rb','lb','wr','db','k','pu','fd','bp','opp'];
+function draw(){
+  const v={};for(const i of ids){v[i]=+$(i).value;const o=document.querySelector(`output[for=${i}]`);o.textContent=['pu','fd','bp'].includes(i)?String(v[i]):nf(v[i])}
+  const r=attack(v),mx=Math.max(10,...r.duels.map(x=>x.val));
+  let h=`<h3>${T('Dein Ergebnis','Your result')}</h3>`;
+  r.duels.forEach((x,i)=>{h+=`<div class="line"><span>${T('Duell','Duel')} ${i+1}: ${x.o} ${nf(x.O)} − ${x.d} ${nf(x.D)}${x.fg?`<span class="tag fg">${T('gestoppt · Field Goal','stopped · field goal')}</span>`:`<span class="tag ok">${T('Vorsprung','margin')}</span>`}</span><b>${nf(x.val,2)}</b><div class="bar"><i class="${x.fg?'fg':''}" style="width:${Math.max(0,x.val)/mx*100}%"></i></div>${x.fg?`<span class="x">${T(`Vorsprung ${nf(x.ex)} liegt unter dem Kicker-Floor – es zählt der Floor.`,`Margin ${nf(x.ex)} is below the kicker floor – the floor counts.`)}</span>`:''}</div>`});
+  h+=`<div class="line"><span>Kicker-Floor</span><b>${nf(r.floor,2)}</b><span class="x">${T(`max(0; (${nf(v.k)} − ${nf(r.st)} Stops) / 3)`,`max(0, (${nf(v.k)} − ${nf(r.st)} stops) / 3)`)}</span></div>`;
+  h+=`<div class="line"><span>Big Plays</span><b>+${nf(v.bp,2)}</b></div>`;
+  h+=`<div class="tot"><span>${T('Gesamt','Total')}</span><span class="big">${nf(r.total,2)}</span></div>`;
+  const w=r.total>v.opp?1:r.total<v.opp?-1:0;
+  h+=`<div class="verdict ${w>0?'win':w<0?'loss':''}">${w>0?T(`Sieg mit ${nf(r.total,2)} zu ${nf(v.opp)}.`,`Win, ${nf(r.total,2)} to ${nf(v.opp)}.`):w<0?T(`Niederlage mit ${nf(r.total,2)} zu ${nf(v.opp)}.`,`Loss, ${nf(r.total,2)} to ${nf(v.opp)}.`):T('Gleichstand – die stärkere Offense gewinnt.','Tie – the stronger offense wins.')}</div>`;
+  $('res').innerHTML=h;
+}
+const GL=[['Matchup','Matchup','Das ganze Spiel deines Teams gegen ein anderes Team in einer Woche.','The whole game of your team against another team in one week.'],
+['Duell','Duel','Eine Offense-Gruppe gegen die gegenüberstehende IDP-Gruppe des Gegners, etwa dein QB gegen seine Defensive Line.','One offense group against the opposing IDP group, e.g. your QB against their defensive line.'],
+['Vorsprung','Margin','Offense-Punkte minus IDP-Punkte in einem Duell. Nur der Vorsprung zählt für dein Team.','Offense points minus IDP points in a duel. Only the margin counts for your team.'],
+['Gestoppt / Field Goal','Stopped / field goal','Bleibt der Vorsprung unter dem Kicker-Floor, ist der Drive gestoppt und das Duell bringt den Kicker-Floor.','If the margin stays below the kicker floor, the drive is stopped and the duel is worth the kicker floor.'],
+['Kicker-Floor','Kicker floor','Mindestwert jedes Duells: Kicker-Punkte minus Stops der gegnerischen Team-Defense, geteilt durch die Zahl der Duelle, nie unter 0.','Minimum value of each duel: kicker points minus the opposing team defense’s stops, divided by the number of duels, never below 0.'],
+['Stops','Stops','Erzwungene Punts und 4th-Down-Stops der Team-Defense. Sie ziehen dem gegnerischen Kicker Punkte ab.','Forced punts and 4th-down stops by the team defense. They take points away from the opposing kicker.'],
+['Big Plays','Big plays','Punkte der Team-Defense für Interceptions, Fumbles, Safeties, geblockte Kicks und Touchdowns. Sie zählen direkt, ohne Duell.','Team defense points for interceptions, fumbles, safeties, blocked kicks and touchdowns. They count directly, without a duel.'],
+['OL-Boost','OL boost','Faktor von 0,80 bis 1,20 aus dem Spiel der Line deines Quarterback-Teams auf Pass- und Laufpunkte.','Factor from 0.80 to 1.20 from your quarterback’s team line, applied to passing and rushing points.'],
+['Duell-Punkte','Duel points','Gesamtpunkte eines Teams im Freak-Format: Summe der Duelle plus Big Plays.','A team’s total in Freak format: sum of the duels plus big plays.'],
+['Original / Flip','Original / flip','Original ist das Sleeper-Ergebnis zum Vergleich. Flip heißt: Das Matchup geht im Freak-Format anders aus als in Sleeper.','Original is the Sleeper result for comparison. Flip means the matchup ends differently in Freak format than in Sleeper.']];
+$('gl').innerHTML=GL.map(g=>`<div><dt><span class="de">${g[0]}</span><span class="en">${g[1]}</span></dt><dd><span class="de">${g[2]}</span><span class="en">${g[3]}</span></dd></div>`).join('');
+for(const i of ids)$(i).addEventListener('input',draw);
+document.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.set;document.documentElement.dataset.l=l;document.documentElement.lang=l;try{localStorage.setItem('ffl-lang',l)}catch(e){}draw()}));
+draw();
+})();
+</script>
+</body>
+</html>

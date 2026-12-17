@@ -164,3 +164,9 @@ html .dash-sm .dsm b{font:700 12.5px/1.1 var(--fbody);color:#14171c}
 .wcell.wsm .wtools{top:-4px}
 .wstat .chart{max-width:100%}
 html .dash .chip.cwp{font-weight:800}
+/* Glossar in den Regeln */
+.gloss{grid-column:1/-1}
+.gloss dl{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:8px 16px;margin:6px 0 0}
+.gloss dt{font-weight:800}
+.gloss dd{margin:0;color:var(--k-ink2,#4a5160)}
+@media(max-width:560px){.gloss dl{grid-template-columns:1fr;gap:2px}.gloss dd{margin-bottom:8px}}

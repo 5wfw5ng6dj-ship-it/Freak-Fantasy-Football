@@ -715,7 +715,7 @@ table.mini tr.me td{font-weight:800;color:#e0142a}table.mini tr.cut td{border-bo
 .dsm .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:400 15px var(--fnum);color:#160a22}.dsm b{font-size:12.5px}
 @media(min-width:700px){.dash-tab,.dash-form,.dash-rev,.dash-sm{grid-column:span 6}.glist{grid-template-columns:1fr 1fr;column-gap:14px}}
 @media(min-width:1000px){.dash-hero,.dash-games{grid-column:span 8}.dash-tab{grid-column:span 4;grid-row:span 2}.dash-form,.dash-rev,.dash-sm{grid-column:span 4}}
-@media(max-width:699px){table.mini tr.ex{display:none}}@media(max-width:520px){.drow .kfx{display:none}.drow.dhd{font-size:9px}.drow{grid-template-columns:40px 1fr 58px 8px 58px 1fr 40px;gap:4px}.drow .dv{font-size:12.5px}}
+@media(max-width:520px){.drow .kfx{display:none}.drow.dhd{font-size:9px}.drow{grid-template-columns:40px 1fr 58px 8px 58px 1fr 40px;gap:4px}.drow .dv{font-size:12.5px}}
 .pwv{display:grid;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--line) 25%,transparent);font-size:13px}.pwv p{margin:0}
 /* feste Kopfzeile: bleibt beim Scrollen stehen, wird dabei kompakter */
 header{position:sticky;top:0;z-index:60}
@@ -2956,7 +2956,7 @@ function vHub(){
   // ---------- Tabelle ----------
   const arr=Object.values(T).sort((a,b)=>a.seed-b.seed);const myI=me?arr.findIndex(t=>t.id===me.id):-1;
   const show=arr;
-  const tab=`<div class="card dash-tab">${head('#tabelle',L('Tabelle','Standings'))}<table class="mini"><tbody>${show.map((t,k)=>`<tr class="${me0&&t.id===me0.id?'me':k>n?'ex':''}${k===n-1?' cut':''}"><td class="s">${t.seed}</td><td class="nmc">${esc(nm(t.id))}</td><td class="r">${t.W}–${t.L}${t.T?'–'+t.T:''}</td><td class="r m">${ODDS&&ODDS[t.id]?pctS(ODDS[t.id].po):''}</td></tr>`).join('')}</tbody></table><p class="dfoot">${L(`Top ${n} in die Playoffs · Spalte rechts = Playoff-Chance`,`Top ${n} make the playoffs · right column = playoff odds`)}</p></div>`;
+  const tab=`<div class="card dash-tab">${head('#tabelle',L('Tabelle','Standings'))}<table class="mini"><tbody>${show.map((t,k)=>`<tr class="${me0&&t.id===me0.id?'me':k>n?'ex':''}${k===n-1?' cut':''}"><td class="s">${t.seed}</td><td class="nmc">${esc(nm(t.id))}</td><td class="r">${t.W}–${t.L}${t.T?'–'+t.T:''}</td>${n>0?`<td class="r m">${ODDS&&ODDS[t.id]?pctS(ODDS[t.id].po):''}</td>`:''}</tr>`).join('')}</tbody></table><p class="dfoot">${n>0?L(`Top ${n} in die Playoffs · Spalte rechts = Playoff-Chance`,`Top ${n} make the playoffs · right column = playoff odds`):L('Liga ohne Playoffs: Platz 1 nach der Saison gewinnt','No playoffs: first place after the season wins')}</p></div>`;
   // ---------- Spieltag ----------
   const gl=RN||(lastW?R[lastW-1]:[]),gw=RN?'p':lastW,wkN=RN?D.next.week:lastW;
   const games=`<div class="card dash-games">${head('#woche',`${L('Spieltag','Matchups')} · ${L('Woche','Week')} ${wkN}${RN?` · ${D.next.isLive?'Live':L('Prognose','Forecast')}`:''}`,`data-week="${gw}"`)}<div class="glist">${gl.map(g=>{const a=g.ra.total,b=g.rb.total,mine=me&&(g.A.t===me.id||g.B.t===me.id);return `<a href="#woche" class="gm${mine?' me':''}" data-goto="${gw}" data-mk="${g.A.t}-${g.B.t}"><span class="ga${a>b?' w':''}">${esc(nm(g.A.t))}</span><span class="gs">${f1(a)} : ${f1(b)}</span><span class="gb${b>a?' w':''}">${esc(nm(g.B.t))}</span></a>`}).join('')}</div></div>`;

@@ -645,7 +645,8 @@ html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);-
 #ffe select,#ffe input{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid var(--k-line2,#cfd4dc);border-radius:10px;background:var(--k-surface,#fff);-webkit-user-select:text;user-select:text}
 #ffe .chips.ol{margin-top:8px;max-height:220px;overflow:auto}
 #ffe .err{min-height:38px;margin:10px 0 0;color:#b4121f;font-weight:600;font-size:13.5px;line-height:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#ffe footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+#ffe footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+#ffe footer #ffe-save{grid-column:1/-1;font-size:16px!important}
 #ffe footer button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ffe footer button,#ffe .row2 button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:46px;min-height:0;padding:0 16px;line-height:1.15;box-shadow:none;vertical-align:middle;margin:0}
 #ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:var(--k-chip,#e6e9ee);color:var(--k-ink,#0a0a0c)}#ffe footer .opt{background:#0a0a0c;margin-right:auto}

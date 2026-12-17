@@ -104,7 +104,7 @@ function updateToast() {
   if (document.getElementById('ffl-upd')) return;
   const d = document.createElement('div'); d.id = 'ffl-upd';
   d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;display:flex;gap:10px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px 4px 14px 4px;background:var(--k-chip-on,#0a0a0c);color:var(--k-chip-on-ink,#fff);font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 24px)';
-  d.innerHTML = `<span>${T('Neue Daten verfügbar', 'New data available')}</span><button style="font:800 13px Inter,sans-serif;border:0;border-radius:12px 3px 12px 3px;padding:8px 12px;background:#e0142a;color:#fff;cursor:pointer">${T('Aktualisieren', 'Refresh')}</button>`;
+  d.innerHTML = `<span style="min-width:0">${T('Neue Daten verfügbar', 'New data available')}</span><button style="flex:none;width:auto!important;min-width:max-content!important;height:auto!important;min-height:36px!important;white-space:nowrap!important;overflow:visible!important;font:800 13px/1.2 Inter,sans-serif!important;border:0;border-radius:10px!important;padding:8px 14px!important;background:#e0142a!important;color:#fff!important;cursor:pointer">${T('Aktualisieren', 'Refresh')}</button>`;
   d.querySelector('button')!.addEventListener('click', () => location.reload());
   document.body.appendChild(d);
 }

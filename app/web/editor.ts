@@ -398,10 +398,12 @@ export async function openEditor(o: {
       1: [[['RBTE', 'WR'], ['DL', 'LB', 'DB'], T('Duell · Offense gegen IDP', 'Duel · Offense vs IDP'), 'RB+TE+WR ↔ DL+LB+DB']],
     };
     const mode = MODES[(data.duels || 3) === 1 ? 1 : 3];
-    let h = '';
-    if ((data.duels || 3) === 1) h += `<div class="lu-d"><h3 class="lu-h">${T('Quarterback · punktet direkt', 'Quarterback · scores directly')}</h3>${blk(T('Dein QB', 'Your QB'), ['QB'], [])}</div>`;
-    for (const [off, idp, t, sub] of mode)
-      h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk(T('Dein Angriff', 'Your offense'), off, idp)}${blk(T('Deine Abwehr', 'Your defense'), idp, off)}</div>`;
+    // erst die ganze Offense (je Duell), dann die ganze Defense (je Duell), dann Kicker & Team-Defense
+    let h = `<h2 class="lu-s">Offense</h2>`;
+    if ((data.duels || 3) === 1) h += `<div class="lu-d"><h3 class="lu-h">${T('Quarterback · punktet direkt', 'Quarterback · scores directly')}</h3>${blk('', ['QB'], [])}</div>`;
+    for (const [off, idp, t, sub] of mode) h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk('', off, idp)}</div>`;
+    h += `<h2 class="lu-s">Defense</h2>`;
+    for (const [off, idp, t, sub] of mode) h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk('', idp, off)}</div>`;
     h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${blk('', ['K', 'DEF'], [])}</div>`;
     return `<div class="lineup">${h}</div>`;
   }
@@ -573,6 +575,7 @@ function injectCss() {
 #ffe .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--k-mute,#4b5260);margin:6px 0 2px}#ffe .meta b{color:#e0142a}
 #ffe .hint{font-size:13px;color:var(--k-mute,#6b7280);margin:4px 0 10px}#ffe .note{font-size:12.5px;color:var(--k-mute,#6b7280);margin:6px 0}
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#ffe .lu-s{display:block;margin:18px 0 2px;font:900 italic 20px/1.1 Inter,system-ui,sans-serif;color:var(--k-ink,#14171c)}
 #ffe .lu-d{display:block;margin:14px 0 4px}
 #ffe .lu-h{display:block;margin:0 0 6px;font:800 13px/1.2 system-ui,sans-serif;color:var(--k-ink,#14171c)}
 #ffe .lu-h span{font-weight:700;color:var(--k-mute,#6b7280);margin-left:6px}

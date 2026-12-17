@@ -3408,6 +3408,9 @@ document.addEventListener('change',e=>{
 function wkFocus(){document.querySelectorAll('.wk').forEach(w=>{const o=w.querySelector('.on');if(o)w.scrollLeft=o.offsetLeft-w.offsetLeft-(w.clientWidth-o.offsetWidth)/2})}
 {const r0=render;render=function(){r0();try{renderPane2()}catch(e){console.error(e)}try{wkFocus()}catch(_){}}}
 
+/* Spielerprofil als HTML für die Aufstellungs-App (Ebene über der Aufstellung, ohne Suche und Zurück-Leiste) */
+window.fflPlayerHtml=name=>{const o=state.player;try{state.player=name;return vSpieler()}catch(e){console.error(e);return ''}finally{state.player=o}};
+
 </script>
 </body>
 </html>

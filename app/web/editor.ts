@@ -351,6 +351,22 @@ export async function openEditor(o: {
     base = JSON.stringify([starters, ol]); reallyClose(); o.onSaved(); return true;
   };
 
+  /** Spielerprofil als Ebene über der Aufstellung; einziger Weg zurück ist „Zurück zur Aufstellung“ (Änderungen bleiben erhalten) */
+  function openProfile(pid: string) {
+    const name = P[pid]?.full_name || nameOf(pid), fn = (window as any).fflPlayerHtml as ((n: string) => string) | undefined;
+    const html = fn ? fn(name) : '';
+    const ov = document.createElement('div'); ov.className = 'ffe-prof'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', name);
+    ov.innerHTML = `<div class="pf-top"><button type="button" class="pf-back">← ${T('Zurück zur Aufstellung', 'Back to lineup')}</button></div><div class="pf-body">${html || `<h2>${esc(name)}</h2><p class="note">${esc(posOf(pid))} · ${esc(teamOf(pid) || 'FA')}</p>`}</div>`;
+    ov.querySelector('.psearch')?.remove(); ov.querySelectorAll('.retbar,.ret').forEach(e => e.remove());
+    // Klicks im Profil nicht an die Website weiterreichen (keine Navigation weg von der Aufstellung)
+    const body = ov.querySelector<HTMLElement>('.pf-body')!;
+    body.addEventListener('click', e => { e.stopPropagation(); if ((e.target as Element).closest('a[href],[data-player],[data-goto],[data-team],[data-rteam]')) e.preventDefault(); });
+    const back = () => { ov.remove(); document.removeEventListener('keydown', esc1); };
+    const esc1 = (e: KeyboardEvent) => { if (e.key === 'Escape') back(); };
+    ov.querySelector('.pf-back')!.addEventListener('click', back); document.addEventListener('keydown', esc1);
+    root.appendChild(ov); ov.scrollTop = 0; (ov.querySelector('.pf-back') as HTMLElement).focus();
+  }
+
   /** Farbe je echter Position (Text dunkel auf hellem Grund, gut lesbar in hell und dunkel) */
   const PCOL: Record<string, string> = { QB: '#ff6b8b', RB: '#2ecc8f', WR: '#5aa9ff', TE: '#ffa94d', K: '#b48cff', DEF: '#b9a08f', DL: '#ffd43b', LB: '#4dd4d4', DB: '#a9e34b' };
   /** Anstoß bzw. Spielstatus des NFL-Teams; ab Anstoß ist der Spieler gesperrt */
@@ -427,7 +443,7 @@ export async function openEditor(o: {
     root.innerHTML = `<div class="ffe-in">
       <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
       <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
-      <p class="hint">${T('Spieler antippen und aus den passenden Alternativen wählen – oder einen Bankspieler antippen und dann den Platz. Punkte: grau = Prognose, farbig = gespielt.', 'Tap a player and choose from the eligible alternatives – or tap a bench player, then the slot. Points: gray = projection, colored = played.')}</p>
+      <p class="hint">${T('Positionsmarke antippen = tauschen · Name antippen = Spielerprofil. Oder einen Bankspieler antippen und dann den Platz. Punkte: grau = Prognose, schwarz = gespielt.', 'Tap the position badge to swap · tap the name for the player profile. Or tap a bench player, then the slot. Points: gray = projection, bold = played.')}</p>
       <div class="grid">
         <div class="main">${oppRow()}${listHtml()}</div>
         <div class="side">
@@ -530,7 +546,7 @@ export async function openEditor(o: {
       root.classList.remove('dragging');
       if (!ghost) { // kein Ziehen: antippen = auswählen bzw. Ausgewählten hier einsetzen
         if (sel && tapTarget(el)) return;
-        if (s.from != null) { openPicker(s.from); return; }
+        if (s.from != null) { if ((ev.target as Element | null)?.closest?.('.lrow .pn')) openProfile(s.pid); else openPicker(s.from); return; }
         sel = sel === (s.ol ? 'ol:' : '') + s.pid ? null : (s.ol ? 'ol:' : '') + s.pid; msg = sel ? T('Jetzt den Platz antippen.', 'Now tap the slot.') : ''; render(); return;
       }
       const d = (over as HTMLElement | null)?.dataset;
@@ -575,6 +591,10 @@ function injectCss() {
 #ffe .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--k-mute,#4b5260);margin:6px 0 2px}#ffe .meta b{color:#e0142a}
 #ffe .hint{font-size:13px;color:var(--k-mute,#6b7280);margin:4px 0 10px}#ffe .note{font-size:12.5px;color:var(--k-mute,#6b7280);margin:6px 0}
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#ffe .ffe-prof{position:fixed;inset:var(--ffe-top,0) 0 0 0;z-index:30;overflow:auto;background:var(--k-bg,#eef0f3);padding:0 14px 40px;-webkit-overflow-scrolling:touch}
+#ffe .ffe-prof .pf-top{position:sticky;top:0;z-index:2;padding:10px 0;background:var(--k-bg,#eef0f3)}
+#ffe .ffe-prof .pf-back{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--k-ink,#14171c);color:var(--k-bg,#fff);font:800 15px Inter,system-ui,sans-serif;cursor:pointer}
+#ffe .lrow .pn{cursor:pointer}#ffe .lrow .pn b{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
 #ffe .lu-s{display:block;margin:18px 0 2px;font:900 italic 20px/1.1 Inter,system-ui,sans-serif;color:var(--k-ink,#14171c)}
 #ffe .lu-d{display:block;margin:14px 0 4px}
 #ffe .lu-h{display:block;margin:0 0 6px;font:800 13px/1.2 system-ui,sans-serif;color:var(--k-ink,#14171c)}

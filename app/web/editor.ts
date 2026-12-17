@@ -23,46 +23,44 @@ const OFFSLOTS = new Set(['QB', 'RB', 'WR', 'TE', 'FLEX', 'SUPER_FLEX', 'WRRB_FL
 const SPOT: Record<string, string> = { FLEX: 'FLEX', SUPER_FLEX: 'SF', WRRB_FLEX: 'W/R FLEX', REC_FLEX: 'W/T FLEX', IDP_FLEX: 'IDP' };
 const LABEL: Record<string, string> = { FLEX: 'Flex', SUPER_FLEX: 'SF', WRRB_FLEX: 'W/R', REC_FLEX: 'W/T', IDP_FLEX: 'IDP', DEF: 'DEF' };
 
-/** Ein Platz im Spielzug: Koordinate, Kennbuchstabe (Defense wie im Playbook: E/T/N, W/M/S, C/N, F/S) und Laufweg der Offense */
+/** Ein Platz im Spielzug: Koordinate, Kennbuchstabe der Defense und Laufweg der Offense */
 interface Spot { x: number; y: number; mark?: string; route?: 'go' | 'slant' | 'seam' | 'flat' | 'drop' | null; dir?: number }
 
 /**
- * Formation aus den echten Positionen der aufgestellten Spieler (nicht aus dem Kaderplatz): Ein Flex mit TE steht an der Line,
- * mit RB im Backfield, mit WR außen. Offense unten (Line of Scrimmage bei S), Defense oben, Cornerbacks gegenüber den äußeren
- * Receivern, Safeties tief. Leere Plätze stehen dort, wo ihr Kaderplatz-Typ normalerweise spielt.
+ * Feste Formation, unabhängig davon, wer aufgestellt ist: Offense „Ace Right“ (QB unter Center, ein Tailback, Y-TE rechts an
+ * der Line, X links an der Line, Z rechts abgesetzt), Defense 4-3 (E T T E, W M S, zwei Corner, zwei Safeties).
+ * Jeder Kaderplatz bekommt nach Typ und Reihenfolge immer denselben Punkt; Zusatzplätze (Superflex, weitere Flex, IDP-Flex,
+ * Nickel …) stehen in eigenen Reihen. Die Punkte sind so verteilt, dass jede Beschriftung (max. 66 px breit, drei Zeilen)
+ * direkt unter (Offense) bzw. über (Defense) ihrem Kreis Platz hat, ohne etwas zu überdecken.
  */
-function formation(slots: string[], starters: string[], posOf: (pid: string) => string, depthOf: (pid: string) => string): Spot[] {
-  const ROWG: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', MLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
-  const SLOTG: Record<string, string> = { QB: 'QB', SUPER_FLEX: 'QB', RB: 'RB', WRRB_FLEX: 'RB', FLEX: 'WR', WR: 'WR', REC_FLEX: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB', IDP_FLEX: 'LB' };
-  const grp = slots.map((sl, i) => { const pid = starters[i]; const g = pid && pid !== '0' ? ROWG[posOf(pid)] : null; return g || SLOTG[sl] || (OFFSLOTS.has(sl) ? 'WR' : 'LB'); });
-  const idx = (g: string) => grp.map((x, i) => x === g ? i : -1).filter(i => i >= 0);
-  const out: Spot[] = slots.map(() => ({ x: 180, y: S + 120 }));
-  const qb = idx('QB'), rb = idx('RB'), wr = idx('WR'), te = idx('TE'), k = idx('K'), dl = idx('DL'), lb = idx('LB'), db = idx('DB'), df = idx('DEF');
-  // Offense: Shotgun bei drei und mehr Receivern oder ohne Running Back, sonst unter Center
-  const gun = wr.length >= 3 || !rb.length;
-  qb.forEach((i, j) => { out[i] = j === 0 ? { x: 180, y: gun ? S + 50 : S + 32, route: 'drop' } : { x: 132, y: S + 58 }; });
-  const RBG: [number, number, number][] = gun ? [[214, S + 52, 1], [146, S + 52, -1], [180, S + 86, 1]] : rb.length >= 2 ? [[180, S + 62, 1], [180, S + 94, -1], [228, S + 72, 1]] : [[180, S + 88, 1], [228, S + 72, 1], [132, S + 72, -1]];
-  rb.forEach((i, j) => { const p = RBG[j] || [180 + (j - 2) * 40, S + 110, 1]; out[i] = { x: p[0], y: p[1], route: j < 2 ? 'flat' : null, dir: p[2] }; });
-  const TEG: [number, number][] = [[251, S + 14], [109, S + 14], [274, S + 36], [86, S + 36]];
-  te.forEach((i, j) => { const p = TEG[j] || [180, S + 120]; out[i] = { x: p[0], y: p[1], route: j < 2 ? 'seam' : null, dir: p[0] > 180 ? 1 : -1 }; });
-  // Receiver: X links an der Line, Z rechts abgesetzt, dann Slots; Slot neben einem TE rückt nach außen
-  const WRG: [number, number, string][] = [[24, S + 14, 'go'], [336, S + 30, 'go'], [te.length >= 1 ? 300 : 286, S + 30, 'slant'], [te.length >= 2 ? 60 : 72, S + 30, 'slant'], [64, S + 56, ''], [300, S + 58, ''], [180, S + 118, '']];
-  wr.forEach((i, j) => { const p = WRG[j] || [180, S + 120, '']; out[i] = { x: p[0], y: p[1], route: (p[2] || null) as Spot['route'], dir: p[0] > 180 ? -1 : 1 }; });
-  k.forEach((i, j) => { out[i] = { x: W - 34 - j * 46, y: H - 30 }; });
-  // Defense: D-Line in den Gaps, Linebacker dahinter, Corner gegenüber den äußersten Receivern, Safeties tief
-  const sp = (n: number, j: number, gap: number) => 180 + (j - (n - 1) / 2) * gap;
-  dl.forEach((i, j) => { const n = dl.length, d = posOf(starters[i]) + " " + depthOf(starters[i]); out[i] = { x: sp(n, j, Math.min(38, 230 / n)), y: S - 16, mark: n === 1 ? 'N' : /DT|NT/.test(d) ? 'T' : /DE/.test(d) ? 'E' : (j === 0 || j === n - 1) ? 'E' : 'T' }; });
-  const LBM = (n: number, j: number) => n === 1 ? 'M' : n === 2 ? ['W', 'M'][j] : j === 0 ? 'W' : j === n - 1 ? 'S' : 'M';
-  lb.forEach((i, j) => { const n = lb.length, d = depthOf(starters[i]) || posOf(starters[i]); out[i] = { x: sp(n, j, Math.min(58, 230 / n)), y: S - 58, mark: /MLB|ILB/.test(d) ? 'M' : /WLB/.test(d) ? 'W' : /SLB/.test(d) ? 'S' : LBM(n, j) }; });
-  const wx = wr.map(i => out[i].x).sort((a, b) => a - b), lo = wx.length ? wx[0] : 40, hi = wx.length > 1 ? wx[wx.length - 1] : 320, mids = wx.slice(1, -1);
-  const isS = (pid: string) => /^(FS|SS|S)$/.test(depthOf(pid) || posOf(pid)), isC = (pid: string) => /CB|NB|NCB/.test(depthOf(pid) || posOf(pid));
-  const cs = db.filter(i => isC(starters[i])), ss = db.filter(i => isS(starters[i])), rest = db.filter(i => !cs.includes(i) && !ss.includes(i));
-  for (const i of rest) (cs.length < 2 || (cs.length < 2 + mids.length && ss.length >= 2) ? cs : ss).push(i);
-  const CP: [number, number, string][] = [[lo, S - 34, 'C'], [hi, S - 34, 'C'], ...mids.map(x => [x, S - 46, 'N'] as [number, number, string]), [180, S - 44, 'N'], [140, S - 40, 'N']];
-  cs.forEach((i, j) => { const p = CP[j] || [180, S - 90, 'C']; out[i] = { x: p[0], y: p[1], mark: p[2] }; });
-  const SP: [number, number, string][] = ss.length === 1 ? [[180, S - 132, 'F']] : [[128, S - 120, 'F'], [234, S - 120, 'S'], [180, S - 154, 'F'], [80, S - 100, 'S']];
-  ss.forEach((i, j) => { const p = SP[j] || [180, S - 100, 'S']; out[i] = { x: p[0], y: p[1], mark: p[2] }; });
-  df.forEach((i, j) => { out[i] = { x: W - 34 - j * 52, y: 26 }; });
+function formation(slots: string[]): Spot[] {
+  const O: Record<string, Spot> = {
+    X: { x: 36, y: S + 16, route: 'go' }, Y: { x: 258, y: S + 16, route: 'seam', dir: 1 }, Z: { x: 328, y: S + 60, route: 'go' },
+    QB: { x: 180, y: S + 44 }, F: { x: 96, y: S + 50 }, RB: { x: 180, y: S + 108 },
+    RB2: { x: 254, y: S + 100 }, SL: { x: 40, y: S + 100 },
+  };
+  const OX: Spot[] = [{ x: 110, y: S + 162 }, { x: 230, y: S + 162 }, { x: 40, y: S + 162 }];
+  const KS: Spot[] = [{ x: 330, y: S + 162 }, { x: 330, y: S + 110 }];
+  const D: Record<string, Spot> = {
+    E1: { x: 58, y: S - 18, mark: 'E' }, T1: { x: 137, y: S - 18, mark: 'T' }, T2: { x: 223, y: S - 18, mark: 'T' }, E2: { x: 302, y: S - 18, mark: 'E' },
+    C1: { x: 36, y: S - 84, mark: 'C' }, W: { x: 108, y: S - 84, mark: 'W' }, M: { x: 180, y: S - 84, mark: 'M' }, SAM: { x: 252, y: S - 84, mark: 'S' }, C2: { x: 324, y: S - 84, mark: 'C' },
+    FS: { x: 130, y: S - 150, mark: 'F' }, SS: { x: 230, y: S - 150, mark: 'S' },
+  };
+  const DX: Spot[] = [{ x: 40, y: S - 150, mark: '★' }, { x: 320, y: S - 150, mark: '★' }];
+  const ORD: Record<string, string[]> = { QB: ['QB'], RB: ['RB', 'RB2'], WR: ['X', 'Z', 'SL'], TE: ['Y', 'F'], FLEX: ['F', 'SL', 'RB2'], WRRB_FLEX: ['RB2', 'SL', 'F'], REC_FLEX: ['SL', 'F'], SUPER_FLEX: [],
+    DL: ['E1', 'E2', 'T1', 'T2'], DE: ['E1', 'E2'], DT: ['T1', 'T2'], LB: ['M', 'W', 'SAM'], ILB: ['M'], OLB: ['W', 'SAM'], DB: ['C1', 'C2', 'FS', 'SS'], CB: ['C1', 'C2'], S: ['FS', 'SS'], SS: ['SS'], FS: ['FS'], IDP_FLEX: [] };
+  const used = new Set<string>(), out: Spot[] = [];
+  let ox = 0, dx = 0, kx = 0;
+  // zuerst die festen Positionsplätze, dann die Flex-Plätze (damit ein Flex nie einem echten RB/WR/TE den Punkt wegnimmt)
+  const order = slots.map((s, i) => i).sort((a, b) => (/FLEX/.test(slots[a]) ? 1 : 0) - (/FLEX/.test(slots[b]) ? 1 : 0));
+  for (const i of order) {
+    const sl = slots[i], off = OFFSLOTS.has(sl);
+    if (sl === 'K') { out[i] = KS[kx++] || { x: 330 - kx * 60, y: S + 162 }; continue; }
+    if (sl === 'DEF') { out[i] = { x: 180, y: S - 150 }; continue; }
+    const k = (ORD[sl] || []).find(n => !used.has(n));
+    if (k) { used.add(k); out[i] = { ...(off ? O[k] : D[k]) }; continue; }
+    out[i] = off ? { ...(OX[ox++] || { x: 180, y: S + 162 }) } : { ...(DX[dx++] || { x: 180, y: S - 150, mark: '★' }) };
+  }
   return out;
 }
 
@@ -136,11 +134,9 @@ export async function openEditor(o: {
   const nameOf = (pid: string) => P[pid]?.position === 'DEF' || /^[A-Z]{2,3}$/.test(pid) ? `${pid} DEF` : P[pid]?.full_name || pid;
   const posOf = (pid: string) => /^[A-Z]{2,3}$/.test(pid) ? 'DEF' : P[pid]?.position || '';
   const okFor = (slot: string, pid: string) => slot === 'DEF' ? posOf(pid) === 'DEF' : slotOk(slot, P[pid]);
-  const depthOf = (pid: string) => String(P[pid]?.depth_chart_position || '');
-  let PT: Spot[] = formation(slots, starters, posOf, depthOf);
+  const PT: Spot[] = formation(slots);
 
   function fieldSvg() {
-    PT = formation(slots, starters, posOf, depthOf);
     // Playbook-Blatt: Papier (hell) bzw. Kreidetafel (dunkel) über CSS-Variablen, Yard-Linien, Hash-Marks, Line of Scrimmage
     let s = `<defs><marker id="pbA" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--pb-route)"/></marker></defs>`;
     s += `<rect width="${W}" height="${H}" rx="14" style="fill:var(--pb-bg)"/>`;
@@ -148,15 +144,14 @@ export async function openEditor(o: {
     for (let y = S % 13; y < H - 50; y += 13) s += `<line x1="146" x2="152" y1="${y}" y2="${y}" style="stroke:var(--pb-grid2)"/><line x1="208" x2="214" y1="${y}" y2="${y}" style="stroke:var(--pb-grid2)"/>`;
     s += `<line x1="8" x2="${W - 8}" y1="${S}" y2="${S}" style="stroke:var(--pb-ink)" stroke-width="2"/>`;
     s += `<text class="fx" x="12" y="${S - 5}" font-size="7" font-weight="800" letter-spacing=".08em" style="fill:var(--pb-mute)">LOS</text>`;
-    s += `<line x1="8" x2="${W - 8}" y1="${H - 58}" y2="${H - 58}" style="stroke:var(--pb-grid2)" stroke-dasharray="4 4"/>`;
     // Laufwege der Offense (unter den Spielern)
     let rt = '';
     slots.forEach((slot, i) => {
       const p = PT[i], pid = starters[i]; if (!p.route || !pid || pid === '0') return;
       const { x, y } = p, d = p.dir || 1;
-      if (p.route === 'go') rt += `M${x} ${y - 16}L${x} ${S - 128}`;
+      if (p.route === 'go') rt += `M${x} ${y - 16}L${x} ${S - 26}`;
       else if (p.route === 'slant') rt += `M${x} ${y - 16}L${x} ${S - 18}L${x + d * 54} ${S - 74}`;
-      else if (p.route === 'seam') rt += `M${x} ${y - 16}L${x} ${S - 70}Q${x} ${S - 104} ${x + d * 18} ${S - 118}`;
+      else if (p.route === 'seam') rt += `M${x} ${y - 16}L${x} ${S - 26}`;
       else if (p.route === 'flat') rt += `M${x + d * 15} ${y}Q${x + d * 62} ${y} ${x + d * 72} ${S + 8}`;
       if (p.route !== 'drop') rt += ' ';
     });
@@ -174,7 +169,7 @@ export async function openEditor(o: {
         s += `<rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="2" style="fill:${i === 2 && team ? 'var(--pb-ink)' : 'var(--pb-bg)'};stroke:var(--pb-ink)" stroke-width="2" ${team ? '' : 'stroke-dasharray="3 2"'}/>`
           + `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="${i === 2 ? 7.5 : 6.5}" font-weight="800" style="fill:${i === 2 && team ? 'var(--pb-bg)' : 'var(--pb-ink)'}">${i === 2 ? esc(team || 'C') : lab[i]}</text>`;
       }
-      if (g) s += `<text class="fx" x="146" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">Pass ×${f2(g.fp)}</text><text class="fx" x="214" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">${T('Lauf', 'Run')} ×${f2(g.fr)}</text>`;
+      if (g) s += `<text class="fx" x="8" y="${H - 7}" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">O-Line ${esc(team)}: Pass ×${f2(g.fp)} · ${T('Lauf', 'Run')} ×${f2(g.fr)}</text>`;
       s += `</g>`;
     }
     for (let i = 0; i < (OL_PLAYERS_ENABLED && ol.kind === 'players' ? OL_SLOTS.length : 0); i++) {
@@ -182,7 +177,6 @@ export async function openEditor(o: {
       s += `<g class="z ol" data-ol="${i}"><rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="2" style="fill:${who ? 'var(--pb-ink)' : 'var(--pb-bg)'};stroke:var(--pb-ink)" ${who ? '' : 'stroke-dasharray="3 2"'}/>`
         + `<text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="7.5" font-weight="800" style="fill:${who ? 'var(--pb-bg)' : 'var(--pb-ink)'}">${who ? esc((who.last_name || '').slice(0, 4)) : OL_SLOTS[i]}</text></g>`;
     }
-    if (slots.includes('K')) s += `<text class="fx" x="${W - 12}" y="${H - 64}" text-anchor="end" font-size="7.5" font-weight="800" letter-spacing=".06em" style="fill:var(--pb-mute)">SPECIAL TEAMS</text>`;
     // Spieler: Offense als O mit Rückennummer, Defense als Buchstabe (E/T/N, W/M/S, C/N, F/S), Team-Defense als Kasten
     slots.forEach((slot, i) => {
       const { x, y, mark } = PT[i], pid = starters[i], empty = !pid || pid === '0', off = OFFSLOTS.has(slot), col = off ? OFFC : DEFC;
@@ -194,66 +188,31 @@ export async function openEditor(o: {
       else s += `<circle class="hit" cx="${x}" cy="${y}" r="14" fill="transparent" stroke="${col}" stroke-opacity="0" stroke-width="2"/><text x="${x}" y="${y + 7}" text-anchor="middle" font-size="21" font-weight="900" font-style="italic" fill="${col}">${esc(mark || 'X')}</text>`;
       s += `</g>`;
     });
-    // Beschriftungen (Name + Punkte): Platzierung erst nach dem Zeichnen mit echten Textmaßen (placeLabels)
+    // Beschriftungen fest direkt unter (Offense) bzw. über (Defense) dem Kreis: Name, Kaderplatz · Position · Team, Punkte
     let lab = '';
     slots.forEach((slot, i) => {
       const pid = starters[i]; if (!pid || pid === '0' || slot === 'DEF') return;
-      const { x, y } = PT[i], off = OFFSLOTS.has(slot), nm = short(nameOf(pid)).slice(0, 14), pt = ptsOf(pid);
-      // gespielt (echte Punkte): Name und Punkte farbig (Offense rot, IDP grün); sonst grau mit Prognose
+      const { x, y } = PT[i], off = OFFSLOTS.has(slot), nm = short(nameOf(pid)), pt = ptsOf(pid);
       const done = !!pt?.act, tint = done ? (off ? '#d1001f' : '#0b8f80') : 'var(--pb-mute)';
-      lab += `<g class="lb" data-x="${x}" data-y="${y}" data-off="${off ? 1 : 0}" data-s="${esc(nm.replace(/^.\. /, '').slice(0, 10))}"><text x="0" y="10" text-anchor="middle" font-size="9.5" font-weight="${done ? 800 : 700}" style="fill:${done ? tint : 'var(--pb-ink)'}">${esc(nm)}</text>`
-        + `<text x="0" y="21" text-anchor="middle"><tspan font-size="7.5" font-weight="900" fill="${off ? OFFC : DEFC}">${esc(SPOT[slot] || slot)}</tspan><tspan font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">${posOf(pid) !== slot ? ' · ' + esc(posOf(pid)) : ''}${teamOf(pid) ? ' · ' + esc(teamOf(pid)) : ''}</tspan>`
-        + (pt ? `<tspan dx="4" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" style="fill:${tint}">${f1(pt.v)}</tspan>` : '') + `</text></g>`;
+      const info = `${posOf(pid) !== slot ? ' · ' + posOf(pid) : ''}${teamOf(pid) ? ' · ' + teamOf(pid) : ''}`;
+      lab += `<g class="lb" transform="translate(${x},${off ? y + 16 : y - 46})" data-s="${esc(nm.replace(/^.\. /, ''))}">`
+        + `<text class="ln" x="0" y="9" text-anchor="middle" font-size="9" font-weight="${done ? 800 : 700}" style="fill:${done ? tint : 'var(--pb-ink)'}">${esc(nm)}</text>`
+        + `<text class="ln" x="0" y="18.5" text-anchor="middle" font-size="7"><tspan font-weight="900" fill="${off ? OFFC : DEFC}">${esc(SPOT[slot] || slot)}</tspan><tspan font-weight="700" style="fill:var(--pb-mute)">${esc(info)}</tspan></text>`
+        + (pt ? `<text x="0" y="28.5" text-anchor="middle" font-size="8.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" style="fill:${tint}">${f1(pt.v)}</text>` : '') + `</g>`;
     });
     s += `<g class="labs" pointer-events="none" style="paint-order:stroke;stroke:var(--pb-bg);stroke-width:2.8px;stroke-linejoin:round">${lab}</g>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="${T('Aufstellung als Spielzug', 'Lineup as a play')}">${s}</svg><p class="leg"><span style="color:var(--k-mute,#6b7280)"><i>${T('Grau', 'Gray')}</i> = ${T('Prognose', 'projection')}</span> · <b style="color:#d1001f">${T('Farbig', 'Colored')}</b> = ${T('gespielt, echte Punkte', 'played, actual points')} · ${T('Defense: E/T End/Tackle, W/M/S Linebacker, C/N Corner/Nickel, F/S Safety', 'Defense: E/T end/tackle, W/M/S linebackers, C/N corner/nickel, F/S safeties')} · ${T('Spieler antippen für Alternativen', 'tap a player for alternatives')}</p>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="fld" role="img" aria-label="${T('Aufstellung als Spielzug', 'Lineup as a play')}">${s}</svg><p class="leg"><span style="color:var(--k-mute,#6b7280)"><i>${T('Grau', 'Gray')}</i> = ${T('Prognose', 'projection')}</span> · <b style="color:#d1001f">${T('Farbig', 'Colored')}</b> = ${T('gespielt, echte Punkte', 'played, actual points')} · ${T('Offense: Ace Right · Defense 4-3: E/T End/Tackle, W/M/S Linebacker, C Corner, F/S Safety, ★ Zusatzplatz', 'Offense: Ace Right · Defense 4-3: E/T end/tackle, W/M/S linebackers, C corner, F/S safeties, ★ extra spot')} · ${T('Spieler antippen für Alternativen', 'tap a player for alternatives')}</p>`;
   }
 
-  /** Setzt jede Beschriftung an die Stelle mit der geringsten Überdeckung (gemessen, nicht geschätzt). */
+  /** Beschriftungen stehen fest unter/über ihrem Kreis; zu breite Zeilen werden auf 64 px begrenzt (erst Nachname, dann gestaucht),
+   *  damit sie nie in den Nachbarplatz ragen (Plätze liegen mindestens 66 px auseinander). */
   function placeLabels() {
     const svg = root.querySelector<SVGSVGElement>('.fld'); if (!svg) return;
-    type Box = [number, number, number, number];
-    const bb = (e: SVGGraphicsElement): Box => { const b = e.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; };
-    const pad = (b: Box, p: number): Box => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
-    const area = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-    const obst: Box[] = [...svg.querySelectorAll<SVGGraphicsElement>('g[data-slot] circle, g[data-slot] rect, g[data-ol] rect, g.olt rect, text.fx')].map(e => pad(bb(e), 1.5));
-    // Laufwege als Kette kleiner Kästchen, damit keine Linie durch einen Namen läuft
-    for (const pth of svg.querySelectorAll<SVGPathElement>('path.rt')) { const L = pth.getTotalLength(); for (let d = 0; d <= L; d += 4) { const q = pth.getPointAtLength(d); obst.push([q.x - 2, q.y - 2, q.x + 2, q.y + 2]); } }
-    const placed: Box[] = []; let ldr = '';
     for (const g of svg.querySelectorAll<SVGGElement>('g.lb')) {
-      const x = +g.dataset.x!, y = +g.dataset.y!, off = g.dataset.off === '1';
-      // Kandidaten rund um den Spieler; zulässig ist nur ein Platz ohne jede Überdeckung mit Spielern, Texten oder anderen
-      // Beschriftungen. Reihenfolge der Notlösungen: nur Nachname → kleinere Schrift → weiter weg.
-      const fit = (radii: number[]) => {
-        const b0 = bb(g), w = b0[2] - b0[0], h = b0[3] - b0[1];
-        let best: [number, number] | null = null, cost = Infinity, soft: [number, number] = [x, y + 18], sc = Infinity;
-        for (const r of radii) for (let k = 0; k < 24; k++) {
-          const a = k * Math.PI / 12, ca = Math.cos(a), sa = Math.sin(a);
-          let cx = x + ca * (r + w / 2), cy = y + sa * (r + h / 2) - h / 2;
-          cx = Math.max(4 + w / 2, Math.min(W - 4 - w / 2, cx)); cy = Math.max(2, Math.min(H - 2 - h, cy));
-          const box: Box = pad([cx - w / 2, cy, cx + w / 2, cy + h], 1);
-          const ov = obst.reduce((t, o) => t + area(box, o), 0) + placed.reduce((t, o) => t + area(box, o), 0);
-          const c = (off ? (1 - sa) : (1 + sa)) * 0.6 + (r - 16) * 0.06;
-          if (ov === 0 && c < cost) { cost = c; best = [cx, cy]; }
-          if (ov * 4 + c < sc) { sc = ov * 4 + c; soft = [cx, cy]; }
-        }
-        return { best, soft, w, h };
-      };
-      const near = [16, 22, 30], far = [16, 22, 30, 40, 52, 66, 82];
-      let r = fit(near);
-      const t0 = g.querySelector('text');
-      if (!r.best && g.dataset.s && t0) { t0.textContent = g.dataset.s; r = fit(near); }
-      if (!r.best) { g.querySelectorAll('text').forEach(t => t.setAttribute('transform', 'scale(.86)')); r = fit(near); }
-      if (!r.best) r = fit(far);
-      const pos = r.best || r.soft, { w, h } = r;
-      g.setAttribute('transform', `translate(${pos[0].toFixed(1)},${pos[1].toFixed(1)})`);
-      placed.push(pad([pos[0] - w / 2, pos[1], pos[0] + w / 2, pos[1] + h], 1));
-      // weit weg vom Spieler: feine Verbindungslinie vom Spieler zum nächsten Punkt der Beschriftung
-      const nx = Math.max(pos[0] - w / 2, Math.min(pos[0] + w / 2, x)), ny = Math.max(pos[1], Math.min(pos[1] + h, y)), dd = Math.hypot(nx - x, ny - y);
-      if (dd > 26) { const ux = (nx - x) / dd, uy = (ny - y) / dd; ldr += `<line x1="${(x + ux * 16).toFixed(1)}" y1="${(y + uy * 16).toFixed(1)}" x2="${(nx - ux * 2).toFixed(1)}" y2="${(ny - uy * 2).toFixed(1)}"/>`; }
+      const ts = g.querySelectorAll<SVGTextElement>('text.ln');
+      if (ts[0] && ts[0].getComputedTextLength() > 64 && g.dataset.s) ts[0].textContent = g.dataset.s;
+      for (const t of ts) if (t.getComputedTextLength() > 64) { t.setAttribute('textLength', '64'); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
     }
-    svg.querySelector('g.ldr')?.remove();
-    if (ldr) { const labs = svg.querySelector('g.labs'); labs?.insertAdjacentHTML('beforebegin', `<g class="ldr" pointer-events="none" style="stroke:var(--pb-mute)" stroke-width=".8" stroke-dasharray="2 2" opacity=".8">${ldr}</g>`); }
   }
 
   // ---------- Optimierer ----------
@@ -272,6 +231,15 @@ export async function openEditor(o: {
     for (const k in sc) if (re.test(k)) { const v = sc[k] * (s[k] || 0); if (v > 0) t += v; }
     return t;
   };
+  /** Zeile über dem Spielfeld: wie viele RB/TE/WR und DL/LB/DB der Gegner diese Woche aufgestellt hat (App-Aufstellung vor Sleeper) */
+  function oppRow() {
+    const op = oppSide(); if (!op || !Array.isArray(op.p)) return '';
+    const G: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+    const c: Record<string, number> = {}; for (const q of op.p as any[]) { const g = G[q[1]] || G[q[2]]; if (g) c[g] = (c[g] || 0) + 1; }
+    const nm = teams.find(t => t.id === op.t)?.mgr || T('Gegner', 'Opponent');
+    const chip = (g: string, off: boolean) => `<span class="oc ${off ? 'o' : 'd'}"><b>${c[g] || 0}</b> ${g}</span>`;
+    return `<div class="opprow" aria-label="${T('Aufstellung des Gegners', 'Opponent lineup')}"><span class="on">${T('Gegner', 'Opp.')} <b>${esc(nm)}</b></span><span class="grp">${['RB', 'TE', 'WR'].map(g => chip(g, true)).join('')}</span><span class="grp">${['DL', 'LB', 'DB'].map(g => chip(g, false)).join('')}</span></div>`;
+  }
   function oppSide() {
     for (const g of nxt.games as any[][]) { const i = g.findIndex(sd => sd.t === rid); if (i >= 0) return g[1 - i]; }
     return null;
@@ -373,7 +341,7 @@ export async function openEditor(o: {
       <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
       <p class="hint">${T('Spieler ziehen (Bank ↔ Feld) oder einen Spieler auf dem Feld antippen und aus den passenden Alternativen wählen.', 'Drag players (bench ↔ field) or tap a player on the field and choose from the eligible alternatives.')}</p>
       <div class="grid">
-        <div class="fwrap">${fieldSvg()}</div>
+        ${oppRow()}<div class="fwrap">${fieldSvg()}</div>
         <div class="side">
           <div class="bench z" data-bench="1"><h3>${T('Bank', 'Bench')}</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || `<p class="note">${T('Alle Spieler stehen auf dem Feld.', 'All players are on the field.')}</p>`}${roster().ex.length ? `<p class="note">${T('Taxi Squad und IR (nicht startberechtigt)', 'Taxi squad and IR (not eligible)')}: ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
           <div class="olbox"><h3>Offensive Line</h3>
@@ -533,6 +501,11 @@ function injectCss() {
 @media(min-width:860px){#ffe .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:var(--k-surface2,#f7f8fa);padding-bottom:4px}
 #ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:pan-y}
+#ffe .opprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px auto 8px;max-width:520px;font-size:13px}
+#ffe .opprow .on{flex:1 1 100%;color:var(--k-mute,#6b7280)}#ffe .opprow .on b{color:var(--k-ink,#14171c)}
+#ffe .opprow .grp{display:flex;gap:6px}
+#ffe .opprow .oc{display:inline-flex;align-items:baseline;gap:4px;min-height:30px;padding:4px 10px;border-radius:8px;font-weight:700;font-size:12.5px;background:var(--k-s2,#f1f3f6)}
+#ffe .opprow .oc b{font-size:15px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
 #ffe .fld{--pb-bg:#f7f4ea;--pb-grid:rgba(40,70,120,.13);--pb-grid2:rgba(40,70,120,.22);--pb-ink:#1b2431;--pb-mute:#667083;--pb-route:rgba(209,0,31,.55)}
 html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);--pb-grid2:rgba(235,245,238,.18);--pb-ink:#eef3ef;--pb-mute:#a9b6ae;--pb-route:rgba(255,120,130,.6)}
 #ffe .z.d.hint circle.hit,#ffe .z.d.ok circle.hit,#ffe .z.d.over circle.hit{stroke-opacity:1}

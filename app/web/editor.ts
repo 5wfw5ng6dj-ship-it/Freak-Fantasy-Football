@@ -629,8 +629,11 @@ function injectCss() {
 #ffe .lu-b{display:block;margin:6px 0 10px}
 #ffe .lu-bt{font:800 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--k-mute,#6b7280);margin:0 0 4px 2px}
 #ffe .lu-bt:empty{display:none}
-#ffe .lu-bw.m{align-items:start}
-#ffe .lu-side{display:flex;gap:4px;align-items:stretch}
+#ffe .lu-bw.m{align-items:stretch}
+#ffe .lu-bw.m>.lst{align-self:start}
+/* Kasten und Strich: mindestens so hoch wie ihr Inhalt, sonst so hoch wie die Spielerliste daneben */
+#ffe .lu-side{display:flex;gap:4px;align-items:stretch;align-self:stretch}
+#ffe .lu-side .lu-ob{justify-content:center}
 #ffe .lu-me{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0}
 #ffe .lu-me small{font:800 9.5px/1 system-ui,sans-serif;color:var(--k-ink,#14171c);font-variant-numeric:tabular-nums;white-space:nowrap}
 #ffe .lu-me .tr{position:relative;flex:1;width:5px;border-radius:3px;background:var(--k-line,#dde0e6);overflow:hidden}

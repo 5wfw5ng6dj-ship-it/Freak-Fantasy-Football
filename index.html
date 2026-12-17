@@ -945,8 +945,8 @@ html[data-look=silver] .hintbtn,html[data-look=silver] nav a.on,html[data-look=s
 html[data-look=silver] button:not(.tb):not(.pb):not(.bpt):not(.go):not(.pri):not(.on):not(.flip),html[data-look=silver] select{background-image:none}
 
 /* Übersicht: Verlinkungen als kleine farbige Quadrate, 3 nebeneinander, 2 Zeilen */
-html .dash-sm{display:grid!important;grid-template-columns:repeat(3,minmax(0,96px));gap:10px;justify-content:start;align-content:start}
-html .dash-sm .dsm{aspect-ratio:1/1;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px!important;margin:0;border:0;border-radius:var(--k-r-s,12px);background:var(--sq);color:#14171c!important;text-decoration:none;text-align:center;box-shadow:none;transition:transform .12s,filter .12s}
+html .dash-sm{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;justify-content:stretch;align-content:start;width:100%}
+html .dash-sm .dsm{height:96px;aspect-ratio:auto;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px!important;margin:0;border:0;border-radius:var(--k-r-s,12px);background:var(--sq);color:#14171c!important;text-decoration:none;text-align:center;box-shadow:none;transition:transform .12s,filter .12s}
 html .dash-sm .dsm:hover{filter:brightness(1.06);transform:translateY(-1px)}
 html .dash-sm .dsm:focus-visible{outline:3px solid var(--k-ink,#14171c);outline-offset:2px}
 html .dash-sm .dsm .ic{width:auto;height:auto;background:none!important;font:800 24px/1 var(--fnum);color:#14171c}

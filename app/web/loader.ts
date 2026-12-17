@@ -215,7 +215,24 @@ async function findLeagues(un: string): Promise<{ u: any; lgs: any[] } | string>
     const seasons = [st.league_season || st.season, st.season].filter((x: any, i: number, a: any[]) => x && a.indexOf(x) === i);
     let lgs: any[] = [];
     for (const s of seasons) { lgs = await nativeFetch(`${A}/user/${u.user_id}/leagues/nfl/${s}`).then(r => r.json()); if (lgs && lgs.length) break; }
-    if (!lgs || !lgs.length) return T('Keine Ligen für diese Saison gefunden.', 'No leagues found for this season.');
+    lgs = lgs || [];
+    // Sleeper listet manche Ligen nicht mehr (z. B. in den Playoffs, Status post_season). Ergänzen: zuletzt geöffnete Ligen
+    // und Freak-Ligen vom Server, sofern der Nutzer laut Sleeper Mitglied ist.
+    try {
+      const have = new Set(lgs.map((l: any) => l.league_id)), extra: string[] = [];
+      try { for (const id of JSON.parse(ls.get('ffl-recent') || '[]')) if (!have.has(id)) extra.push(id); } catch { /* leer */ }
+      const cfg = (window as any).fflConfig || await nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+      if (cfg?.supabaseUrl && cfg?.supabaseAnonKey) {
+        const r = await nativeFetch(`${cfg.supabaseUrl}/rest/v1/rpc/public_leagues`, { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}`, 'Content-Type': 'application/json' }, body: '{}' }).then(r => (r.ok ? r.json() : [])).catch(() => []);
+        for (const x of r || []) if (x?.league_id && !have.has(x.league_id) && !extra.includes(x.league_id)) extra.push(x.league_id);
+      }
+      const more = await Promise.all(extra.slice(0, 12).map(async id => {
+        const [lg, us] = await Promise.all([nativeFetch(`${A}/league/${id}`).then(r => r.json()).catch(() => null), nativeFetch(`${A}/league/${id}/users`).then(r => r.json()).catch(() => [])]);
+        return lg && (us || []).some((x: any) => x.user_id === u.user_id) ? lg : null;
+      }));
+      for (const lg of more) if (lg) lgs.push(lg);
+    } catch { /* Ergänzung ist optional */ }
+    if (!lgs.length) return T('Keine Ligen für diese Saison gefunden.', 'No leagues found for this season.');
     lgs.sort((a, b) => Number(isIdp(b)) - Number(isIdp(a)));
     return { u, lgs };
   } catch { return T('Sleeper ist gerade nicht erreichbar.', 'Sleeper is currently unreachable.'); }
@@ -280,6 +297,7 @@ function startScreen(msg = '') {
 
 function choose(id: string, user: any) {
   leagueId = id; ls.set(KEY, id);
+  try { const rc = JSON.parse(ls.get('ffl-recent') || '[]').filter((x: string) => x !== id); rc.unshift(id); ls.set('ffl-recent', JSON.stringify(rc.slice(0, 10))); } catch { /* privat */ }
   rememberMe(id, user);
   seedLang();
   const u = new URL(location.href); u.searchParams.set('liga', id); history.replaceState(null, '', u.toString());

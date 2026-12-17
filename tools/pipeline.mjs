@@ -935,14 +935,16 @@ async function buildExtra(src, D, opt = {}) {
   const lids = /* @__PURE__ */ new Set();
   for (const r of R) for (const k of ["players", "starters", "reserve", "taxi"]) for (const x of r[k] || []) lids.add(x);
   const lpl = {};
-  const row = (pid, p) => [p.full_name || pid, p.position || "", p.team || "", [...p.fantasy_positions || []], p.injury_status || "", p.age ?? null, p.years_exp ?? null];
+  const rank = (p) => Number.isFinite(p.search_rank) && p.search_rank < 9999 ? p.search_rank : null;
+  const row = (pid, p) => [p.full_name || pid, p.position || "", p.team || "", [...p.fantasy_positions || []], p.injury_status || "", p.age ?? null, p.years_exp ?? null, rank(p)];
   for (const pid of lids) {
     const p = P[pid];
     if (p) lpl[pid] = row(pid, p);
   }
   for (const pid in P) {
     const p = P[pid];
-    if (pid in lpl || !p.team || !FAPOS.has(p.position) || p.status !== "Active" || !p.full_name) continue;
+    if (pid in lpl || !p.team || !FAPOS.has(p.position) || !p.full_name) continue;
+    if (p.status !== "Active" && !(p.injury_status && (rank(p) ?? 99999) <= 400)) continue;
     lpl[pid] = row(pid, p);
   }
   const olm = {};
@@ -973,7 +975,7 @@ async function buildExtra(src, D, opt = {}) {
     const t = src.nflverseRosterCsv ? await src.nflverseRosterCsv(L.season) : null;
     olpos = olPositionsFrom(t ? parseCsv(t) : [], P);
   }
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x) => x !== "BN"), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], olpos, ...D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {} };
+  const live_meta = { league: L.league_id, season: L.season, ltype: L.settings?.type ?? 2, rp: L.roster_positions.filter((x) => x !== "BN"), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], olpos, ...D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {} };
   const hist = {};
   const TX = await Promise.all(Array.from({ length: 19 }, (_, w) => src.json(`tx/w${w}`)));
   TX.forEach((T, w) => {
@@ -1145,7 +1147,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "c7f7cd181da2" : "dev";
+var ENGINE = true ? "e208da9747ad" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

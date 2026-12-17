@@ -309,7 +309,7 @@ export async function openEditor(o: {
     const val = (p: string) => ptsOf(p)?.v ?? -99;
     const item = (p: string, note: string, data: string) => {
       const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status;
-      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
+      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
     };
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
     sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Alternativen', 'Alternatives')}"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : T('leer', 'empty')}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
@@ -333,7 +333,7 @@ export async function openEditor(o: {
   function chip(pid: string, extraCls = '') {
     const p = P[pid] || {}, pos = posOf(pid), tm = teamOf(pid), pr = proj(pid), bye = tm && !playing.has(tm), lk = locked(pid);
     const inj = p.injury_status ? `<i class="inj">${esc(p.injury_status)}</i>` : '';
-    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : ''}${lk ? T(' · läuft', ' · live') : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
+    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
   }
 
   /** Speichern (Server oder Browser); true = gespeichert. Danach lädt die App neu (onSaved). */
@@ -377,7 +377,14 @@ export async function openEditor(o: {
     if (k.st === 'in') return T('läuft · gesperrt', 'live · locked');
     if (!Number.isFinite(k.t)) return '';
     const d = new Date(k.t), wd = d.toLocaleDateString(T('de-DE', 'en-US'), { weekday: 'short' }).replace('.', ''), hm = d.toLocaleTimeString(T('de-DE', 'en-US'), { hour: '2-digit', minute: '2-digit' });
-    return T(`${wd} ${hm} · Sperre beim Anstoß`, `${wd} ${hm} · locks at kickoff`);
+    return `${wd} ${hm}`;
+  };
+  /** Kurzform für Bank und Auswahl: „Fr 02:15“, „🔒 läuft“, „🔒 vorbei“ */
+  const kickShort = (tm: string) => {
+    if (!tm || !playing.has(tm)) return ''; const k = KICK[tm]; if (!k) return '';
+    if (k.st === 'post') return T('🔒 vorbei', '🔒 final'); if (k.st === 'in') return T('🔒 läuft', '🔒 live');
+    if (!Number.isFinite(k.t)) return '';
+    const d = new Date(k.t); return `${d.toLocaleDateString(T('de-DE', 'en-US'), { weekday: 'short' }).replace('.', '')} ${d.toLocaleTimeString(T('de-DE', 'en-US'), { hour: '2-digit', minute: '2-digit' })}`;
   };
   /** Duell-Gruppe nach echter Position (leere Plätze nach Kaderplatz-Typ) */
   const GRP: Record<string, string> = { QB: 'QB', RB: 'RBTE', TE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB', K: 'K', DEF: 'DEF' };

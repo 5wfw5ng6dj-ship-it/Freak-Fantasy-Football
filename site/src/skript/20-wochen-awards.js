@@ -105,6 +105,13 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
   pts.forEach((p,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(p.rk)}" r="4" style="fill:var(--c1);stroke:#fff;stroke-width:1.2"><title>W${p.w}: ${me.rp}${p.rk} / ${p.n}</title></circle><text x="${X(i)}" y="${Y(p.rk)-7}" text-anchor="middle" style="fill:var(--ink);font:800 8.5px var(--fnum)">${me.rp}${p.rk}</text><text x="${X(i)}" y="${H-8}" text-anchor="middle" style="fill:var(--mute);font:600 9px var(--fnum)">${p.w}</text>`});
   return `<div class="card" style="margin-top:16px"><h3 class="sec" style="margin:0 0 6px">${L('Positions-Rang pro Woche','Position rank per week')}</h3><svg viewBox="0 0 ${W} ${H}" class="chart">${s}</svg><p class="orig hint">${L(`Rang der Woche unter allen ${me.rp} mit Daten in dieser Woche (Liga-Kader und Aufstellungen). Oben = besser, getönter Bereich = Top 12.`,`Weekly rank among all ${me.rp} with data that week (league rosters and lineups). Top = better, shaded area = top 12.`)}</p></div>`}
 
+let HUBP={};
+const PHI=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+function winChance(g,meId,live){const i=g.A.t===meId?0:1,my=i?g.rb:g.ra,op=i?g.ra:g.rb,ot=i?g.A.t:g.B.t,sd=(ODDS&&ODDS.sd)||25,mean=(ODDS&&ODDS.mean)||{};
+  let a=my.total,b=op.total,s=sd;
+  if(live){const q=typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){a=rnpTot(q,meId);b=rnpTot(q,ot)}const nx=D.next||{},dn=(nx.done||[]).length,lv=(nx.live||[]).length;s=sd*Math.sqrt(Math.max(.03,1-(dn+.5*lv)/32))}
+  else{if(mean[meId]!=null)a=.5*a+.5*mean[meId];if(mean[ot]!=null)b=.5*b+.5*mean[ot]}
+  return PHI((a-b)/(s*Math.SQRT2))}
 function vHub(){
   // eigenes Team = das dem Konto zugeordnete; ohne Konto zeigt die Übersicht den Tabellenführer (ohne Hervorhebung)
   const me0=Object.values(T).find(t=>t.mgr===ME),me=me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=TCOL.silver;
@@ -141,8 +148,11 @@ function vHub(){
     if(luR.def)luR.d.push(luR.def);
     const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${(gs===OG?luR.o:luR.d).join('')}</ul></div>`;
     const lu=pl.length?`<div class="hlu" data-nogo="1">${luCol(OG,'Offense')}${luCol(DG,'Defense')}</div>`:'';
-    const canLu=!!document.getElementById('navlu')&&goto==='p';
-    const odds=ODDS&&ODDS[me.id]?`<span class="chip">Playoffs ${pctS(ODDS[me.id].po)}</span><span class="chip">${L('Titel','Title')} ${pctS(ODDS[me.id].ch)}</span>`:'';
+    const canLu=!!document.getElementById('navlu')&&(goto==='p'||String(goto).startsWith('q'));
+    // Siegchance dieses Matchups (nicht Playoff-Chance): Normalverteilung um die Prognose; live mit restlicher Streuung, Endstand = entschieden
+    const fin=goto!=='p'&&!String(goto).startsWith('q');
+    const wp=fin?(ms>os?1:ms<os?0:.5):winChance(g,me.id,goto==='p'&&D.next&&D.next.isLive);
+    const odds=`<span class="chip cwp" title="${L('Siegchance in diesem Matchup','Win chance in this matchup')}">${fin?(ms>os?L('Sieg','Win'):ms<os?L('Niederlage','Loss'):L('Remis','Tie')):L('Siegchance','Win chance')+' '+pctS(wp)}</span>`;
     return `<div class="card dash-hero" data-goto="${goto}" data-mk="${g.A.t}-${g.B.t}" role="link" tabindex="0">
       <div class="dtag">${tag}</div>
       <div class="hsc"><div><div class="tm">${esc(nm(me.id))}</div><div class="big" style="color:${CM}">${f1(ms)}</div></div>
@@ -152,7 +162,7 @@ function vHub(){
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div>${defLine}</div>
       ${lu}
-      <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellen','Lineup')}</button>`:''}<span class="chip cgo">${L('Duell','Matchup')}</span></div></div>`};
+      <div class="chips">${odds}${canLu?`<button type="button" class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')}</button>`:''}<span class="chip cgo">Matchup ›</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
   else if(me&&!RN&&(()=>{const ci=(D.fut||[]).findIndex(f=>f.po&&!f.final);if(ci<0)return false;const f=D.fut[ci],g=(RF[ci]||[]).find(x=>x.A.t===me.id||x.B.t===me.id);if(!g)return false;
     hero=futCtx(f,()=>heroOf(g,f.week,'q'+f.week,`${L('Woche','Week')} ${f.week} · ${f.rnd||'Playoffs'} · ${f.isLive?'Live':L('Prognose','Forecast')}`));return true})()){}
@@ -178,8 +188,10 @@ function vHub(){
     ${it('🎯',L('Knappstes Spiel','Closest game'),`${esc(nm(cl.A.t))} ${f1(cl.ra.total)} : ${f1(cl.rb.total)} ${esc(nm(cl.B.t))}`,cl)}
     ${it('💥',L('Höchster Sieg','Biggest win'),`${esc(nm(bl.A.t))} ${f1(bl.ra.total)} : ${f1(bl.rb.total)} ${esc(nm(bl.B.t))}`,bl)}</div>`}
   // ---------- Kleine Kacheln ----------
-  const sm=(href,ic,col,t,attr='')=>`<a class="card dsm" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><b>${t}</b></a>`;
-  const smalls=`<div class="dash-sm">${sm('#roster','R','#ffd36b','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#29e6d0',L('Spieler','Players'))}${sm('#statistiken','∿','#29e6d0',L('Statistik','Stats'))}${sm('#team','T','#c084fc','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#e9ecf1',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
+  // Verlinkungen: kleine farbige Quadrate, 3 nebeneinander in zwei Zeilen
+  const sm=(href,ic,col,t,attr='')=>`<a class="dsm" href="${href}" ${attr} style="--sq:${col}"><span class="ic">${ic}</span><b>${t}</b></a>`;
+  const smalls=`<div class="dash-sm">${sm('#roster','R','#ffc93c','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#22d3bf',L('Spieler','Players'))}${sm('#statistiken','∿','#5aa9ff',L('Statistik','Stats'))}${sm('#team','T','#b57cf5','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#9aa3b2',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
+  HUBP={hero,tab,form,rev,sm:smalls,me:me0?me0.id:null};
   return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(me?me.mgr:'')}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});

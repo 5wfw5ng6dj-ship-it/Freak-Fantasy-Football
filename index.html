@@ -944,6 +944,21 @@ html[data-look=silver] .wcell>.card{overflow-x:auto}
 html[data-look=silver] .hintbtn,html[data-look=silver] nav a.on,html[data-look=silver] .looks button,html[data-look=silver] .lang{background-image:none}
 html[data-look=silver] button:not(.tb):not(.pb):not(.bpt):not(.go):not(.pri):not(.on):not(.flip),html[data-look=silver] select{background-image:none}
 
+/* Übersicht: Verlinkungen als kleine farbige Quadrate, 3 nebeneinander, 2 Zeilen */
+html .dash-sm{display:grid!important;grid-template-columns:repeat(3,minmax(0,96px));gap:10px;justify-content:start;align-content:start}
+html .dash-sm .dsm{aspect-ratio:1/1;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px!important;margin:0;border:0;border-radius:var(--k-r-s,12px);background:var(--sq);color:#14171c!important;text-decoration:none;text-align:center;box-shadow:none;transition:transform .12s,filter .12s}
+html .dash-sm .dsm:hover{filter:brightness(1.06);transform:translateY(-1px)}
+html .dash-sm .dsm:focus-visible{outline:3px solid var(--k-ink,#14171c);outline-offset:2px}
+html .dash-sm .dsm .ic{width:auto;height:auto;background:none!important;font:800 24px/1 var(--fnum);color:#14171c}
+html .dash-sm .dsm b{font:700 12.5px/1.1 var(--fbody);color:#14171c}
+/* Widgets: Inhalt im Übersichts-Stil, einspaltig */
+.dash.dash1{display:block}
+.dash.dash1>.card,.dash.dash1>.wv{margin:0}
+.dash.dash1>.dh+.card{margin-top:0}
+.wcell.wsm .wtools{top:-4px}
+.wstat .chart{max-width:100%}
+html .dash .chip.cwp{font-weight:800}
+
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -2839,6 +2854,13 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
   pts.forEach((p,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(p.rk)}" r="4" style="fill:var(--c1);stroke:#fff;stroke-width:1.2"><title>W${p.w}: ${me.rp}${p.rk} / ${p.n}</title></circle><text x="${X(i)}" y="${Y(p.rk)-7}" text-anchor="middle" style="fill:var(--ink);font:800 8.5px var(--fnum)">${me.rp}${p.rk}</text><text x="${X(i)}" y="${H-8}" text-anchor="middle" style="fill:var(--mute);font:600 9px var(--fnum)">${p.w}</text>`});
   return `<div class="card" style="margin-top:16px"><h3 class="sec" style="margin:0 0 6px">${L('Positions-Rang pro Woche','Position rank per week')}</h3><svg viewBox="0 0 ${W} ${H}" class="chart">${s}</svg><p class="orig hint">${L(`Rang der Woche unter allen ${me.rp} mit Daten in dieser Woche (Liga-Kader und Aufstellungen). Oben = besser, getönter Bereich = Top 12.`,`Weekly rank among all ${me.rp} with data that week (league rosters and lineups). Top = better, shaded area = top 12.`)}</p></div>`}
 
+let HUBP={};
+const PHI=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+function winChance(g,meId,live){const i=g.A.t===meId?0:1,my=i?g.rb:g.ra,op=i?g.ra:g.rb,ot=i?g.A.t:g.B.t,sd=(ODDS&&ODDS.sd)||25,mean=(ODDS&&ODDS.mean)||{};
+  let a=my.total,b=op.total,s=sd;
+  if(live){const q=typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){a=rnpTot(q,meId);b=rnpTot(q,ot)}const nx=D.next||{},dn=(nx.done||[]).length,lv=(nx.live||[]).length;s=sd*Math.sqrt(Math.max(.03,1-(dn+.5*lv)/32))}
+  else{if(mean[meId]!=null)a=.5*a+.5*mean[meId];if(mean[ot]!=null)b=.5*b+.5*mean[ot]}
+  return PHI((a-b)/(s*Math.SQRT2))}
 function vHub(){
   // eigenes Team = das dem Konto zugeordnete; ohne Konto zeigt die Übersicht den Tabellenführer (ohne Hervorhebung)
   const me0=Object.values(T).find(t=>t.mgr===ME),me=me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=TCOL.silver;
@@ -2875,8 +2897,11 @@ function vHub(){
     if(luR.def)luR.d.push(luR.def);
     const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${(gs===OG?luR.o:luR.d).join('')}</ul></div>`;
     const lu=pl.length?`<div class="hlu" data-nogo="1">${luCol(OG,'Offense')}${luCol(DG,'Defense')}</div>`:'';
-    const canLu=!!document.getElementById('navlu')&&goto==='p';
-    const odds=ODDS&&ODDS[me.id]?`<span class="chip">Playoffs ${pctS(ODDS[me.id].po)}</span><span class="chip">${L('Titel','Title')} ${pctS(ODDS[me.id].ch)}</span>`:'';
+    const canLu=!!document.getElementById('navlu')&&(goto==='p'||String(goto).startsWith('q'));
+    // Siegchance dieses Matchups (nicht Playoff-Chance): Normalverteilung um die Prognose; live mit restlicher Streuung, Endstand = entschieden
+    const fin=goto!=='p'&&!String(goto).startsWith('q');
+    const wp=fin?(ms>os?1:ms<os?0:.5):winChance(g,me.id,goto==='p'&&D.next&&D.next.isLive);
+    const odds=`<span class="chip cwp" title="${L('Siegchance in diesem Matchup','Win chance in this matchup')}">${fin?(ms>os?L('Sieg','Win'):ms<os?L('Niederlage','Loss'):L('Remis','Tie')):L('Siegchance','Win chance')+' '+pctS(wp)}</span>`;
     return `<div class="card dash-hero" data-goto="${goto}" data-mk="${g.A.t}-${g.B.t}" role="link" tabindex="0">
       <div class="dtag">${tag}</div>
       <div class="hsc"><div><div class="tm">${esc(nm(me.id))}</div><div class="big" style="color:${CM}">${f1(ms)}</div></div>
@@ -2886,7 +2911,7 @@ function vHub(){
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div>${defLine}</div>
       ${lu}
-      <div class="chips">${odds}${canLu?`<button class="chip clu" data-openlu="1">${L('Aufstellen','Lineup')}</button>`:''}<span class="chip cgo">${L('Duell','Matchup')}</span></div></div>`};
+      <div class="chips">${odds}${canLu?`<button type="button" class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')}</button>`:''}<span class="chip cgo">Matchup ›</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
   else if(me&&!RN&&(()=>{const ci=(D.fut||[]).findIndex(f=>f.po&&!f.final);if(ci<0)return false;const f=D.fut[ci],g=(RF[ci]||[]).find(x=>x.A.t===me.id||x.B.t===me.id);if(!g)return false;
     hero=futCtx(f,()=>heroOf(g,f.week,'q'+f.week,`${L('Woche','Week')} ${f.week} · ${f.rnd||'Playoffs'} · ${f.isLive?'Live':L('Prognose','Forecast')}`));return true})()){}
@@ -2912,8 +2937,10 @@ function vHub(){
     ${it('🎯',L('Knappstes Spiel','Closest game'),`${esc(nm(cl.A.t))} ${f1(cl.ra.total)} : ${f1(cl.rb.total)} ${esc(nm(cl.B.t))}`,cl)}
     ${it('💥',L('Höchster Sieg','Biggest win'),`${esc(nm(bl.A.t))} ${f1(bl.ra.total)} : ${f1(bl.rb.total)} ${esc(nm(bl.B.t))}`,bl)}</div>`}
   // ---------- Kleine Kacheln ----------
-  const sm=(href,ic,col,t,attr='')=>`<a class="card dsm" href="${href}" ${attr}><span class="ic" style="background:${col}">${ic}</span><b>${t}</b></a>`;
-  const smalls=`<div class="dash-sm">${sm('#roster','R','#ffd36b','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#29e6d0',L('Spieler','Players'))}${sm('#statistiken','∿','#29e6d0',L('Statistik','Stats'))}${sm('#team','T','#c084fc','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#e9ecf1',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
+  // Verlinkungen: kleine farbige Quadrate, 3 nebeneinander in zwei Zeilen
+  const sm=(href,ic,col,t,attr='')=>`<a class="dsm" href="${href}" ${attr} style="--sq:${col}"><span class="ic">${ic}</span><b>${t}</b></a>`;
+  const smalls=`<div class="dash-sm">${sm('#roster','R','#ffc93c','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#22d3bf',L('Spieler','Players'))}${sm('#statistiken','∿','#5aa9ff',L('Statistik','Stats'))}${sm('#team','T','#b57cf5','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#9aa3b2',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
+  HUBP={hero,tab,form,rev,sm:smalls,me:me0?me0.id:null};
   return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(me?me.mgr:'')}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
@@ -3273,30 +3300,48 @@ function renderPane2(){
   try{hintify();fitNames()}catch(_){}
 }
 
-/* Eigene Übersicht: Widgets = Karten aus allen Reitern. state.wid = [{v, i}] (Ansicht, Nummer der Karte) */
-const WVIEWS=['hub','woche','tabelle','roster','team','spieler','statistiken','scoring'];
-function topCards(html){const t=document.createElement('template');t.innerHTML=html;return [...t.content.querySelectorAll('.card')].filter(c=>!(c.parentElement&&c.parentElement.closest('.card')))}
-function cardTitle(c){const h=c.querySelector('h2,h3,.sec,.k,.wh,b');const s=((h&&h.textContent)||c.textContent||'').replace(/\s+/g,' ').trim();return s.slice(0,60)||'—'}
-const WCACHE={};
-function viewCards(v){if(WCACHE[v])return WCACHE[v];let html='';try{html=V[v]()}catch(e){html=''}return WCACHE[v]=topCards(html)}
-function widgetCatalog(){const out=[];for(const v of WVIEWS){if(!V[v])continue;viewCards(v).forEach((c,i)=>out.push({v,i,t:cardTitle(c)}))}return out}
+/* Eigene Übersicht: Widgets. Erlaubt sind nur: die Flächen der bisherigen Übersicht, jede einzelne Statistik-Seite,
+   die eigene Roster-Empfehlung (Waiver) und die eigenen Durchschnittspunkte je Position. state.w2 = ['h:hero','s:power','waiv',…] */
 const vHubOrig=vHub;
+if(state.wid)delete state.wid; // altes Format (beliebige Karten) verwerfen
+const HUBW=[['hero',['Mein Matchup','My matchup']],['tab',['Tabelle','Standings']],['form',['Form','Form']],['rev',['Rückblick','Recap']],['sm',['Verlinkungen','Shortcuts']]];
+function wCatalog(){
+  const g=[[L('Übersicht','Overview'),HUBW.map(([k,t])=>['h:'+k,L(t[0],t[1])])],
+    [L('Mein Team','My team'),[['waiv',L('Roster-Empfehlung (Waiver)','Roster recommendation (waivers)')],['pavg',L('Durchschnittspunkte je Position','Average points by position')]]],
+    [L('Statistik','Stats'),(typeof SPAGES!=='undefined'?SPAGES:[]).map(([id,t])=>['s:'+id,t()])]];
+  return g}
+const wValid=k=>k.startsWith('h:')?HUBW.some(([x])=>'h:'+x===k):k.startsWith('s:')?typeof SFN!=='undefined'&&!!SFN[k.slice(2)]:k==='waiv'||k==='pavg';
+const wHead=(t,href,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
+function wNoTeam(t){return `<div class="card">${wHead(t,'#hub')}<p class="orig">${L('Nur mit einem Team, das deinem Konto zugeordnet ist.','Only with a team assigned to your account.')}</p></div>`}
+function wBody(k){
+  if(k.startsWith('h:'))return HUBP[k.slice(2)]||'';
+  const me=HUBP.me;
+  if(k==='waiv'){const t=L('Roster-Empfehlung','Roster recommendation');if(!me)return wNoTeam(t);
+    const h=typeof waiverCard==='function'?waiverCard(me):'';
+    const m=h.match(/^<h3 class="sec">([\s\S]*?)<\/h3>/);
+    return h?(m?h.slice(m[0].length).replace('<div class="card wv">','<div class="card wv">'+wHead(m[1],'#team',`data-team="${me}"`)):h):`<div class="card">${wHead(t,'#team',`data-team="${me}"`)}<p class="orig">${L('Für diese Woche gibt es keine Empfehlung.','No recommendation for this week.')}</p></div>`}
+  if(k==='pavg'){const t=L('Durchschnittspunkte je Position','Average points by position');if(!me)return wNoTeam(t);
+    const h=typeof posAvgCard==='function'?posAvgCard(me):'';
+    return h?h.replace(/<h3 class="sec"[^>]*>([\s\S]*?)<\/h3>/,(m,x)=>wHead(x,'#roster',`data-rteam="${me}"`)):`<div class="card">${wHead(t,'#roster')}<p class="orig">${L('Noch keine gespielten Wochen.','No weeks played yet.')}</p></div>`}
+  if(k.startsWith('s:')){const id=k.slice(2),j=SPAGES.findIndex(x=>x[0]===id);if(j<0)return '';
+    let h='';try{h=SFN[id]().replace(/<p class="orig hint">[\s\S]*?<\/p>/g,'')}catch(e){console.error(e)}
+    return `<div class="card wstat">${wHead(esc(SPAGES[j][1]()),'#statistiken',`data-wstat="${j}"`)}${h}</div>`}
+  return ''}
 function vDash(){
-  for(const k in WCACHE)delete WCACHE[k];
-  const edit=!!state.wedit,list=Array.isArray(state.wid)?state.wid:null;
+  const edit=!!state.wedit;let list=Array.isArray(state.w2)?state.w2.filter(wValid):null;if(list)state.w2=list;
   const bar=`<div class="wbar">${list||edit?`<h2 style="margin:0">${L('Meine Übersicht','My overview')}</h2>`:''}<span class="sp"></span>
     ${edit?`<button type="button" data-wadd>＋ ${L('Widget hinzufügen','Add widget')}</button><button type="button" data-wreset>${L('Standard','Default')}</button><button type="button" class="pri" data-wedit>${L('Fertig','Done')}</button>`
       :`<button type="button" data-wedit>${L('Übersicht anpassen','Customize overview')}</button>`}</div>`;
-  if(!list)return bar+vHubOrig();
-  const cells=list.map((w,k)=>{const c=V[w.v]?viewCards(w.v)[w.i]:null;if(!c)return '';
-    return `<div class="wcell">${edit?`<div class="wtools"><button type="button" data-wmv="${k}:-1" aria-label="${L('Nach vorn','Move up')}" ${k===0?'disabled':''}>↑</button><button type="button" data-wmv="${k}:1" aria-label="${L('Nach hinten','Move down')}" ${k===list.length-1?'disabled':''}>↓</button><button type="button" data-wrm="${k}" aria-label="${L('Entfernen','Remove')}">✕</button></div>`:''}${c.outerHTML}</div>`}).join('');
+  const orig=vHubOrig();
+  if(!list)return bar+orig;
+  const cells=list.map((k,i)=>{const b=wBody(k);if(!b)return '';
+    return `<div class="wcell${k==='h:sm'?' wsm':''}">${edit?`<div class="wtools"><button type="button" data-wmv="${i}:-1" aria-label="${L('Nach vorn','Move up')}" ${i===0?'disabled':''}>↑</button><button type="button" data-wmv="${i}:1" aria-label="${L('Nach hinten','Move down')}" ${i===list.length-1?'disabled':''}>↓</button><button type="button" data-wrm="${i}" aria-label="${L('Entfernen','Remove')}">✕</button></div>`:''}<div class="dash dash1">${b}</div></div>`}).join('');
   return bar+(cells?`<div class="wgrid">${cells}</div>`:`<p class="lead">${L('Noch keine Widgets. Tippe auf „Widget hinzufügen“.','No widgets yet. Tap “Add widget”.')}</p>`);
 }
 V.hub=vDash;
 function openWidgetPicker(){
-  const cat=widgetCatalog(),sel=new Set((state.wid||[]).map(w=>w.v+':'+w.i));
-  const by={};cat.forEach(w=>(by[w.v]=by[w.v]||[]).push(w));
-  const html=`<p class="orig" style="margin:0 0 8px">${L('Jede Karte aus den Reitern kann ein Widget sein. Häkchen setzen, um sie auf der Übersicht zu zeigen.','Every card from the tabs can be a widget. Tick to show it on the overview.')}</p><div class="wpick">${Object.entries(by).map(([v,ws])=>`<h4>${L(VNAMES[v][0],VNAMES[v][1])}</h4>${ws.map(w=>`<label><input type="checkbox" data-wpk="${v}:${w.i}" ${sel.has(v+':'+w.i)?'checked':''}> <span>${esc(w.t)}</span><small>#${w.i+1}</small></label>`).join('')}`).join('')}</div>`;
+  const sel=new Set(state.w2||[]);
+  const html=`<p class="orig" style="margin:0 0 8px">${L('Häkchen setzen, um ein Widget auf der Übersicht zu zeigen.','Tick to show a widget on the overview.')}</p><div class="wpick">${wCatalog().map(([g,ws])=>ws.length?`<h4>${esc(g)}</h4>${ws.map(([k,t])=>`<label><input type="checkbox" data-wpk="${esc(k)}" ${sel.has(k)?'checked':''}> <span>${esc(t)}</span></label>`).join('')}`:'').join('')}</div>`;
   openPop(html,L('Widget hinzufügen','Add widget'),'sheet');
 }
 
@@ -3308,21 +3353,19 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#splitbtn')){state.split=!state.split;save();render();return}
   const b2=e.target.closest('[data-v2]');if(b2){state.v2=b2.dataset.v2;save();renderPane2();document.getElementById('app2').scrollTop=0;return}
   if(e.target.closest('[data-v2swap]')){const m=v1(),o=state.v2;state.v2=m;save();location.hash='#'+o;return}
-  if(e.target.closest('[data-wedit]')){if(!state.wedit&&!Array.isArray(state.wid)){for(const k in WCACHE)delete WCACHE[k];state.wid=topCards(vHubOrig()).map((c,i)=>({v:'hubo',i}))}state.wedit=!state.wedit;save();render();return}
-  if(e.target.closest('[data-wreset]')){delete state.wid;state.wedit=false;save();render();return}
+  if(e.target.closest('[data-wedit]')){if(!state.wedit&&!Array.isArray(state.w2)){vHubOrig();state.w2=HUBW.map(([k])=>'h:'+k).filter(k=>HUBP[k.slice(2)])}state.wedit=!state.wedit;save();render();return}
+  if(e.target.closest('[data-wreset]')){delete state.w2;state.wedit=false;save();render();return}
+  const wst=e.target.closest('[data-wstat]');if(wst){state.sp=+wst.dataset.wstat;save()}
   if(e.target.closest('[data-wadd]')){openWidgetPicker();return}
-  const mv=e.target.closest('[data-wmv]');if(mv){const [k,d]=mv.dataset.wmv.split(':').map(Number),l=state.wid,j=k+d;if(l&&l[j]){[l[k],l[j]]=[l[j],l[k]];save();render()}return}
-  const rm=e.target.closest('[data-wrm]');if(rm){state.wid.splice(+rm.dataset.wrm,1);save();render();return}
+  const mv=e.target.closest('[data-wmv]');if(mv){const [k,d]=mv.dataset.wmv.split(':').map(Number),l=state.w2,j=k+d;if(l&&l[j]){[l[k],l[j]]=[l[j],l[k]];save();render()}return}
+  const rm=e.target.closest('[data-wrm]');if(rm){state.w2.splice(+rm.dataset.wrm,1);save();render();return}
 },true);
 document.addEventListener('change',e=>{
   const pk=e.target.closest&&e.target.closest('[data-wpk]');if(!pk)return;
-  const [v,i]=pk.dataset.wpk.split(':');const l=state.wid=Array.isArray(state.wid)?state.wid:[];
-  const at=l.findIndex(w=>w.v===v&&w.i===+i);if(pk.checked&&at<0)l.push({v,i:+i});if(!pk.checked&&at>=0)l.splice(at,1);
+  const k=pk.dataset.wpk,l=state.w2=Array.isArray(state.w2)?state.w2:[];
+  const at=l.indexOf(k);if(pk.checked&&at<0)l.push(k);if(!pk.checked&&at>=0)l.splice(at,1);
   save();render();
 });
-/* „hubo“ = Karten der ursprünglichen Übersicht (die neue Übersicht ist ja selbst die Widget-Fläche) */
-V.hubo=vHubOrig;VNAMES.hubo=['Übersicht','Overview'];
-WVIEWS[0]='hubo';
 
 /* render() um die zweite Ansicht ergänzen */
 function wkFocus(){document.querySelectorAll('.wk').forEach(w=>{const o=w.querySelector('.on');if(o)w.scrollLeft=o.offsetLeft-w.offsetLeft-(w.clientWidth-o.offsetWidth)/2})}

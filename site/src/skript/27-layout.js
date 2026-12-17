@@ -46,30 +46,48 @@ function renderPane2(){
   try{hintify();fitNames()}catch(_){}
 }
 
-/* Eigene Übersicht: Widgets = Karten aus allen Reitern. state.wid = [{v, i}] (Ansicht, Nummer der Karte) */
-const WVIEWS=['hub','woche','tabelle','roster','team','spieler','statistiken','scoring'];
-function topCards(html){const t=document.createElement('template');t.innerHTML=html;return [...t.content.querySelectorAll('.card')].filter(c=>!(c.parentElement&&c.parentElement.closest('.card')))}
-function cardTitle(c){const h=c.querySelector('h2,h3,.sec,.k,.wh,b');const s=((h&&h.textContent)||c.textContent||'').replace(/\s+/g,' ').trim();return s.slice(0,60)||'—'}
-const WCACHE={};
-function viewCards(v){if(WCACHE[v])return WCACHE[v];let html='';try{html=V[v]()}catch(e){html=''}return WCACHE[v]=topCards(html)}
-function widgetCatalog(){const out=[];for(const v of WVIEWS){if(!V[v])continue;viewCards(v).forEach((c,i)=>out.push({v,i,t:cardTitle(c)}))}return out}
+/* Eigene Übersicht: Widgets. Erlaubt sind nur: die Flächen der bisherigen Übersicht, jede einzelne Statistik-Seite,
+   die eigene Roster-Empfehlung (Waiver) und die eigenen Durchschnittspunkte je Position. state.w2 = ['h:hero','s:power','waiv',…] */
 const vHubOrig=vHub;
+if(state.wid)delete state.wid; // altes Format (beliebige Karten) verwerfen
+const HUBW=[['hero',['Mein Matchup','My matchup']],['tab',['Tabelle','Standings']],['form',['Form','Form']],['rev',['Rückblick','Recap']],['sm',['Verlinkungen','Shortcuts']]];
+function wCatalog(){
+  const g=[[L('Übersicht','Overview'),HUBW.map(([k,t])=>['h:'+k,L(t[0],t[1])])],
+    [L('Mein Team','My team'),[['waiv',L('Roster-Empfehlung (Waiver)','Roster recommendation (waivers)')],['pavg',L('Durchschnittspunkte je Position','Average points by position')]]],
+    [L('Statistik','Stats'),(typeof SPAGES!=='undefined'?SPAGES:[]).map(([id,t])=>['s:'+id,t()])]];
+  return g}
+const wValid=k=>k.startsWith('h:')?HUBW.some(([x])=>'h:'+x===k):k.startsWith('s:')?typeof SFN!=='undefined'&&!!SFN[k.slice(2)]:k==='waiv'||k==='pavg';
+const wHead=(t,href,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
+function wNoTeam(t){return `<div class="card">${wHead(t,'#hub')}<p class="orig">${L('Nur mit einem Team, das deinem Konto zugeordnet ist.','Only with a team assigned to your account.')}</p></div>`}
+function wBody(k){
+  if(k.startsWith('h:'))return HUBP[k.slice(2)]||'';
+  const me=HUBP.me;
+  if(k==='waiv'){const t=L('Roster-Empfehlung','Roster recommendation');if(!me)return wNoTeam(t);
+    const h=typeof waiverCard==='function'?waiverCard(me):'';
+    const m=h.match(/^<h3 class="sec">([\s\S]*?)<\/h3>/);
+    return h?(m?h.slice(m[0].length).replace('<div class="card wv">','<div class="card wv">'+wHead(m[1],'#team',`data-team="${me}"`)):h):`<div class="card">${wHead(t,'#team',`data-team="${me}"`)}<p class="orig">${L('Für diese Woche gibt es keine Empfehlung.','No recommendation for this week.')}</p></div>`}
+  if(k==='pavg'){const t=L('Durchschnittspunkte je Position','Average points by position');if(!me)return wNoTeam(t);
+    const h=typeof posAvgCard==='function'?posAvgCard(me):'';
+    return h?h.replace(/<h3 class="sec"[^>]*>([\s\S]*?)<\/h3>/,(m,x)=>wHead(x,'#roster',`data-rteam="${me}"`)):`<div class="card">${wHead(t,'#roster')}<p class="orig">${L('Noch keine gespielten Wochen.','No weeks played yet.')}</p></div>`}
+  if(k.startsWith('s:')){const id=k.slice(2),j=SPAGES.findIndex(x=>x[0]===id);if(j<0)return '';
+    let h='';try{h=SFN[id]().replace(/<p class="orig hint">[\s\S]*?<\/p>/g,'')}catch(e){console.error(e)}
+    return `<div class="card wstat">${wHead(esc(SPAGES[j][1]()),'#statistiken',`data-wstat="${j}"`)}${h}</div>`}
+  return ''}
 function vDash(){
-  for(const k in WCACHE)delete WCACHE[k];
-  const edit=!!state.wedit,list=Array.isArray(state.wid)?state.wid:null;
+  const edit=!!state.wedit;let list=Array.isArray(state.w2)?state.w2.filter(wValid):null;if(list)state.w2=list;
   const bar=`<div class="wbar">${list||edit?`<h2 style="margin:0">${L('Meine Übersicht','My overview')}</h2>`:''}<span class="sp"></span>
     ${edit?`<button type="button" data-wadd>＋ ${L('Widget hinzufügen','Add widget')}</button><button type="button" data-wreset>${L('Standard','Default')}</button><button type="button" class="pri" data-wedit>${L('Fertig','Done')}</button>`
       :`<button type="button" data-wedit>${L('Übersicht anpassen','Customize overview')}</button>`}</div>`;
-  if(!list)return bar+vHubOrig();
-  const cells=list.map((w,k)=>{const c=V[w.v]?viewCards(w.v)[w.i]:null;if(!c)return '';
-    return `<div class="wcell">${edit?`<div class="wtools"><button type="button" data-wmv="${k}:-1" aria-label="${L('Nach vorn','Move up')}" ${k===0?'disabled':''}>↑</button><button type="button" data-wmv="${k}:1" aria-label="${L('Nach hinten','Move down')}" ${k===list.length-1?'disabled':''}>↓</button><button type="button" data-wrm="${k}" aria-label="${L('Entfernen','Remove')}">✕</button></div>`:''}${c.outerHTML}</div>`}).join('');
+  const orig=vHubOrig();
+  if(!list)return bar+orig;
+  const cells=list.map((k,i)=>{const b=wBody(k);if(!b)return '';
+    return `<div class="wcell${k==='h:sm'?' wsm':''}">${edit?`<div class="wtools"><button type="button" data-wmv="${i}:-1" aria-label="${L('Nach vorn','Move up')}" ${i===0?'disabled':''}>↑</button><button type="button" data-wmv="${i}:1" aria-label="${L('Nach hinten','Move down')}" ${i===list.length-1?'disabled':''}>↓</button><button type="button" data-wrm="${i}" aria-label="${L('Entfernen','Remove')}">✕</button></div>`:''}<div class="dash dash1">${b}</div></div>`}).join('');
   return bar+(cells?`<div class="wgrid">${cells}</div>`:`<p class="lead">${L('Noch keine Widgets. Tippe auf „Widget hinzufügen“.','No widgets yet. Tap “Add widget”.')}</p>`);
 }
 V.hub=vDash;
 function openWidgetPicker(){
-  const cat=widgetCatalog(),sel=new Set((state.wid||[]).map(w=>w.v+':'+w.i));
-  const by={};cat.forEach(w=>(by[w.v]=by[w.v]||[]).push(w));
-  const html=`<p class="orig" style="margin:0 0 8px">${L('Jede Karte aus den Reitern kann ein Widget sein. Häkchen setzen, um sie auf der Übersicht zu zeigen.','Every card from the tabs can be a widget. Tick to show it on the overview.')}</p><div class="wpick">${Object.entries(by).map(([v,ws])=>`<h4>${L(VNAMES[v][0],VNAMES[v][1])}</h4>${ws.map(w=>`<label><input type="checkbox" data-wpk="${v}:${w.i}" ${sel.has(v+':'+w.i)?'checked':''}> <span>${esc(w.t)}</span><small>#${w.i+1}</small></label>`).join('')}`).join('')}</div>`;
+  const sel=new Set(state.w2||[]);
+  const html=`<p class="orig" style="margin:0 0 8px">${L('Häkchen setzen, um ein Widget auf der Übersicht zu zeigen.','Tick to show a widget on the overview.')}</p><div class="wpick">${wCatalog().map(([g,ws])=>ws.length?`<h4>${esc(g)}</h4>${ws.map(([k,t])=>`<label><input type="checkbox" data-wpk="${esc(k)}" ${sel.has(k)?'checked':''}> <span>${esc(t)}</span></label>`).join('')}`:'').join('')}</div>`;
   openPop(html,L('Widget hinzufügen','Add widget'),'sheet');
 }
 
@@ -81,21 +99,19 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#splitbtn')){state.split=!state.split;save();render();return}
   const b2=e.target.closest('[data-v2]');if(b2){state.v2=b2.dataset.v2;save();renderPane2();document.getElementById('app2').scrollTop=0;return}
   if(e.target.closest('[data-v2swap]')){const m=v1(),o=state.v2;state.v2=m;save();location.hash='#'+o;return}
-  if(e.target.closest('[data-wedit]')){if(!state.wedit&&!Array.isArray(state.wid)){for(const k in WCACHE)delete WCACHE[k];state.wid=topCards(vHubOrig()).map((c,i)=>({v:'hubo',i}))}state.wedit=!state.wedit;save();render();return}
-  if(e.target.closest('[data-wreset]')){delete state.wid;state.wedit=false;save();render();return}
+  if(e.target.closest('[data-wedit]')){if(!state.wedit&&!Array.isArray(state.w2)){vHubOrig();state.w2=HUBW.map(([k])=>'h:'+k).filter(k=>HUBP[k.slice(2)])}state.wedit=!state.wedit;save();render();return}
+  if(e.target.closest('[data-wreset]')){delete state.w2;state.wedit=false;save();render();return}
+  const wst=e.target.closest('[data-wstat]');if(wst){state.sp=+wst.dataset.wstat;save()}
   if(e.target.closest('[data-wadd]')){openWidgetPicker();return}
-  const mv=e.target.closest('[data-wmv]');if(mv){const [k,d]=mv.dataset.wmv.split(':').map(Number),l=state.wid,j=k+d;if(l&&l[j]){[l[k],l[j]]=[l[j],l[k]];save();render()}return}
-  const rm=e.target.closest('[data-wrm]');if(rm){state.wid.splice(+rm.dataset.wrm,1);save();render();return}
+  const mv=e.target.closest('[data-wmv]');if(mv){const [k,d]=mv.dataset.wmv.split(':').map(Number),l=state.w2,j=k+d;if(l&&l[j]){[l[k],l[j]]=[l[j],l[k]];save();render()}return}
+  const rm=e.target.closest('[data-wrm]');if(rm){state.w2.splice(+rm.dataset.wrm,1);save();render();return}
 },true);
 document.addEventListener('change',e=>{
   const pk=e.target.closest&&e.target.closest('[data-wpk]');if(!pk)return;
-  const [v,i]=pk.dataset.wpk.split(':');const l=state.wid=Array.isArray(state.wid)?state.wid:[];
-  const at=l.findIndex(w=>w.v===v&&w.i===+i);if(pk.checked&&at<0)l.push({v,i:+i});if(!pk.checked&&at>=0)l.splice(at,1);
+  const k=pk.dataset.wpk,l=state.w2=Array.isArray(state.w2)?state.w2:[];
+  const at=l.indexOf(k);if(pk.checked&&at<0)l.push(k);if(!pk.checked&&at>=0)l.splice(at,1);
   save();render();
 });
-/* „hubo“ = Karten der ursprünglichen Übersicht (die neue Übersicht ist ja selbst die Widget-Fläche) */
-V.hubo=vHubOrig;VNAMES.hubo=['Übersicht','Overview'];
-WVIEWS[0]='hubo';
 
 /* render() um die zweite Ansicht ergänzen */
 function wkFocus(){document.querySelectorAll('.wk').forEach(w=>{const o=w.querySelector('.on');if(o)w.scrollLeft=o.offsetLeft-w.offsetLeft-(w.clientWidth-o.offsetWidth)/2})}

@@ -174,9 +174,12 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   // --- live_meta ---
   const lids = new Set<string>(); for (const r of R) for (const k of ['players', 'starters', 'reserve', 'taxi']) for (const x of r[k] || []) lids.add(x);
   const lpl: Record<string, any> = {};
-  const row = (pid: string, p: any) => [p.full_name || pid, p.position || '', p.team || '', [...(p.fantasy_positions || [])], p.injury_status || '', p.age ?? null, p.years_exp ?? null];
+  // [7] = Sleeper-Rang (search_rank, ADP-nah); 9999999 = ohne Rang
+  const rank = (p: any) => Number.isFinite(p.search_rank) && p.search_rank < 9999 ? p.search_rank : null;
+  const row = (pid: string, p: any) => [p.full_name || pid, p.position || '', p.team || '', [...(p.fantasy_positions || [])], p.injury_status || '', p.age ?? null, p.years_exp ?? null, rank(p)];
   for (const pid of lids) { const p = P[pid]; if (p) lpl[pid] = row(pid, p); }
-  for (const pid in P) { const p = P[pid]; if (pid in lpl || !p.team || !FAPOS.has(p.position) || p.status !== 'Active' || !p.full_name) continue; lpl[pid] = row(pid, p); }
+  // Free Agents: aktive Spieler; verletzte (IR, PUP …) nur mit gutem Rang – für Redraft-Empfehlungen (kommt er zurück?)
+  for (const pid in P) { const p = P[pid]; if (pid in lpl || !p.team || !FAPOS.has(p.position) || !p.full_name) continue; if (p.status !== 'Active' && !(p.injury_status && (rank(p) ?? 99999) <= 400)) continue; lpl[pid] = row(pid, p); }
   const olm: Record<string, string> = {}; for (const pid in P) { const p = P[pid]; if (OLP.has(p.position) && p.team) olm[pid] = p.team; }
   const linj: Record<string, any> = {};
   for (const pid in lpl) { const p = P[pid]; if (p && (p.injury_status || p.injury_body_part)) linj[pid] = [p.injury_status || '', p.injury_body_part || '', p.injury_start_date || '', (p.injury_notes || '').slice(0, 160), p.practice_participation || '', p.news_updated || 0]; }
@@ -187,7 +190,7 @@ export async function buildExtra(src: Source, D: any, opt: { log?: (...a: any[])
   const nfv = await loadMisses(src, L.season);
   let olpos = src.olPositions ? await src.olPositions(L.season) : null;
   if (!olpos) { const t = src.nflverseRosterCsv ? await src.nflverseRosterCsv(L.season) : null; olpos = olPositionsFrom(t ? parseCsv(t) : [], P); }
-  const live_meta = { league: L.league_id, season: L.season, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], olpos, ...(D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {}) };
+  const live_meta = { league: L.league_id, season: L.season, ltype: L.settings?.type ?? 2, rp: L.roster_positions.filter((x: string) => x !== 'BN'), rpAll: L.roster_positions, SC, SC0, SCD, players: lpl, ol: olm, inj: linj, stopAvg, fgmiss: nfv ? missRows(nfv) : [], olpos, ...(D.scoringOverride ? { scoringOverride: D.scoringOverride, SCO } : {}) };
 
   // --- hist (Transaktionen je Spieler) ---
   const hist: Record<string, any[]> = {};

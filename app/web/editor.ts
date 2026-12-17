@@ -122,7 +122,7 @@ export async function openEditor(o: {
   };
   const playing = new Set<string>(); for (const g of SCH || []) if (g.week === week) { playing.add(g.home); playing.add(g.away); }
   // Spielstatus von ESPN (wie die Live-Ansicht der Website); ohne Antwort gibt es keine Sperren
-  const started = new Set<string>(); let lockInfo = () => T('Sperren: Spielstatus wird geladen …', 'Locks: loading game status …');
+  const started = new Set<string>(), KICK: Record<string, { t: number; st: string }> = {}; let lockInfo = () => T('Sperren: Spielstatus wird geladen …', 'Locks: loading game status …');
   const teams = data.teams as any[];
   let rid: number | null = o.cloud ? o.cloud.rid : teams.find(t => t.mgr === o.me)?.id ?? null;
 
@@ -351,20 +351,59 @@ export async function openEditor(o: {
     base = JSON.stringify([starters, ol]); reallyClose(); o.onSaved(); return true;
   };
 
-  /** Normale Aufstellungsliste: Kaderplatz links, Spieler mit Position · Team, Punkte rechts; antippen = Alternativen */
+  /** Farbe je echter Position (Text dunkel auf hellem Grund, gut lesbar in hell und dunkel) */
+  const PCOL: Record<string, string> = { QB: '#ff6b8b', RB: '#2ecc8f', WR: '#5aa9ff', TE: '#ffa94d', K: '#b48cff', DEF: '#b9a08f', DL: '#ffd43b', LB: '#4dd4d4', DB: '#a9e34b' };
+  /** Anstoß bzw. Spielstatus des NFL-Teams; ab Anstoß ist der Spieler gesperrt */
+  const kickTxt = (tm: string) => {
+    if (!tm) return ''; if (!playing.has(tm)) return 'BYE';
+    const k = KICK[tm]; if (!k) return '';
+    if (k.st === 'post') return T('Spiel vorbei · gesperrt', 'final · locked');
+    if (k.st === 'in') return T('läuft · gesperrt', 'live · locked');
+    if (!Number.isFinite(k.t)) return '';
+    const d = new Date(k.t), wd = d.toLocaleDateString(T('de-DE', 'en-US'), { weekday: 'short' }).replace('.', ''), hm = d.toLocaleTimeString(T('de-DE', 'en-US'), { hour: '2-digit', minute: '2-digit' });
+    return T(`${wd} ${hm} · Sperre beim Anstoß`, `${wd} ${hm} · locks at kickoff`);
+  };
+  /** Duell-Gruppe nach echter Position (leere Plätze nach Kaderplatz-Typ) */
+  const GRP: Record<string, string> = { QB: 'QB', RB: 'RBTE', TE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB', K: 'K', DEF: 'DEF' };
+  const SLOTGRP: Record<string, string> = { QB: 'QB', SUPER_FLEX: 'QB', RB: 'RBTE', TE: 'RBTE', WRRB_FLEX: 'RBTE', FLEX: 'RBTE', WR: 'WR', REC_FLEX: 'WR', K: 'K', DEF: 'DEF', IDP_FLEX: 'LB' };
+  const grpOf = (i: number) => { const pid = starters[i], sl = slots[i]; if (pid && pid !== '0') { const g = GRP[GROUP[posOf(pid)] || '']; if (g) return g; } return SLOTGRP[sl] || GRP[GROUP[sl] || ''] || 'LB'; };
+  const GNAME: Record<string, [string, string]> = { QB: ['QB', 'QB'], RBTE: ['RB + TE', 'RB + TE'], WR: ['WR', 'WR'], DL: ['DL', 'DL'], LB: ['LB', 'LB'], DB: ['DB', 'DB'] };
+  function oppCounts() {
+    const op = oppSide(), c: Record<string, number> = {};
+    for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) { const g = GRP[GROUP[q[1]] || GROUP[q[2]] || '']; if (g) c[g] = (c[g] || 0) + 1; }
+    return { c, has: !!op };
+  }
+
+  /** Aufstellungsliste, nach Duellen sortiert: je Duell deine Offense-Spieler und deine IDP-Spieler; rechts die Leiste mit der Zahl der Gegner im Duell */
   function listHtml() {
     const row = (i: number) => {
-      const sl = slots[i], pid = starters[i], empty = !pid || pid === '0', off = OFFSLOTS.has(sl), pt = empty ? null : ptsOf(pid), lk = !empty && locked(pid);
-      const p = empty ? {} : (P[pid] || {}), tm = empty ? '' : teamOf(pid), bye = !!tm && !playing.has(tm);
-      const selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk;
-      return `<div class="lrow ${off ? 'o' : 'd'}${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
-        + `<span class="sb">${esc(SPOT[sl] || LABEL[sl] || sl)}</span>`
-        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(posOf(pid))} · ${esc(tm || 'FA')}${bye ? ' · BYE' : ''}${(p as any).injury_status ? ` · <em class="inj">${esc((p as any).injury_status)}</em>` : ''}${lk ? T(' · gesperrt', ' · locked') : ''}</small>`}</span>`
-        + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span><span class="ar" aria-hidden="true">›</span></div>`;
+      const sl = slots[i], pid = starters[i], empty = !pid || pid === '0', pt = empty ? null : ptsOf(pid), lk = !empty && locked(pid);
+      const p: any = empty ? {} : (P[pid] || {}), tm = empty ? '' : teamOf(pid), g = empty ? (GROUP[sl] || '') : (GROUP[posOf(pid)] || ''), col = PCOL[g] || '#c9ced6';
+      const flex = /FLEX/.test(sl), selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk, kt = empty ? '' : kickTxt(tm);
+      return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
+        + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g || posOf(pid)))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(posOf(pid))} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}</small>${kt ? `<small class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</small>` : ''}`}</span>`
+        + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
-    const ix = (f: (sl: string) => boolean) => slots.map((_, i) => i).filter(i => f(slots[i]));
-    const sec = (t: string, a: number[]) => a.length ? `<h3 class="lh">${t}</h3><div class="lst">${a.map(row).join('')}</div>` : '';
-    return `<div class="lineup">${sec('Offense', ix(sl => OFFSLOTS.has(sl) && sl !== 'K'))}${sec('Kicker', ix(sl => sl === 'K'))}${sec('Defense', ix(sl => !OFFSLOTS.has(sl)))}</div>`;
+    const { c, has } = oppCounts();
+    const bar = (gs: string[]) => {
+      if (!has) return '';
+      const n = gs.reduce((a, g) => a + (c[g] || 0), 0), nm = gs.map(g => GNAME[g]?.[0] || g).join(' / ');
+      return `<div class="lu-ob" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Gegner in diesem Duell', 'Opponent in this duel')}"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span><span class="lu-dots">${'<i></i>'.repeat(Math.min(n, 8))}</span></div>`;
+    };
+    const idx = (gs: string[]) => slots.map((_, i) => i).filter(i => gs.includes(grpOf(i)));
+    const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw"><div class="lst">${a.map(row).join('')}</div>${opp.length ? bar(opp) : ''}</div></div>` : ''; };
+    const MODES: Record<number, [string[], string[], string, string][]> = {
+      3: [[['QB'], ['DL'], T('Duell 1 · Passspiel', 'Duel 1 · Pass game'), 'QB ↔ DL'], [['RBTE'], ['LB'], T('Duell 2 · Laufspiel', 'Duel 2 · Ground game'), 'RB+TE ↔ LB'], [['WR'], ['DB'], T('Duell 3 · Passempfänger', 'Duel 3 · Receivers'), 'WR ↔ DB']],
+      1: [[['RBTE', 'WR'], ['DL', 'LB', 'DB'], T('Duell · Offense gegen IDP', 'Duel · Offense vs IDP'), 'RB+TE+WR ↔ DL+LB+DB']],
+    };
+    const mode = MODES[(data.duels || 3) === 1 ? 1 : 3];
+    let h = '';
+    if ((data.duels || 3) === 1) h += `<div class="lu-d"><h3 class="lu-h">${T('Quarterback · punktet direkt', 'Quarterback · scores directly')}</h3>${blk(T('Dein QB', 'Your QB'), ['QB'], [])}</div>`;
+    for (const [off, idp, t, sub] of mode)
+      h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk(T('Dein Angriff', 'Your offense'), off, idp)}${blk(T('Deine Abwehr', 'Your defense'), idp, off)}</div>`;
+    h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${blk('', ['K', 'DEF'], [])}</div>`;
+    return `<div class="lineup">${h}</div>`;
   }
 
   function render() {
@@ -509,6 +548,7 @@ export async function openEditor(o: {
   // Spielstatus nachladen (Sperren)
   try {
     const season = L.season, sb = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${week}&dates=${season}`).then(r => r.json());
+    for (const ev of sb.events || []) { const t0 = Date.parse(ev.date || ''), st0 = ev.status?.type?.state || 'pre'; for (const c of ev.competitions?.[0]?.competitors || []) { const a = c.team?.abbreviation; if (a) KICK[a === 'WSH' ? 'WAS' : a] = { t: t0, st: st0 }; } }
     for (const ev of sb.events || []) { const st = ev.status?.type?.state; if (st && st !== 'pre') for (const c of ev.competitions?.[0]?.competitors || []) { const a = c.team?.abbreviation; started.add(a === 'WSH' ? 'WAS' : a); } }
     const ns = started.size / 2 | 0;
     lockInfo = () => (ns ? T(`${ns} Spiele laufen oder sind vorbei – deren Spieler sind gesperrt`, `${ns} games live or final – their players are locked`) : T('Noch kein Spiel dieser Woche hat begonnen', 'No game this week has started yet'));
@@ -533,27 +573,44 @@ function injectCss() {
 #ffe .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--k-mute,#4b5260);margin:6px 0 2px}#ffe .meta b{color:#e0142a}
 #ffe .hint{font-size:13px;color:var(--k-mute,#6b7280);margin:4px 0 10px}#ffe .note{font-size:12.5px;color:var(--k-mute,#6b7280);margin:6px 0}
 #ffe .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-#ffe .lineup .lh{margin:14px 0 6px;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--k-mute,#6b7280)}
+#ffe .lu-d{display:block;margin:14px 0 4px}
+#ffe .lu-h{display:block;margin:0 0 6px;font:800 13px/1.2 system-ui,sans-serif;color:var(--k-ink,#14171c)}
+#ffe .lu-h span{font-weight:700;color:var(--k-mute,#6b7280);margin-left:6px}
+#ffe .lu-b{display:block;margin:6px 0 10px}
+#ffe .lu-bt{font:800 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--k-mute,#6b7280);margin:0 0 4px 2px}
+#ffe .lu-bt:empty{display:none}
+#ffe .lu-bw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 #ffe .lst{display:flex;flex-direction:column;border:1px solid var(--k-line,#dde0e6);border-radius:12px;overflow:hidden;background:var(--k-surface,#fff)}
-#ffe .lrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto 14px;align-items:center;gap:10px;min-height:56px;padding:6px 12px;border-top:1px solid var(--k-line,#dde0e6);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#ffe .lrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:58px;padding:6px 12px 6px 8px;border-top:1px solid var(--k-line,#dde0e6);border-left:5px solid var(--pc);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #ffe .lrow:first-child{border-top:0}
 #ffe .lrow:hover{background:var(--k-surface2,#f5f6f8)}
 #ffe .lrow:focus-visible{outline:3px solid var(--k-ink,#14171c);outline-offset:-3px}
-#ffe .lrow .sb{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 6px;border-radius:7px;font:800 12px system-ui,sans-serif;color:#fff;background:#d1001f;text-align:center}
-#ffe .lrow.d .sb{background:#0b8f80}
-#ffe .lrow .pn{display:flex;flex-direction:column;min-width:0}
+#ffe .lrow .sb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:34px;padding:2px 4px;border-radius:8px;background:var(--pc);color:#14171c;text-align:center;line-height:1.05}
+#ffe .lrow .sb b{font:900 13px system-ui,sans-serif}
+#ffe .lrow .sb small{font:800 8.5px system-ui,sans-serif;letter-spacing:.04em;margin-top:2px;padding:1px 4px;border-radius:4px;background:rgba(20,23,28,.85);color:#fff}
+#ffe .lrow.e .sb{background:transparent;border:2px dashed var(--pc);color:var(--k-ink,#14171c)}
+#ffe .lrow .pn{display:flex;flex-direction:column;min-width:0;gap:1px}
 #ffe .lrow .pn b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k-ink,#14171c)}
 #ffe .lrow .pn small{font-size:12px;color:var(--k-mute,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ffe .lrow .pn small.kt{font-size:11.5px}
+#ffe .lrow .pn small.kt.on{color:var(--k-ink,#14171c);font-weight:700}
 #ffe .lrow .pn i{color:var(--k-mute,#6b7280)}
-#ffe .lrow .inj{color:#d1001f;font-style:normal;font-weight:700}
-#ffe .lrow .pp{font:800 16px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}
-#ffe .lrow .pp.act{font-style:normal;color:#d1001f}#ffe .lrow.d .pp.act{color:#0b8f80}
-#ffe .lrow .ar{color:var(--k-mute,#9aa2ae);font-size:18px}
-#ffe .lrow.e .sb{background:transparent;color:#d1001f;border:1.5px dashed currentColor}#ffe .lrow.d.e .sb{color:#0b8f80}
-#ffe .lrow.lk{opacity:.7}
-#ffe .lrow.hint,#ffe .lrow.ok{background:color-mix(in srgb,#0b8f80 10%,transparent)}
-#ffe .lrow.over{background:color-mix(in srgb,#0b8f80 22%,transparent)}
-#ffe footer #ffe-save.dirty{background:#d1001f!important;border-color:#d1001f!important;color:#fff!important}
+#ffe .lrow .lu-inj{color:#b42318;background:none;font-style:normal;font-weight:800;padding:0}
+html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
+#ffe .lrow .pp{font:800 17px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}
+#ffe .lrow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
+#ffe .lrow.lk{background:var(--k-surface2,#f5f6f8)}
+#ffe .lrow.hint,#ffe .lrow.ok{background:color-mix(in srgb,var(--pc) 22%,transparent)}
+#ffe .lrow.over{background:color-mix(in srgb,var(--pc) 40%,transparent)}
+#ffe .lu-ob{width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:12px;border:2px solid var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--k-surface,#fff));color:var(--k-ink,#14171c);text-align:center}
+#ffe .lu-ob .lu-on{font:700 9.5px system-ui,sans-serif;color:var(--k-mute,#6b7280)}
+#ffe .lu-ob b{font:900 22px/1 system-ui,sans-serif}
+#ffe .lu-ob .lu-og{font:800 10px system-ui,sans-serif}
+#ffe .lu-ob .lu-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:3px;max-width:40px}
+#ffe .lu-ob .lu-dots i{width:7px;height:7px;border-radius:50%;background:var(--pc);border:1px solid rgba(20,23,28,.35)}
+#ffe footer #ffe-save{background:var(--k-chip,#e6e9ee)!important;color:var(--k-ink,#14171c)!important}
+#ffe footer #ffe-save.dirty{background:#14171c!important;border-color:#14171c!important;color:#fff!important}
+html[data-mode=dark] #ffe footer #ffe-save.dirty{background:#fff!important;color:#14171c!important}
 @media(min-width:860px){#ffe .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:var(--k-surface2,#f7f8fa);padding-bottom:4px}
 #ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:pan-y}

@@ -15,10 +15,12 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&a
 const f1 = (x: number) => x.toLocaleString(LOC(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f2 = (x: number) => x.toLocaleString(LOC(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const short = (n: string) => { const p = String(n).replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/, '').split(' '); return p.length > 1 ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
-const OFFC = '#ff1a2e', DEFC = '#14b3a1', W = 360, H = 440, S = 196;
+const OFFC = '#ff1a2e', DEFC = '#14b3a1', W = 360, H = 440, S = 214;
 const GROUP: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
 const GORDER = ['QB', 'RB', 'WR', 'TE', 'K', 'DL', 'LB', 'DB', 'DEF'];
 const OFFSLOTS = new Set(['QB', 'RB', 'WR', 'TE', 'FLEX', 'SUPER_FLEX', 'WRRB_FLEX', 'REC_FLEX', 'K']);
+/** Kaderplatz in der Beschriftung: zeigt, ob ein Spieler auf RB, WR, Flex oder im IDP-Flex steht */
+const SPOT: Record<string, string> = { FLEX: 'FLEX', SUPER_FLEX: 'SF', WRRB_FLEX: 'W/R FLEX', REC_FLEX: 'W/T FLEX', IDP_FLEX: 'IDP' };
 const LABEL: Record<string, string> = { FLEX: 'Flex', SUPER_FLEX: 'SF', WRRB_FLEX: 'W/R', REC_FLEX: 'W/T', IDP_FLEX: 'IDP', DEF: 'DEF' };
 
 /** Ein Platz im Spielzug: Koordinate, Kennbuchstabe (Defense wie im Playbook: E/T/N, W/M/S, C/N, F/S) und Laufweg der Offense */
@@ -159,7 +161,7 @@ export async function openEditor(o: {
       if (p.route !== 'drop') rt += ' ';
     });
     const q0 = slots.findIndex((_, i) => PT[i].route === 'drop' && starters[i] && starters[i] !== '0');
-    if (q0 >= 0) s += `<path d="M180 ${PT[q0].y + 16}L180 ${PT[q0].y + 30}" style="stroke:var(--pb-route)" stroke-width="1.6" stroke-dasharray="3 3" fill="none" marker-end="url(#pbA)"/>`;
+    if (q0 >= 0) s += `<path class="rt" d="M180 ${PT[q0].y + 16}L180 ${PT[q0].y + 30}" style="stroke:var(--pb-route)" stroke-width="1.6" stroke-dasharray="3 3" fill="none" marker-end="url(#pbA)"/>`;
     if (rt) s += `<path class="rt" d="${rt}" style="stroke:var(--pb-route)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#pbA)"/>`;
     // Offensive Line wie im Playbook: fünf Blöcke an der Line (LT, LG, C, RG, RT), Center über dem QB
     if (!OL_PLAYERS_ENABLED || ol.kind === 'team') {
@@ -172,7 +174,7 @@ export async function openEditor(o: {
         s += `<rect x="${x - 10}" y="${y - 9}" width="20" height="18" rx="2" style="fill:${i === 2 && team ? 'var(--pb-ink)' : 'var(--pb-bg)'};stroke:var(--pb-ink)" stroke-width="2" ${team ? '' : 'stroke-dasharray="3 2"'}/>`
           + `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="${i === 2 ? 7.5 : 6.5}" font-weight="800" style="fill:${i === 2 && team ? 'var(--pb-bg)' : 'var(--pb-ink)'}">${i === 2 ? esc(team || 'C') : lab[i]}</text>`;
       }
-      if (g) s += `<text x="146" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">Pass ×${f2(g.fp)}</text><text x="214" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">${T('Lauf', 'Run')} ×${f2(g.fr)}</text>`;
+      if (g) s += `<text class="fx" x="146" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">Pass ×${f2(g.fp)}</text><text class="fx" x="214" y="${S + 32}" text-anchor="middle" font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">${T('Lauf', 'Run')} ×${f2(g.fr)}</text>`;
       s += `</g>`;
     }
     for (let i = 0; i < (OL_PLAYERS_ENABLED && ol.kind === 'players' ? OL_SLOTS.length : 0); i++) {
@@ -200,7 +202,7 @@ export async function openEditor(o: {
       // gespielt (echte Punkte): Name und Punkte farbig (Offense rot, IDP grün); sonst grau mit Prognose
       const done = !!pt?.act, tint = done ? (off ? '#d1001f' : '#0b8f80') : 'var(--pb-mute)';
       lab += `<g class="lb" data-x="${x}" data-y="${y}" data-off="${off ? 1 : 0}" data-s="${esc(nm.replace(/^.\. /, '').slice(0, 10))}"><text x="0" y="10" text-anchor="middle" font-size="9.5" font-weight="${done ? 800 : 700}" style="fill:${done ? tint : 'var(--pb-ink)'}">${esc(nm)}</text>`
-        + `<text x="0" y="21" text-anchor="middle"><tspan font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">${esc(posOf(pid))}${teamOf(pid) ? ' · ' + esc(teamOf(pid)) : ''}</tspan>`
+        + `<text x="0" y="21" text-anchor="middle"><tspan font-size="7.5" font-weight="900" fill="${off ? OFFC : DEFC}">${esc(SPOT[slot] || slot)}</tspan><tspan font-size="7.5" font-weight="700" style="fill:var(--pb-mute)">${posOf(pid) !== slot ? ' · ' + esc(posOf(pid)) : ''}${teamOf(pid) ? ' · ' + esc(teamOf(pid)) : ''}</tspan>`
         + (pt ? `<tspan dx="4" font-size="9.5" font-weight="900" font-style="${pt.act ? 'normal' : 'italic'}" style="fill:${tint}">${f1(pt.v)}</tspan>` : '') + `</text></g>`;
     });
     s += `<g class="labs" pointer-events="none" style="paint-order:stroke;stroke:var(--pb-bg);stroke-width:2.8px;stroke-linejoin:round">${lab}</g>`;
@@ -215,31 +217,43 @@ export async function openEditor(o: {
     const pad = (b: Box, p: number): Box => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
     const area = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     const obst: Box[] = [...svg.querySelectorAll<SVGGraphicsElement>('g[data-slot] circle, g[data-slot] rect, g[data-ol] rect, g.olt rect, text.fx')].map(e => pad(bb(e), 1.5));
-    const placed: Box[] = [];
+    // Laufwege als Kette kleiner Kästchen, damit keine Linie durch einen Namen läuft
+    for (const pth of svg.querySelectorAll<SVGPathElement>('path.rt')) { const L = pth.getTotalLength(); for (let d = 0; d <= L; d += 4) { const q = pth.getPointAtLength(d); obst.push([q.x - 2, q.y - 2, q.x + 2, q.y + 2]); } }
+    const placed: Box[] = []; let ldr = '';
     for (const g of svg.querySelectorAll<SVGGElement>('g.lb')) {
       const x = +g.dataset.x!, y = +g.dataset.y!, off = g.dataset.off === '1';
-      const fit = () => {
+      // Kandidaten rund um den Spieler; zulässig ist nur ein Platz ohne jede Überdeckung mit Spielern, Texten oder anderen
+      // Beschriftungen. Reihenfolge der Notlösungen: nur Nachname → kleinere Schrift → weiter weg.
+      const fit = (radii: number[]) => {
         const b0 = bb(g), w = b0[2] - b0[0], h = b0[3] - b0[1];
-        // Kandidaten rund um den Kreis (3 Abstände × 16 Richtungen); bevorzugt unten (Offense) bzw. oben (Defense)
-        let best: [number, number] = [x, y + 18], cost = Infinity;
-        for (const r of [17, 26, 38]) for (let k = 0; k < 16; k++) {
-          const a = k * Math.PI / 8, ca = Math.cos(a), sa = Math.sin(a);
+        let best: [number, number] | null = null, cost = Infinity, soft: [number, number] = [x, y + 18], sc = Infinity;
+        for (const r of radii) for (let k = 0; k < 24; k++) {
+          const a = k * Math.PI / 12, ca = Math.cos(a), sa = Math.sin(a);
           let cx = x + ca * (r + w / 2), cy = y + sa * (r + h / 2) - h / 2;
           cx = Math.max(4 + w / 2, Math.min(W - 4 - w / 2, cx)); cy = Math.max(2, Math.min(H - 2 - h, cy));
-          const box: Box = [cx - w / 2, cy, cx + w / 2, cy + h];
-          const ov = obst.reduce((t, o) => t + area(box, o), 0) * 4 + placed.reduce((t, o) => t + area(box, o), 0) * 2;
-          const c = ov + (off ? (1 - sa) : (1 + sa)) * 0.6 + (r - 17) * 0.05;
-          if (c < cost) { cost = c; best = [cx, cy]; }
+          const box: Box = pad([cx - w / 2, cy, cx + w / 2, cy + h], 1);
+          const ov = obst.reduce((t, o) => t + area(box, o), 0) + placed.reduce((t, o) => t + area(box, o), 0);
+          const c = (off ? (1 - sa) : (1 + sa)) * 0.6 + (r - 16) * 0.06;
+          if (ov === 0 && c < cost) { cost = c; best = [cx, cy]; }
+          if (ov * 4 + c < sc) { sc = ov * 4 + c; soft = [cx, cy]; }
         }
-        return { best, w, h, over: cost > 3 };
+        return { best, soft, w, h };
       };
-      let r = fit();
-      // kein freier Platz: nur Nachname, dann erneut suchen
-      if (r.over && g.dataset.s) { const t = g.querySelector('text'); if (t) { t.textContent = g.dataset.s; r = fit(); } }
-      const { best, w, h } = r;
-      g.setAttribute('transform', `translate(${best[0].toFixed(1)},${best[1].toFixed(1)})`);
-      placed.push([best[0] - w / 2, best[1], best[0] + w / 2, best[1] + h]);
+      const near = [16, 22, 30], far = [16, 22, 30, 40, 52, 66, 82];
+      let r = fit(near);
+      const t0 = g.querySelector('text');
+      if (!r.best && g.dataset.s && t0) { t0.textContent = g.dataset.s; r = fit(near); }
+      if (!r.best) { g.querySelectorAll('text').forEach(t => t.setAttribute('transform', 'scale(.86)')); r = fit(near); }
+      if (!r.best) r = fit(far);
+      const pos = r.best || r.soft, { w, h } = r;
+      g.setAttribute('transform', `translate(${pos[0].toFixed(1)},${pos[1].toFixed(1)})`);
+      placed.push(pad([pos[0] - w / 2, pos[1], pos[0] + w / 2, pos[1] + h], 1));
+      // weit weg vom Spieler: feine Verbindungslinie vom Spieler zum nächsten Punkt der Beschriftung
+      const nx = Math.max(pos[0] - w / 2, Math.min(pos[0] + w / 2, x)), ny = Math.max(pos[1], Math.min(pos[1] + h, y)), dd = Math.hypot(nx - x, ny - y);
+      if (dd > 26) { const ux = (nx - x) / dd, uy = (ny - y) / dd; ldr += `<line x1="${(x + ux * 16).toFixed(1)}" y1="${(y + uy * 16).toFixed(1)}" x2="${(nx - ux * 2).toFixed(1)}" y2="${(ny - uy * 2).toFixed(1)}"/>`; }
     }
+    svg.querySelector('g.ldr')?.remove();
+    if (ldr) { const labs = svg.querySelector('g.labs'); labs?.insertAdjacentHTML('beforebegin', `<g class="ldr" pointer-events="none" style="stroke:var(--pb-mute)" stroke-width=".8" stroke-dasharray="2 2" opacity=".8">${ldr}</g>`); }
   }
 
   // ---------- Optimierer ----------

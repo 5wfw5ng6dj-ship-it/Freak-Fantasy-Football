@@ -303,10 +303,14 @@ function validateLineup(starters, slots, roster, players) {
 }
 function applyLineups(week, matchups, lineups, slots, rosters, players, log = () => {
 }) {
-  const lw = lineups?.[String(week)];
-  if (!lw) return matchups;
   const rmap = new Map(rosters.map((r) => [r.roster_id, r]));
-  return matchups.map((x) => {
+  const base = matchups.map((x) => {
+    const r = x && x.starters == null ? rmap.get(x.roster_id) : null;
+    return r && r.starters ? { ...x, starters: r.starters, players: x.players ?? r.players } : x;
+  });
+  const lw = lineups?.[String(week)];
+  if (!lw) return base;
+  return base.map((x) => {
     const st = lw[String(x.roster_id)];
     if (!st) return x;
     const err = validateLineup(st, slots, x.players ? { players: x.players } : rmap.get(x.roster_id) || {}, players);
@@ -386,7 +390,7 @@ async function buildLeague(src, opt = {}) {
   function sideOf(x, st, proj, stopavg = null, slots = null) {
     const pl = [];
     let dfn = null;
-    const sl = slots || rp, starters = x.starters;
+    const sl = slots || rp, starters = x.starters || [];
     for (let i = 0; i < Math.min(sl.length, starters.length); i++) {
       const slot = sl[i], pid = starters[i];
       if (pid === "0") continue;
@@ -454,7 +458,7 @@ async function buildLeague(src, opt = {}) {
     if (proj) {
       const pp = x.players_points || {};
       const t = new PySum();
-      for (const pid of x.starters) {
+      for (const pid of x.starters || []) {
         if (pid === "0") continue;
         t.add(DONE.has((P[pid] || {}).team) || pid === dfn && DONE.has(dfn) ? pp[pid] ?? 0 : pts(st[pid] || {}, SC0));
       }
@@ -522,7 +526,7 @@ async function buildLeague(src, opt = {}) {
   for (let w = 1; w <= Math.min(REG, done); w++) {
     const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
     const m = m0 && applyLineups(w, m0, LU, rp, R, P, log);
-    if (st && Array.isArray(m0) && !m0.some((x) => x.matchup_id != null) && weeks.every((x) => !x.length)) {
+    if (st && Array.isArray(m0) && (!m0.some((x) => x.matchup_id != null) || !m0.some((x) => x.points)) && weeks.every((x) => !x.length)) {
       for (const [tm, s] of Object.entries(st)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
       weeks.push([]);
       continue;
@@ -1119,7 +1123,7 @@ var SiteSource = class extends FileSource {
 };
 
 // src/site.ts
-var ENGINE = true ? "e208da9747ad" : "dev";
+var ENGINE = true ? "2c8f4d9f253b" : "dev";
 var here = dirname(fileURLToPath(import.meta.url));
 var CONFIG = join3(here, "..", "app", "config.json");
 var write = (f, v) => {

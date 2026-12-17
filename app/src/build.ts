@@ -70,7 +70,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
 
   function sideOf(x: any, st: Record<string, Stats>, proj: boolean, stopavg: Record<string, [number, number]> | null = null, slots: string[] | null = null): any {
     const pl: any[] = []; let dfn: string | null = null;
-    const sl = slots || rp, starters: string[] = x.starters;
+    const sl = slots || rp, starters: string[] = x.starters || [];
     for (let i = 0; i < Math.min(sl.length, starters.length); i++) {
       const slot = sl[i], pid = starters[i];
       if (pid === '0') continue;
@@ -113,7 +113,7 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     else if (proj) { pu = ds.def_forced_punts ?? 0; fd = ds.def_4_and_stop ?? 0; }
     if (proj) {
       const pp = x.players_points || {}; const t = new PySum();
-      for (const pid of x.starters as string[]) { if (pid === '0') continue; t.add((DONE.has((P[pid] || {}).team) || (pid === dfn && DONE.has(dfn))) ? (pp[pid] ?? 0) : pts(st[pid] || {}, SC0)); }
+      for (const pid of (x.starters || []) as string[]) { if (pid === '0') continue; t.add((DONE.has((P[pid] || {}).team) || (pid === dfn && DONE.has(dfn))) ? (pp[pid] ?? 0) : pts(st[pid] || {}, SC0)); }
       orig = pyRound(t.value, 2);
     } else { pu = ds.def_forced_punts ?? 0; fd = ds.def_4_and_stop ?? 0; orig = pyRound(x.points, 2); }
     const bx: Record<string, number> = {}; for (const k in BP) if (ds[k]) bx[k] = pyRound(ds[k], 2);
@@ -171,7 +171,8 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
     const [st, m0] = await Promise.all([src.json(`stats/w${w}`), src.json(`matchups/w${w}`)]);
     const m = m0 && applyLineups(w, m0, LU, rp, R, P, log);
     // Liga startet mitten in der Saison: Wochen vor ihrem ersten Spieltag (keine Begegnungen) bleiben leer, gezählt wird weiter
-    if (st && Array.isArray(m0) && !m0.some((x: any) => x.matchup_id != null) && weeks.every(x => !x.length)) {
+    // Ebenso Wochen, die Sleeper nach einem späten Draft mit Begegnungen, aber ohne einen einzigen Punkt führt (abgeschlossene NFL-Woche)
+    if (st && Array.isArray(m0) && (!m0.some((x: any) => x.matchup_id != null) || !m0.some((x: any) => x.points)) && weeks.every(x => !x.length)) {
       for (const [tm, s] of Object.entries(st as Record<string, Stats>)) if (isAlpha(tm) && tm.length <= 3 && s.gp) (stops[tm] ||= []).push([s.def_forced_punts ?? 0, s.def_4_and_stop ?? 0]);
       weeks.push([]); continue;
     }

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freak Fantasy Football</title>
+<script>
+/* GitHub Pages liefert diese Seite für jede unbekannte Adresse. Bekannte Fehladressen werden samt Parametern und
+   Anmelde-Token (#access_token …) auf die richtige Seite umgeleitet. */
+(function(){
+  var p=location.pathname,q=location.search,h=location.hash,t=null;
+  if(/^\/Freak-Fantasy-Football(\/|$)/i.test(p))t=p.replace(/^\/Freak-Fantasy-Football/i,'')||'/';
+  else if(/^\/app(\/|$)/i.test(p))t='/app/';
+  else if(/^\/(index\.html?|liga|league|dynasty)/i.test(p))t='/dynasty.html';
+  else if(/access_token|beitritt|liga=|code=|error=/.test(q+h))t='/app/';
+  if(t&&t!==p){location.replace(t+q+h);return}
+  window.__miss=p;
+})();
+</script>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef0f3;color:#13161b;font:16px/1.5 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+@media(prefers-color-scheme:dark){body{background:#0d0f13;color:#e9ecf1}a.b{background:#e9ecf1!important;color:#0d0f13!important}}
+h1{font:italic 900 28px system-ui;margin:0 0 8px}code{font-size:13px;opacity:.7;word-break:break-all}
+.r{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+a.b{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:#13161b;color:#fff;text-decoration:none;font-weight:700}
+a.s{background:transparent!important;color:inherit!important;border:1px solid #aab}
+</style>
+</head>
+<body>
+<div>
+  <h1>Seite nicht gefunden</h1>
+  <p>Diese Adresse gibt es nicht (mehr).<br><code id="m"></code></p>
+  <div class="r"><a class="b" href="/app/">Zur App</a><a class="b s" href="/?start">Startseite</a></div>
+</div>
+<script>document.getElementById('m').textContent=window.__miss||'';</script>
+</body>
+</html>

@@ -36,10 +36,12 @@ export function validateLineup(starters: string[], slots: string[], roster: { pl
 
 /** Wendet gespeicherte Aufstellungen auf die Matchups einer Woche an (ungültige werden ignoriert und gemeldet). */
 export function applyLineups(week: number, matchups: any[], lineups: Lineups | undefined, slots: string[], rosters: any[], players: Record<string, any>, log: (...a: any[]) => void = () => {}): any[] {
-  const lw = lineups?.[String(week)];
-  if (!lw) return matchups;
   const rmap = new Map(rosters.map(r => [r.roster_id, r]));
-  return matchups.map(x => {
+  // Sleeper führt nach einem späten Draft Matchups ohne Aufstellung (starters: null): dann gilt die aktuelle Kader-Aufstellung
+  const base = matchups.map(x => { const r = x && x.starters == null ? rmap.get(x.roster_id) : null; return r && r.starters ? { ...x, starters: r.starters, players: x.players ?? r.players } : x; });
+  const lw = lineups?.[String(week)];
+  if (!lw) return base;
+  return base.map(x => {
     const st = lw[String(x.roster_id)];
     if (!st) return x;
     // Kader der jeweiligen Woche (aus dem Matchup), sonst der aktuelle Kader

@@ -411,8 +411,8 @@ export async function openEditor(o: {
   const kickTxt = (tm: string) => {
     if (!tm) return ''; if (!playing.has(tm)) return 'BYE';
     const k = KICK[tm]; if (!k) return '';
-    if (k.st === 'post') return T('Spiel vorbei · gesperrt', 'final · locked');
-    if (k.st === 'in') return T('läuft · gesperrt', 'live · locked');
+    if (k.st === 'post') return T('beendet', 'final');
+    if (k.st === 'in') return T('läuft', 'live');
     if (!Number.isFinite(k.t)) return '';
     const d = new Date(k.t), wd = d.toLocaleDateString(T('de-DE', 'en-US'), { weekday: 'short' }).replace('.', ''), hm = d.toLocaleTimeString(T('de-DE', 'en-US'), { hour: '2-digit', minute: '2-digit' });
     return `${wd} ${hm}`;
@@ -461,7 +461,7 @@ export async function openEditor(o: {
       const flex = /FLEX/.test(sl), selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk, kt = empty ? '' : kickTxt(tm);
       return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
         + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g === 'K' || g === 'DEF' ? posOf(pid) : g))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
-        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}</small>${kt ? `<small class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</small>` : ''}`}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</span>` : ''}</small>`}</span>`
         + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
     const { c, pt, fin, sts, has } = oppCounts();
@@ -688,19 +688,19 @@ function injectCss() {
 #ffe .lu-me.win .tr i{background:#16a34a}
 #ffe .lu-bw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 #ffe .lst{display:flex;flex-direction:column;border:1px solid var(--k-line,#dde0e6);border-radius:12px;overflow:hidden;background:var(--k-surface,#fff)}
-#ffe .lrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:58px;padding:6px 12px 6px 8px;border-top:1px solid var(--k-line,#dde0e6);border-left:5px solid var(--pc);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#ffe .lrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:3px 12px 3px 8px;border-top:1px solid var(--k-line,#dde0e6);border-left:5px solid var(--pc);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #ffe .lrow:first-child{border-top:0}
 #ffe .lrow:hover{background:var(--k-surface2,#f5f6f8)}
 #ffe .lrow:focus-visible{outline:3px solid var(--k-ink,#14171c);outline-offset:-3px}
-#ffe .lrow .sb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:34px;padding:2px 4px;border-radius:8px;background:var(--pc);color:#14171c;text-align:center;line-height:1.05}
-#ffe .lrow .sb b{font:900 13px system-ui,sans-serif}
-#ffe .lrow .sb small{font:800 8.5px system-ui,sans-serif;letter-spacing:.04em;margin-top:2px;padding:1px 4px;border-radius:4px;background:rgba(20,23,28,.85);color:#fff}
+#ffe .lrow .sb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:30px;padding:1px 4px;border-radius:7px;background:var(--pc);color:#14171c;text-align:center;line-height:1.05}
+#ffe .lrow .sb b{font:900 13px/1.05 system-ui,sans-serif;margin:0!important}
+#ffe .lrow .sb small{display:block;font:800 8px/1.1 system-ui,sans-serif;letter-spacing:.04em;margin:1px 0 0!important;padding:1px 4px;border-radius:4px;background:rgba(20,23,28,.85);color:#fff}
 #ffe .lrow.e .sb{background:transparent;border:2px dashed var(--pc);color:var(--k-ink,#14171c)}
-#ffe .lrow .pn{display:flex;flex-direction:column;min-width:0;gap:1px}
-#ffe .lrow .pn b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k-ink,#14171c)}
+#ffe .lrow .pn{display:flex;flex-direction:column;min-width:0;gap:0;line-height:1.2}
+#ffe .lrow .pn b{font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k-ink,#14171c)}
 #ffe .lrow .pn small{font-size:12px;color:var(--k-mute,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ffe .lrow .pn small.kt{font-size:11.5px}
-#ffe .lrow .pn small.kt.on{color:var(--k-ink,#14171c);font-weight:700}
+#ffe .lrow .pn .kt{font-size:11.5px}
+#ffe .lrow .pn .kt.on{color:var(--k-ink,#14171c);font-weight:700}
 #ffe .lrow .pn i{color:var(--k-mute,#6b7280)}
 #ffe .lrow .lu-inj{color:#b42318;background:none;font-style:normal;font-weight:800;padding:0}
 html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}

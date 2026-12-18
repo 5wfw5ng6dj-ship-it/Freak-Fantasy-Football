@@ -14,7 +14,10 @@ function tstBar(op,flip){const bx=op.bx||{},it=BPL.filter(([k])=>bx[k]).map(([k,
   const arr=`<span class="tsa" style="color:${col}">${(fromL?'›':'‹').repeat(Math.max(2,Math.round((100-pct)/9)))}</span>`;
   const bar=`<span class="tsb" style="width:${pct}%;min-width:${it.length*50}px;max-width:100%;background:${col}">${segs}</span>`;
   return {html:`<div class="tst ${fromL?'fl':'fr'}${dp?' pend':''}">${fromL?bar+arr:arr+bar}</div>`,tot,col,dp}}
-function tstRow(op,flip){const t=tstBar(op,flip),lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
+function tstRow(op,flip){let t=tstBar(op,flip);
+  // DEF noch nicht gestartet: projizierte Big Plays aus der Hochrechnung (grau), statt 0
+  if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
+  const lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 

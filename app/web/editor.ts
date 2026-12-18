@@ -87,7 +87,11 @@ export async function openEditor(o: {
   const [P, L, R, SCH] = await Promise.all(['players', 'league', 'rosters', 'schedule'].map(p => src.json(p))) as any[];
   // nach der regulären Saison: erste offene Playoff-Woche (Paarungen baut die Website nach den Sleeper-Regeln in D.fut)
   let nxt = data.next;
-  if (!nxt) { const fe = (((window as any).fflData?.()?.fut || []) as any[]).filter(f => f.po && !f.final).sort((a, b) => a.week - b.week)[0]; if (fe) nxt = { week: fe.week, games: fe.games || [], done: fe.done || [], asof: fe.asof, olp: fe.olp }; }
+  if (!nxt) { const fe = (((window as any).fflData?.()?.fut || []) as any[]).filter(f => f.po && !f.final).sort((a, b) => a.week - b.week)[0];
+    // Playoffs live: Seiten der Hochrechnung (beendete Spiele echt, alle anderen mit Projektion – auch K-Stops und DEF)
+    const pe = fe ? ((((window as any).fflData?.()?.po || []) as any[]).find(p => p.week === fe.week)) : null;
+    const sp: Record<number, any> = {}; for (const s of (pe?.sidesP || []) as any[]) sp[s.t] = s;
+    if (fe) nxt = { week: fe.week, games: (fe.games || []).map((g: any[]) => g.map(s => sp[s.t] || s)), done: fe.done || [], asof: fe.asof, olp: fe.olp }; }
   const OLP: Record<string, any> = (data.next ? data.olp : nxt?.olp) || data.olp || {};
   closeEditor();
   const root = document.createElement('div'); root.id = 'ffe'; document.documentElement.appendChild(root);

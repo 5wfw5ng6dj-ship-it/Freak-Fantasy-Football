@@ -56,9 +56,14 @@ async function livePO(J,B,LG,Y,wk,FW,poI){const now=Date.now();
   const sides=mu.filter(x=>(x.starters||[]).length).map(x=>liveSide(x,sta,LPROJ.d,done,live,LZERO));
   if(!sides.length){livePill(L('Playoffs: noch keine Aufstellungen','Playoffs: no lineups yet'),false);return}
   const asof=new Date().toLocaleString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-  D.po[poI]=Object.assign({},D.po[poI],{sides,done:false,isLive:LZERO,liveT:[...live].sort(),doneT:[...done].sort(),asof});
+  // Hochrechnung wie in der regulären Saison: gestartete Spieler mit echten Stats, alle anderen (auch K und DEF) mit Projektion
+  const sidesP=LZERO?mu.filter(x=>(x.starters||[]).length).map(x=>liveSide(x,sta,LPROJ.d,done,live,false)):null;
+  D.po[poI]=Object.assign({},D.po[poI],{sides,sidesP,done:false,isLive:LZERO,liveT:[...live].sort(),doneT:[...done].sort(),asof});
   if(!D.olp0)D.olp0=D.olp||{};D.olp=Object.assign({},D.olp0,liveOL(wk,sta,done));
   LIVEAT=new Date();OPC=null;RNP=null;compute();
+  // Paarungen kommen aus dem Freak-Turnierbaum (buildPO); dazu die Hochrechnung je Spiel (proj.-Zeile, K/DEF-Projektion im Flow)
+  if(sidesP){const sp={};for(const s of sidesP)sp[s.t]=s;const fe=(D.fut||[]).find(f=>f.po&&f.week===wk);
+    if(fe&&fe.games)RNP=fe.games.map(([A,B])=>sp[A.t]&&sp[B.t]?futCtx(fe,()=>game([sp[A.t],sp[B.t]],String(wk),true)):null).filter(Boolean)}
   const y=scrollY,popOpen=!$('#pop').hidden;if(!popOpen&&/^#(woche|hub|tabelle|team|roster)?$/.test(location.hash)){const sx=$('#car')?$('#car').scrollLeft:0;render();scrollTo(0,y);const c=$('#car');if(c)c.scrollLeft=sx}
   livePill((live.size?'LIVE ':L('Stand ','Updated '))+LIVEAT.toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'})+' · '+L('Playoffs','Playoffs'),live.size>0)}
 let LIVETXT='',LIVEON=false;

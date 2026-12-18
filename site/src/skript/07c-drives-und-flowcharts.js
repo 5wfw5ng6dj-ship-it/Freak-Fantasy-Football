@@ -69,8 +69,9 @@ function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
   return `<div class="card mu" data-mk="${A.t}-${B.t}">${typeof weekNav==='function'?weekNav():''}${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
-   <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}<button class="solnk" data-sol="0">Starting Offense</button></div>
+   <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}</div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
-   <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}<button class="solnk" data-sol="1">Starting Offense</button></div></div>
+   <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}</div></div>
+   <div class="solrow"><span class="sol-a" role="button" tabindex="0" data-sol="0">Starting Offense</span><span class="sol-v">vs</span><span class="sol-b" role="button" tabindex="0" data-sol="1">Starting Offense</span></div>
    <div class="drives2">${(FLOWHALF=Math.max(flowHalf(ra,false),flowHalf(rb,true)),FLOWMX=Math.max(flowMax(ra,false),flowMax(rb,true)),'')}${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}${(FLOWHALF=0,FLOWMX=0,'')}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }

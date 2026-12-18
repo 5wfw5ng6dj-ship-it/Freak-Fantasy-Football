@@ -388,7 +388,7 @@ export async function openEditor(o: {
     };
     const item = (p: string, note: string, data: string) => {
       const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status, gs = grps(p);
-      return `<button class="pk" style="--pc:${PCOL[gs[0]] || '#c9ced6'}" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${gs.map(g => `<i class="pkpos" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</i>`).join('')} ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
+      return `<button class="pk" style="--pc:${PCOL[gs[0]] || '#c9ced6'}" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${gs.map(g => `<i class="pkpos" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</i>`).join('')} ${esc(matchTxt(tm))}${tm && !playing.has(tm) ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
     };
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
     sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Alternativen', 'Alternatives')}"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : T('leer', 'empty')}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
@@ -413,7 +413,7 @@ export async function openEditor(o: {
     const p = P[pid] || {}, pos = posOf(pid), tm = teamOf(pid), pr = proj(pid), bye = tm && !playing.has(tm), lk = locked(pid);
     const inj = p.injury_status ? `<i class="inj">${esc(p.injury_status)}</i>` : '';
     const gs = pos === 'DEF' ? ['DEF'] : posList(pid).map(x => GROUP[x] || x).filter((x, k, a) => a.indexOf(x) === k), pt = ptsOf(pid);
-    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" style="--pc:${PCOL[gs[0]] || '#c9ced6'}" data-pid="${esc(pid)}"><b class="cn">${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${gs.map(g => `<i class="pkpos" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</i>`).join('')} ${esc(tm || 'FA')}${bye ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}</small>${inj}<span class="pr">${pt ? f1(pt.v) : pr == null ? '–' : f1(pr)}</span></button>`;
+    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" style="--pc:${PCOL[gs[0]] || '#c9ced6'}" data-pid="${esc(pid)}"><b class="cn">${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${gs.map(g => `<i class="pkpos" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</i>`).join('')} ${esc(matchTxt(tm))}${bye ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}</small>${inj}<span class="pr">${pt ? f1(pt.v) : pr == null ? '–' : f1(pr)}</span></button>`;
   }
 
   /** Automatisch speichern (Server oder Browser), kurz nach jeder Änderung; keine Neuberechnung währenddessen */

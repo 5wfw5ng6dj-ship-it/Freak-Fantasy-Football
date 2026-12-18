@@ -271,3 +271,7 @@ html .card.mu .hbox .vsc .vs{font-size:28px!important}html .card.mu .hbox .vsc .
 html .card.mu .hbox .vsc{min-width:0!important;width:auto!important}html .card.mu .hbox .hb{padding:14px 8px!important}
 .card.mu .drives2>.drive:first-child{background:linear-gradient(90deg,rgba(224,20,42,.16) 0%,rgba(224,20,42,.06) calc(var(--ga,50%) * .6),rgba(224,20,42,0) var(--ga,50%))!important}
 .card.mu .drives2>.drive:nth-child(2){background:linear-gradient(270deg,rgba(19,168,151,.18) 0%,rgba(19,168,151,.07) calc(var(--gb,50%) * .6),rgba(19,168,151,0) var(--gb,50%))!important}
+/* Angriffs-Kästen: Verlauf fest 30 %; Kopf-Kasten: Übergang wandert mit der Siegchance (5–95 %) */
+.card.mu .drives2>.drive:first-child{background:linear-gradient(90deg,rgba(224,20,42,.16) 0%,rgba(224,20,42,.06) 18%,rgba(224,20,42,0) 30%)!important}
+.card.mu .drives2>.drive:nth-child(2){background:linear-gradient(270deg,rgba(19,168,151,.18) 0%,rgba(19,168,151,.07) 18%,rgba(19,168,151,0) 30%)!important}
+html .card.mu .sb.hbox{background:linear-gradient(90deg,rgba(224,20,42,.2) 0%,rgba(224,20,42,.07) calc(var(--gm,50%) - 5%),rgba(19,168,151,.07) calc(var(--gm,50%) + 5%),rgba(19,168,151,.22) 100%)!important}

@@ -105,7 +105,7 @@ export async function openEditor(o: {
   current = close;
   document.body.style.overflow = 'hidden';
   injectCss();
-  if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung', 'Lineup')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div><p class="note">${(L.status === 'pre_draft' || L.status === 'drafting' || !(data.weeks || []).some((w: any) => w && w.length) ? T('Noch keine Begegnungen. Nach dem Draft, sobald Sleeper die Spielpaarungen angelegt hat, stellst du hier auf.', 'No matchups yet. After the draft, once Sleeper has created the matchups, you set your lineup here.') : T('Es gibt keine kommende Woche mehr, die Saison ist vorbei.', 'There is no upcoming week, the season is over.'))}</p></div>`; root.querySelector('.x')!.addEventListener('click', close); return; }
+  if (!nxt) { root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung', 'Lineup')}</h2>${o.asTab ? '' : `<button class="x" aria-label="${T('Schließen', 'Close')}">×</button>`}</div><p class="note">${(L.status === 'pre_draft' || L.status === 'drafting' || !(data.weeks || []).some((w: any) => w && w.length) ? T('Noch keine Begegnungen. Nach dem Draft, sobald Sleeper die Spielpaarungen angelegt hat, stellst du hier auf.', 'No matchups yet. After the draft, once Sleeper has created the matchups, you set your lineup here.') : T('Es gibt keine kommende Woche mehr, die Saison ist vorbei.', 'There is no upcoming week, the season is over.'))}</p></div>`; root.querySelector('.x')?.addEventListener('click', close); return; }
   const week = nxt.week, slots: string[] = L.roster_positions.filter((p: string) => p !== 'BN');
   const { SC, SCO, SCG } = scoringWith(L.scoring_settings, data.scoringOverride);
   const SKILL: Sc = { ...SCO, fum: 0, rush_fd: 0.5, rec_fd: 0.5, pass_fd: 0 }, QBS: Sc = { ...SKILL, pass_sack: 0, pass_inc: 0, pass_int: -2 };
@@ -498,9 +498,9 @@ export async function openEditor(o: {
 
   function render() {
     if (rid == null) {
-      root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+      root.innerHTML = `<div class="ffe-in"><div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2>${o.asTab ? '' : `<button class="x" aria-label="${T('Schließen', 'Close')}">×</button>`}</div>
         <label class="lbl">${T('Welches Team gehört dir?', 'Which team is yours?')}<select id="ffe-team"><option value="">${T('Team wählen', 'Pick team')}</option>${teams.map(t => `<option value="${t.id}">${esc(t.mgr)}</option>`).join('')}</select></label></div>`;
-      root.querySelector('.x')!.addEventListener('click', close);
+      root.querySelector('.x')?.addEventListener('click', close);
       root.querySelector('#ffe-team')!.addEventListener('change', e => { rid = +(e.target as HTMLSelectElement).value || null; init(); base = JSON.stringify([starters, ol]); render(); });
       return;
     }
@@ -514,7 +514,7 @@ export async function openEditor(o: {
     const olList = olq.trim().length >= 2 ? OLALL.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(olq.trim().toLowerCase())).slice(0, 30) : [];
     const olTeams = Object.entries(OLP).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
     root.innerHTML = `<div class="ffe-in">
-      <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
+      <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2>${o.asTab ? '' : `<button class="x" aria-label="${T('Schließen', 'Close')}">×</button>`}</div>
       <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
       <p class="hint">${T('Positionsmarke antippen = tauschen · Name antippen = Spielerprofil. Oder einen Bankspieler antippen und dann den Platz. Punkte: grau = Prognose, schwarz = gespielt.', 'Tap the position badge to swap · tap the name for the player profile. Or tap a bench player, then the slot. Points: gray = projection, bold = played.')}</p>
       <div class="grid">
@@ -560,7 +560,7 @@ export async function openEditor(o: {
 
   // ---------- Drag & Drop mit Pointer-Events (Maus, Stift, Finger) ----------
   function bind() {
-    root.querySelector('.x')!.addEventListener('click', close);
+    root.querySelector('.x')?.addEventListener('click', close);
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen.', 'Sleeper lineup applied.'); render(); });
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));

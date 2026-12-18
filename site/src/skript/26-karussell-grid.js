@@ -105,7 +105,8 @@ document.addEventListener('click',e=>{
   const tw=e.target.closest('[data-week]');if(tw){state.week=tw.dataset.week==='p'?'p':+tw.dataset.week}
   const tt=e.target.closest('[data-team]');if(tt){state.team=+tt.dataset.team}
   const tte=e.target.closest('[data-tteam]');if(tte){state.team=+tte.dataset.tteam;render();return}
-  const rt=e.target.closest('[data-rteam]');if(rt){state.rteam=+rt.dataset.rteam;if(location.hash==='#roster'){e.preventDefault();render()}}
+  const ro=e.target.closest('[data-roster]');if(ro){e.preventDefault();state.team=state.rteam=+ro.dataset.roster;location.hash='#roster';return}
+  const rt=e.target.closest('[data-rteam]');if(rt){state.team=state.rteam=+rt.dataset.rteam;if(location.hash==='#roster'){e.preventDefault();render()}}
 });
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('summary.phead button,summary.phead a'))e.preventDefault()},true);
 document.addEventListener('change',e=>{if(e.target.id==='mesel'||e.target.id==='setme'){ME=state.me=e.target.value;state.team=null;state.rteam=null;state.player=null;if(state.so){delete state.so.hl;delete state.so.qhl;state.so.fgAuto=null}OPC=null;compute();save();render();return}if(e.target.dataset&&e.target.dataset.so){const k=e.target.dataset.so,v=e.target.value;so()[k]=/^(fw|fg)$/.test(k)?+v:v;if(k==='fw')so().fgAuto=null;render();return}if(e.target.id==='tsel'){state.team=+e.target.value;render()}if(e.target.id==='rsel'){state.rteam=+e.target.value;render()}if(e.target.id==='olw'){state.olw=e.target.value;SAVEMSG='';render()}});

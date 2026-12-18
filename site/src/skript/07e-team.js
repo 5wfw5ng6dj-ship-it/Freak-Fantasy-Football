@@ -15,7 +15,7 @@ function allstops(t,id){
 
 function tnav(id,key){const list=Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr)),i=list.findIndex(x=>x.id===id),p=list[(i-1+list.length)%list.length],n=list[(i+1)%list.length];
   return `<div class="tnav gonly"><button data-tstep="-1" aria-label="${esc(p.mgr)}">◀ ${esc(p.mgr)}</button><span>${i+1}/${list.length}</span><button data-tstep="1" aria-label="${esc(n.mgr)}">${esc(n.mgr)} ▶</button></div><div class="rdots gonly">${list.map(x=>`<i class="${x.id===id?'on':''}"></i>`).join('')}</div>`}
-function stepTeam(d){const v=location.hash.slice(1),key=v==='roster'?'rteam':'team';if(v!=='team'&&v!=='roster')return;const list=Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr));
+function stepTeam(d){const v=location.hash.slice(1),key='team';if(v!=='team'&&v!=='roster')return;const list=Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr));
   const cur=state[key]&&T[state[key]]?state[key]:(list.find(t=>t.mgr===ME)||list[0]).id,i=list.findIndex(x=>x.id===cur);state[key]=list[(i+d+list.length)%list.length].id;render();scrollTo(0,0);const a=$('#app');a.classList.remove('sl','sr');void a.offsetWidth;a.classList.add(d>0?'sl':'sr')}
 (()=>{let sx=0,sy=0,ok=false;const can=t=>(location.hash==='#statistiken'||state.look==='grid'&&/^#(team|roster)$/.test(location.hash))&&!t.closest('.scroll,.rchips,.stabs,select,input,#pop,.looks,#nav,.radar')&&!(t.closest('.zsc')&&(t.closest('.zsc').style.touchAction==='none'||!('ontouchstart' in window)));
   document.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&can(e.target);sx=t.clientX;sy=t.clientY},{passive:true});
@@ -34,9 +34,13 @@ function vTeam(){
   const allStop=t.log.filter(l=>l.ro.duels.every(x=>x.direct||x.ex<=0)).length;
   const tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>!d.direct&&d.ex<=0).length,0);
   const rank=1+Object.values(T).filter(x=>tot(x)>tot(t)).length;
-  return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}<h2>${esc(t.mgr)}: ${t.W}-${t.L}${t.T?'-'+t.T:''}, Seed ${t.seed}</h2>
+  // Aufbau: Roster-Button · Team-Kopf · Waiver-Vorschläge | Durchschnittspunkte je Position | Duelle
+  return `<button class="troster" data-roster="${id}"><span>${L('Roster','Roster')} · ${esc(t.mgr)}</span><small>${(ROS[id]||[]).length} ${L('Spieler · Kader, Status, Alter, Saisonpunkte','players · roster, status, age, season points')}</small><span class="ar">›</span></button>
+  <div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}<h2>${esc(t.mgr)}: ${t.W}-${t.L}${t.T?'-'+t.T:''}, Seed ${t.seed}</h2>
   <p class="lead">${t.name?esc(t.name)+' · ':''}Division ${esc(t.div)} · Original ${t.oW}-${t.oL} · ${f1(t.PF)} ${L('Duell-Punkte','duel points')}, ${f1(t.PA)} ${L('kassiert','against')}.</p>
   ${nextLine(t)}${waiverCard(id)}
+  <div class="tsec">${posAvgCard(id)}</div>
+  <div class="tsec"><h2 class="tsh">${L('Duelle','Duels')}</h2>
   <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Floor.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
   ${teamViz(t,won,stop,n)}
   ${PAIR.map((p,k)=>weekly(t,k,false,'o'+k)).join('')}${bigplays(t,'o3')}
@@ -44,7 +48,7 @@ function vTeam(){
   <div class="card scroll"><table><thead><tr><th>${L('Wo.','Wk')}</th><th>${L('Gegner','Opponent')}</th><th class="r">Score</th>${PAIR.map(p=>`<th class="r hide-s">${esc(p[2])}</th>`).join('')}<th class="r">Stops</th><th class="r">${L('Erg.','Res.')}</th></tr></thead><tbody>
   ${t.log.map(l=>`<tr><td class="num" style="font-size:18px">${l.w}</td><td><a href="#woche" data-week="${l.w}" style="color:inherit">${esc(nm(l.op))}</a> ${l.flip?'<span class="tag">Flip</span>':''}</td>
    <td class="r">${f1(l.f)} : ${f1(l.a)}</td>${l.r.duels.map(x=>`<td class="r hide-s" style="${x.fg?'color:var(--mute)':''}">${x.fg?'FG ':''}${f1(x.val)}</td>`).join('')}<td class="r" title="${SPAIR().map(p=>p[3]).join(' / ')}: ${L('gestoppt (●) oder durchgelassen (○)','stopped (●) or allowed (○)')}">${l.ro.duels.filter(x=>!x.direct).map(x=>x.ex<=0?'●':'○').join('')}</td><td class="r" style="font-weight:700;color:${l.res==='S'?'var(--acc)':'var(--mute)'}">${LANG==='en'?{S:'W',N:'L',U:'T'}[l.res]:l.res}</td></tr>`).join('')}
-  </tbody></table></div>`;
+  </tbody></table></div></div>`;
 }
 
 /* Team-Seite: Durchschnittspunkte je Position (alle aufgestellten Spieler, Freak-Scoring inkl. OL-Boost; DEF = Big Plays) */

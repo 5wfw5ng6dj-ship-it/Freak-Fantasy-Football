@@ -319,6 +319,7 @@ async function startFlow(host: HTMLElement) {
       <p><button type="button" class="lnk" id="st-out">${T('Abmelden', 'Sign out')}</button></p>`;
     host.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, null)));
     host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ invite, connect } as Record<string, () => void>)[b.dataset.c!]()));
+    homeScreenHint();
     host.querySelector('#st-out')!.addEventListener('click', async () => { await cloud?.signOut(); menu(); });
   };
   // Weg 2: eingeladen → Liga-Link öffnen
@@ -548,6 +549,8 @@ async function run() {
     if (!joinTok) { try { const p = JSON.parse(ls.get(JK) || 'null'); if (p && p.l === leagueId && Date.now() - p.ts < 7 * 864e5) joinTok = p.t; } catch { /* egal */ } }
     if (joinTok && cloud && !setupOpen) void joinFlow(cloud, status, data, joinTok);
     else if (cloud && !unclaimed && !status?.roster_id) guestBar(!!cloud.user, () => accountPanel(cloud, status, data));
+    // angemeldet in Safari auf dem iPhone: einmal auf die Home-Bildschirm-App hinweisen (nur wenn kein anderes Fenster offen ist)
+    if (cloud?.user) setTimeout(() => { if (!document.getElementById('ffl-acc-p')) homeScreenHint(); }, 1500);
   } catch (e: any) {
     if (quickShown) { console.warn('Hintergrund-Prüfung fehlgeschlagen:', e); return; }
     ls.del(KEY);
@@ -833,7 +836,8 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
     }
     if (cloud.user && !manage) body += `<h3 id="acc-pwh">${T('Passwort', 'Password')}</h3><p class="note">${askPw ? `<b>${T('Du bist angemeldet. Lege jetzt ein Passwort fest – dann brauchst du beim nächsten Mal keine E-Mail.', 'You are signed in. Set a password now – then you won\'t need an email next time.')}</b> ` : ''}${T('Mit Passwort kommst du auf jedem Gerät und in der installierten App ohne E-Mail-Link in dein Konto.', 'With a password you can sign in on any device and in the installed app without an email link.')}</p>
       <form id="acc-setpw" class="pwr"><input type="email" autocomplete="username" value="${esc(cloud.user.email || '')}" hidden><input id="acc-npw" type="password" autocomplete="new-password" minlength="8" placeholder="${T('Neues Passwort, mind. 8 Zeichen', 'New password, 8+ characters')}" required><button>${T('Passwort speichern', 'Save password')}</button></form>
-      <div class="row"><button class="sec" id="acc-out">${T('Abmelden', 'Sign out')}</button></div>`;
+      <div class="row" style="flex-wrap:wrap"><button class="sec" id="acc-out">${T('Abmelden', 'Sign out')}</button><button class="sec" id="acc-outall">${T('Auf allen Geräten abmelden', 'Sign out on all devices')}</button></div>
+      <p class="note">${T('„Auf allen Geräten abmelden“ beendet jede Anmeldung mit diesem Konto, z. B. wenn ein Handy verloren ging. Danach meldest du dich überall neu mit E-Mail und Passwort an.', '“Sign out on all devices” ends every session of this account, e.g. if a phone got lost. Afterwards you sign in again everywhere with email and password.')}</p>`;
     box.innerHTML = `<div class="box"><div class="hd2"><h2>${manage ? 'Manage League' : T('Konto', 'Account')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${body}<p class="err" id="acc-err">${note}</p></div>`;
     box.querySelector('.x')!.addEventListener('click', close);
     box.addEventListener('click', e => { if (e.target === box) close(); });
@@ -906,6 +910,10 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
     box.querySelector('#jl-off')?.addEventListener('click', async () => { const e = await cloud.revokeJoinLink(); await paint(esc(e || T('Liga-Link zurückgezogen. Der alte Link funktioniert nicht mehr.', 'League link revoked. The old link no longer works.'))); });
     box.querySelector('.jl')?.addEventListener('focus', e => (e.target as HTMLInputElement).select());
     box.querySelector('#acc-out')?.addEventListener('click', async () => { await cloud.signOut(); location.reload(); });
+    box.querySelector('#acc-outall')?.addEventListener('click', async () => {
+      if (!window.confirm(T('Wirklich auf allen Geräten abmelden? Du musst dich danach überall neu anmelden.', 'Really sign out on all devices? You will have to sign in again everywhere.'))) return;
+      const r = await cloud.signOutAll(); if (r) { alertBox(r); return; } location.reload();
+    });
     box.querySelectorAll<HTMLButtonElement>('[data-inv]').forEach(b => b.addEventListener('click', async () => {
       const r = await cloud.createInvite(+b.dataset.inv!);
       if (r.error || !r.data) return err(r.error || T('Kein Link erhalten', 'No link received'));
@@ -945,6 +953,26 @@ const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 function installHint(): string {
   if (standalone()) return '';
   return isIos ? `<p class="inst">${T('Als App nutzen: in Safari <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.', 'Use as an app: in Safari tap <b>Share</b> → <b>Add to Home Screen</b>.')}</p>` : '<p class="inst" id="ffl-insthint" hidden></p>';
+}
+/**
+ * Safari auf dem iPhone löscht gespeicherte Daten (und damit die Anmeldung) einer Website nach 7 Tagen ohne Besuch;
+ * die App auf dem Home-Bildschirm ist davon ausgenommen. Daher nach der Anmeldung einmal darauf hinweisen.
+ * „Später“ fragt nach 14 Tagen erneut, „Verstanden“ nie wieder.
+ */
+function homeScreenHint() {
+  if (!isIos || standalone() || document.getElementById('ffl-a2hs')) return;
+  try { const v = ls.get('ffl-a2hs'); if (v === 'done' || (v && Date.now() - +v < 14 * 864e5)) return; } catch { return; }
+  const box = document.createElement('div'); box.id = 'ffl-acc-p'; box.className = 'a2hs top';
+  const paint = () => {
+    box.innerHTML = `<div class="box" id="ffl-a2hs"><div class="hd2"><h2>${T('Dauerhaft angemeldet bleiben', 'Stay signed in')}</h2>${langBar()}</div>
+      <p>${T('Safari meldet dich nach 7 Tagen ohne Besuch automatisch ab. Als App auf dem Home-Bildschirm bleibst du angemeldet – und startest mit einem Tipp.', 'Safari signs you out after 7 days without a visit. As an app on your home screen you stay signed in – and start with one tap.')}</p>
+      <ol class="todo"><li>${T('Unten in Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).', 'In Safari tap <b>Share</b> at the bottom (square with an arrow up).')}</li><li>${T('<b>Zum Home-Bildschirm</b> wählen, dann <b>Hinzufügen</b>.', 'Choose <b>Add to Home Screen</b>, then <b>Add</b>.')}</li><li>${T('Die App über das neue Symbol öffnen und <b>einmal</b> mit E-Mail und Passwort anmelden – sie hat einen eigenen Speicher.', 'Open the app from the new icon and sign in <b>once</b> with email and password – it has its own storage.')}</li></ol>
+      <div class="row" style="flex-wrap:wrap"><button id="a2hs-ok">${T('Verstanden', 'Got it')}</button><button class="sec" id="a2hs-later">${T('Später', 'Later')}</button></div></div>`;
+    bindLang(box, paint);
+    box.querySelector('#a2hs-ok')!.addEventListener('click', () => { ls.set('ffl-a2hs', 'done'); box.remove(); });
+    box.querySelector('#a2hs-later')!.addEventListener('click', () => { ls.set('ffl-a2hs', String(Date.now())); box.remove(); });
+  };
+  paint(); document.body.appendChild(box);
 }
 async function install() {
   if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; }

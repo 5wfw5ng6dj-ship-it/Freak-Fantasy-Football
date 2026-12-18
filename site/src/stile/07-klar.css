@@ -257,3 +257,15 @@ html .card.mu{padding-left:10px!important;padding-right:10px!important}
 html .card.mu .tsp{font-size:12px!important;padding:3px 12px!important}
 html .card.mu .sb.hbox{background:linear-gradient(90deg,rgba(224,20,42,.18) 0%,rgba(224,20,42,.05) 42%,rgba(19,168,151,.05) 58%,rgba(19,168,151,.2) 100%)!important}
 html .card.mu .hbox .hb-a,html .card.mu .hbox .hb-b,html .card.mu .hbox .vsc{background:none!important}
+/* Spieltag: 5 px zwischen Kopf-Kasten und Angriff; Angriffs-Abschnitte als Kästen über die volle Höhe (bis unter die OL-Zeile) */
+html .card.mu .sb.hbox{margin-bottom:-11px!important}
+html .card.mu .hbox .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.mu .drives2{row-gap:5px!important}
+.card.mu .drives2>.drive{border-radius:14px;padding:2px 8px 8px;overflow:hidden}
+.card.mu .drives2>.drive:first-child{border-left:6px solid #e0142a;background:linear-gradient(90deg,rgba(224,20,42,.13) 0%,rgba(224,20,42,.03) 55%,rgba(224,20,42,0) 100%)}
+.card.mu .drives2>.drive:nth-child(2){border-right:6px solid #13a897;background:linear-gradient(270deg,rgba(19,168,151,.15) 0%,rgba(19,168,151,.03) 55%,rgba(19,168,151,0) 100%)}
+html .card.mu .drives2>.drive>.atk{border:0!important;background:none!important;box-shadow:none!important;margin-top:4px!important}
+html .card.mu .hbox .tm{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important;max-width:100%!important}
+html .card.mu .hbox .hb{padding:14px 9px!important}html .card.mu .hbox .vsc{padding:0 2px!important}
+html .card.mu .hbox .vsc .vs{font-size:28px!important}html .card.mu .hbox .vsc .vsub,html .card.mu .hbox .vsc .orig{font-size:9.5px!important}
+html .card.mu .hbox .vsc{min-width:0!important;width:auto!important}html .card.mu .hbox .hb{padding:14px 8px!important}

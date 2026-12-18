@@ -64,8 +64,8 @@ function warn(side){
   const q=side.p.filter(p=>p[5]==='Questionable');
   return (bad.length?`<div class="inj" title="${esc(bad.map(p=>p[0]+(p[5]?' ('+p[5]+')':L(' (keine Projektion)',' (no projection)'))).join(', '))}">${bad.length} ${L('Starter fällt aus/ohne Projektion','starter(s) out/without projection')}</div>`:'')+(q.length?`<div class="orig">${q.length} ${L('fraglich','questionable')}</div>`:'');
 }
-// Verlauf der Angriffs-Kästen: Reichweite je Siegchance des angreifenden Teams (sicherer Sieg 75 %, sichere Niederlage 25 %)
-function gradVars(g){let p=.5;try{p=PROG?winChance(g,g.A.t,LIVEW()):(g.w===0?1:g.w===1?0:.5)}catch(e){}if(!(p>=0&&p<=1))p=.5;
+// Verlauf der Angriffs-Kästen: Reichweite je Siegchance des angreifenden Teams – nur aus der Wochenprognose (live: Hochrechnung) (sicherer Sieg 75 %, sichere Niederlage 25 %)
+function gradVars(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.w===1?0:.5):LIVEW()?winChance(g,g.A.t,true):PHI((g.ra.total-g.rb.total)/(sd*Math.SQRT2))}catch(e){}if(!(p>=0&&p<=1))p=.5;
   return `--ga:${(25+50*p).toFixed(1)}%;--gb:${(25+50*(1-p)).toFixed(1)}%`}
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};

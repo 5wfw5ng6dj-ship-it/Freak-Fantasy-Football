@@ -1769,7 +1769,8 @@ function vWoche0(fut){
   if(state.week==='p'&&!RN)state.week=n;
   if(state.week!=='p'&&!fut&&!(state.week>=1&&state.week<=n&&(D.weeks[state.week-1]||[]).length))state.week=RN&&!D.weeks.some(w=>w.length)?'p':n;
   const w=state.week,NX0=NEXT0;PROG=w==='p'||fut;CW=PROG?D.next.week:w;
-  FLOWLIVE=PROG&&!fut&&!!D.next.started;
+  // laufende Woche: offene Spieler mit Projektion – auch in Playoff-Wochen (eigene Ansicht über futCtx)
+  FLOWLIVE=PROG&&!!D.next&&(fut?(!!D.next.po&&!!D.next.isLive&&(markPend(D.next),!!D.next.started)):!!D.next.started);
   const myId=Object.values(T).find(t=>t.mgr===ME)?.id;
   const mine=g=>(g.A.t===myId||g.B.t===myId)?1:0;
   const gs=(PROG?RN:R[w-1]).slice().sort((a,b)=>mine(b)-mine(a));

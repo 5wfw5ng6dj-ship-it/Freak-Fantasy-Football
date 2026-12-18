@@ -38,7 +38,7 @@ function vTeam(){
   const hero=typeof vHub==='function'?vHub(id):'';
   return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}
   <button class="troster" data-roster="${id}"><span class="tn">Roster · ${esc(t.name||t.mgr)}</span><span class="rec">${t.W}-${t.L}${t.T?'-'+t.T:''}</span><span class="ar">›</span></button>
-  ${hero?`<div class="card tcard"><h3 class="sec">${L('Matchup','Matchup')}</h3>${hero}</div>`:''}
+  ${hero?(()=>{const m=hero.match(/<div class="dtag">([\s\S]*?)<\/div>/),tag=m?m[1].replace(/<[^>]+>/g,'').trim():'';return `<div class="card tcard"><h3 class="sec">${L('Matchup','Matchup')}${tag?` <span class="mtag">· ${tag}</span>`:''}</h3>${m?hero.replace(m[0],''):hero}</div>`})():''}
   ${waiverCard(id)?`<div class="card tcard twv">${waiverCard(id)}</div>`:''}
   <div class="card tcard tduel"><h3 class="sec">${L('Duell-Analyse','Duel analysis')}</h3>
   <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Floor.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>

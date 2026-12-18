@@ -251,11 +251,11 @@ export async function openEditor(o: {
   /** Zeile über dem Spielfeld: wie viele RB/TE/WR und DL/LB/DB der Gegner diese Woche aufgestellt hat (App-Aufstellung vor Sleeper) */
   function oppRow() {
     const op = oppSide(); if (!op || !Array.isArray(op.p)) return '';
-    const G: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+    const G: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
     const c: Record<string, number> = {}; for (const q of op.p as any[]) { const g = G[q[1]] || G[q[2]]; if (g) c[g] = (c[g] || 0) + 1; }
     const nm = teams.find(t => t.id === op.t)?.mgr || T('Gegner', 'Opponent');
     const chip = (g: string, off: boolean) => `<button type="button" class="oc ${off ? 'o' : 'd'}" data-oppg="${g}" aria-label="${T('Gegner-Spieler', 'Opponent players')} ${g}"><b>${c[g] || 0}</b> ${g}</button>`;
-    return `<div class="opprow" aria-label="${T('Aufstellung des Gegners', 'Opponent lineup')}"><span class="on">${T('Gegner', 'Opp.')} <b>${esc(nm)}</b></span><span class="grp">${['RB', 'TE', 'WR'].map(g => chip(g, true)).join('')}</span><span class="grp">${['DL', 'LB', 'DB'].map(g => chip(g, false)).join('')}</span></div>`;
+    return `<div class="opprow" aria-label="${T('Aufstellung des Gegners', 'Opponent lineup')}"><span class="on">${T('Gegner', 'Opp.')} <b>${esc(nm)}</b></span><span class="grp">${['QB', 'RB', 'TE', 'WR'].map(g => chip(g, true)).join('')}</span><span class="grp">${['DL', 'LB', 'DB'].map(g => chip(g, false)).join('')}</span></div>`;
   }
   // Positionsgruppe eines Eintrags [name, pos, gruppe, pkt, …] fein (RB und TE getrennt) bzw. Duell-Gruppe
   const GF: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', QB: 'QB', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
@@ -298,9 +298,10 @@ export async function openEditor(o: {
     const sAvg: Record<number, number> = {}; for (const k in per) sAvg[+k] = avg(per[+k]);
     const mine = per[op.t] || [], hasS = mine.length > 0, last3 = avg(mine.slice(-3));
     // Kader: alle Spieler der Position (Prognose dieser Woche), Ø aller und Ø der aktuellen Starter
-    const rosterIds = (((R as any[]).find(r => r.roster_id === op.t)?.players || []) as string[]).filter(id => GF[posOf(id)] === g);
-    const pv = rosterIds.map(id => ptsOf(id)?.v || 0), avgAll = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : 0;
-    const avgSt = list.length ? list.reduce((x, q) => x + (+q[3] || 0), 0) / list.length : 0;
+    // Saisonwerte: Freak-Punkte pro Spiel aller Spiele, auch der auf der Bank (als hätten sie gespielt)
+    const RA = (((window as any).fflRosAvg?.(op.t) || []) as { n: string; pos: string; ppg: number | null }[]).filter(x => GF[x.pos] === g);
+    const pv = RA.map(x => x.ppg).filter(v => v != null) as number[], avgAll = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : 0;
+    const sv = list.map(q => RA.find(x => x.n === q[0])?.ppg).filter(v => v != null) as number[], avgSt = sv.length ? sv.reduce((a, b) => a + b, 0) / sv.length : 0;
     // Ligavergleich: Saison-Ø-Rang und Duelle gewonnen/gestoppt (aus der Seite) samt Rang
     const rkS = hasS ? rankOf(sAvg, op.t) : null, nS = Object.keys(sAvg).length;
     const PD = (window as any).fflPosDuels?.(g) as { off: boolean; o: Record<number, { w: number; n: number }> } | null;
@@ -315,7 +316,7 @@ export async function openEditor(o: {
     const lastTxt = !list.length ? T('niemand aufgestellt', 'nobody starting') : open.length ? `${short(open[0].q[0])} · ${kickTxt(team(open[0].q[0]))}` : T('alle haben schon gespielt', 'all have played');
     const row = (k: string, v: string, s = '') => `<li><span class="n">${k}${s ? `<small>${s}</small>` : ''}</span><b class="act">${v}</b></li>`;
     popAt(btn, 'an:' + g, PCOL[g] || '#c9ced6', `<div class="h"><b>${g}</b> ${esc(nmOf(op.t))}<span class="vd ${verdict[1]}">${verdict[0]}</span></div><ul>
-      ${row(T('Kader-Stärke', 'Roster strength'), f1(avgSt), `${pv.length} ${T('im Kader', 'on roster')} · Ø ${f1(avgAll)} ${T('alle', 'all')} · Ø ${f1(avgSt)} ${T('Starter', 'starters')}`)}
+      ${row(T('Kader-Stärke', 'Roster strength'), f1(avgSt), `${RA.length} ${T('im Kader', 'on roster')} · Ø ${f1(avgAll)} ${T('alle', 'all')} · Ø ${f1(avgSt)} ${T('Starter', 'starters')} (${T('Saison, pro Spiel', 'season, per game')})`)}
       ${row(T('Ligavergleich', 'League comparison'), rkS != null ? `${rkS}/${nS}` : '–', `${T('Ø-Rang', 'Avg rank')} ${rkS != null ? `${rkS}/${nS}` : '–'}${me ? ` · ${me.w}/${me.n} ${PD!.off ? T('Duelle gewonnen', 'duels won') : T('gestoppt', 'stopped')} (${T('Rang', 'rank')} ${rkD}/${nD})` : ''}`)}
       ${row(T('Spätester Spieler', 'Plays last'), '', esc(lastTxt))}
       </ul>`);
@@ -531,7 +532,7 @@ export async function openEditor(o: {
       return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
         + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g === 'K' || g === 'DEF' ? posOf(pid) : g))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
         + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b><span class="fnm">${esc(nameOf(pid))}</span><span class="snm">${two(nameOf(pid), posOf(pid) === 'DEF')}</span></b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${esc(kt)}</span>` : ''}</small>`}</span>`
-        + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
+        + `<span class="pp${pt?.act || KICK[teamOf(pid)]?.st === 'post' ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
     const { c, pt, fin, sts, vr, has } = oppCounts();
     const bar = (gs: string[]) => {
@@ -575,7 +576,11 @@ export async function openEditor(o: {
     for (const [off, idp, t, sub] of mode) h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk('', off, idp)}</div>`;
     h += `<h2 class="lu-s">Defense</h2>`;
     for (const [off, idp, t, sub] of mode) h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk('', idp, off)}</div>`;
-    h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${blk('', ['K', 'DEF'], [])}</div>`;
+    const kIdx = idx(['K']), op0 = oppSide();
+    const kOpp = op0 && has ? (() => { const pu = +op0.pu || 0, fd = +op0.fd || 0, n = pu + fd;
+      return `<div class="lu-side"><div class="lu-ob kdef" style="--pc:${PCOL.DEF}" title="${T('Projizierte Stops der gegnerischen DEF', 'Projected stops of the opposing DEF')}: ${f1(pu)} ${T('erzwungene Punts', 'forced punts')} + ${f1(fd)} ${T('4th-Down-Stops', '4th-down stops')} = ${f1(+op0.st || 0)} ${T('Pkt.', 'pts')}"><span class="lu-cn"><span class="lu-on">${T('Gegner-DEF', 'Opp. DEF')}</span><b>${esc(op0.def || '–')}</b></span><span class="lu-pt"><b>${f1(n)}</b><small>${T('proj. Stops', 'proj. stops')}</small></span></div></div>`; })() : '';
+    const kBlk = kIdx.length ? `<div class="lu-b"><div class="lu-bw"><div class="lst">${kIdx.map(row).join('')}</div>${kOpp}</div></div>` : '';
+    h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${kBlk}${blk('', ['DEF'], [])}</div>`;
     return `<div class="lineup">${h}</div>`;
   }
 
@@ -785,12 +790,12 @@ function injectCss() {
 #ffe .orow .pp{font:800 14.5px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .orow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
 #ffe .lu-me.opm .tr i{background:var(--k-mute,#8a919c)}
 #ffe .lu-bw.open .lu-side{gap:0}#ffe .lu-bw.open>.lu-op{margin-left:-6px;gap:0}
-#ffe .lu-bw.open .lu-me{gap:6px;width:22px}#ffe .lu-bw.open .lu-me small{font-size:9px;margin-top:2px}
+#ffe .lu-bw.open .lu-me{gap:6px;width:32px}#ffe .lu-bw.open .lu-me small{font-size:9px;margin-top:2px}
 #ffe .lu-bw.open .lrow{gap:4px;padding-right:4px}#ffe .orow{gap:4px;padding-left:4px}
 #ffe .lu-bw.open .lrow .snm span,#ffe .orow .pn b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ffe .lu-bw.open .lrow .pn b,#ffe .orow .pn b{font-size:13px;line-height:1.15}
 #ffe .lu-bw.open .lrow .snm span:first-child,#ffe .orow .pn b span:first-child{font-weight:600;font-size:11.5px;color:var(--k-mute,#6b7280)}
-#ffe .lu-bw.open .lrow .pp.act,#ffe .orow .pp.act{color:color-mix(in srgb,var(--pc) 78%,#000)}
+#ffe .lrow .pp.act,#ffe .orow .pp.act{color:color-mix(in srgb,var(--pc) 78%,#000)}html[data-mode=dark] #ffe .lrow .pp.act,html[data-mode=dark] #ffe .orow .pp.act{color:var(--pc)!important}
 #ffe .orow .pn[data-opid]{cursor:pointer}#ffe .orow .pn[data-opid] b span:last-child{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
 #ffe .lu-bw.m>.lst{align-self:start}
 /* Kasten und Strich: mindestens so hoch wie ihr Inhalt, sonst so hoch wie die Spielerliste daneben */
@@ -820,7 +825,7 @@ function injectCss() {
 #ffe .lrow .lu-inj{color:#b42318;background:none;font-style:normal;font-weight:800;padding:0}
 html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .lrow .pp{font:800 17px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}
-#ffe .lrow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
+#ffe .lrow .pp.act{font-style:normal;color:color-mix(in srgb,var(--pc) 78%,#000)}
 #ffe .lrow.lk{background:var(--k-surface2,#f5f6f8)}
 #ffe .lrow.hint,#ffe .lrow.ok{background:color-mix(in srgb,var(--pc) 22%,transparent)}
 #ffe .lrow.over{background:color-mix(in srgb,var(--pc) 40%,transparent)}
@@ -849,7 +854,7 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .opp-pop .n{flex:1;min-width:0;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .opp-pop .n small{display:block;font-weight:500;font-size:11px;color:var(--k-mute,#6b7280)}#ffe .opp-pop li b{font:900 italic 14px Inter,sans-serif;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .opp-pop li b.act{font-style:normal;color:var(--k-ink,#14171c)}
 #ffe .lu-ob{cursor:pointer}#ffe .opp-pop .n .pkpos{display:inline-block;font-style:normal;font-weight:800;font-size:9.5px;line-height:1.1;padding:1px 4px;margin:0 5px 0 0!important;border-radius:4px;background:var(--pc);color:#14171c;vertical-align:1px}#ffe .opp-pop .vd{font:800 11px Inter,sans-serif!important;padding:2px 7px;border-radius:6px}#ffe .opp-pop .vd.s{background:#fde2e4;color:#b3001b}#ffe .opp-pop .vd.m{background:var(--k-surface2,#eef0f3);color:var(--k-ink,#14171c)}#ffe .opp-pop .vd.w{background:#dcf5e6;color:#0b7a3e}
 #ffe .opp-pop p{margin:4px 0 0;font-size:11px;color:var(--k-mute,#6b7280)}
-#ffe .opprow .oc b{font-size:15px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
+#ffe .opprow .oc b{font-size:15px}#ffe .opprow{gap:6px 8px}#ffe .opprow .grp{gap:4px;flex-wrap:nowrap}#ffe .opprow .oc{padding:4px 6px;gap:3px;font-size:12px;min-height:28px}#ffe .opprow .oc b{font-size:14px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
 #ffe .fld{--pb-bg:#f7f4ea;--pb-grid:rgba(40,70,120,.13);--pb-grid2:rgba(40,70,120,.22);--pb-ink:#1b2431;--pb-mute:#667083;--pb-route:rgba(209,0,31,.55)}
 html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);--pb-grid2:rgba(235,245,238,.18);--pb-ink:#eef3ef;--pb-mute:#a9b6ae;--pb-route:rgba(255,120,130,.6)}
 #ffe .z.d.hint circle.hit,#ffe .z.d.ok circle.hit,#ffe .z.d.over circle.hit{stroke-opacity:1}

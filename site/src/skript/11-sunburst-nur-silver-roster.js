@@ -1,3 +1,5 @@
+// Saisonwerte je Kaderspieler für die Liga-App: Freak-Punkte pro Spiel (alle Spiele, auch auf der Bank)
+window.fflRosAvg=rid=>(ROS[rid]||[]).map(p=>({n:p[0],pos:p[1],ppg:p[7]?p[6]/p[7]:null,gp:p[7]||0}));
 /* ---------- Sunburst (nur Silver, Roster) ---------- */
 function sunData(t,side){const P={},bo={},ST={};
   R.forEach((ws,wi)=>{const S=sides(wi)[t];if(!S)return;

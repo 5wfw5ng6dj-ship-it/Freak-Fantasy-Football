@@ -183,7 +183,17 @@ const CSS = `
 #ffl-acc-p .dn3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}#ffl-acc-p .dn3 button{white-space:normal;font-size:12px;line-height:1.2}#ffl-acc-p .ed b.chg{color:#e0142a}#ffl-acc-p .ed input{width:72px;padding:6px;font-size:15px}
 #ffl-acc-p .dn small{font:600 11px Inter,sans-serif;color:var(--k-mute,#6b7280);min-height:14px}
 #ffl-acc-p .lgsw{display:flex;gap:4px;margin:0 8px 0 auto}#ffl-acc-p .lgsw button{min-height:32px!important;padding:4px 10px!important;font-size:12px!important;background:var(--k-chip,#eef0f3)!important;color:var(--k-ink,#14171c)!important}#ffl-acc-p .lgsw button.on{background:var(--k-chip-on,#14171c)!important;color:var(--k-chip-on-ink,#fff)!important}
-#ffl-act{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99990;display:flex;justify-content:center;pointer-events:none}#ffl-act button{pointer-events:auto;width:min(480px,100%);min-height:52px;border:0;border-radius:14px;background:#e0142a;color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
+#ffl-start .chos{display:flex;flex-direction:column;gap:10px;margin:10px 0 14px}
+#ffl-start .cho{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:64px;padding:12px 40px 12px 16px;border:1.5px solid #d6dae1;border-radius:14px;background:#fff;color:#14171c;text-align:left;cursor:pointer;font:inherit}
+#ffl-start .cho b{font:800 16px/1.25 Inter,system-ui,sans-serif}#ffl-start .cho small{font:500 13px/1.35 Inter,system-ui,sans-serif;color:#5f6672}
+#ffl-start .cho span{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:#e0142a}
+#ffl-start .cho:hover{border-color:#e0142a}
+#ffl-start .todo{margin:6px 0 12px;padding-left:20px;line-height:1.5}#ffl-start .todo li{margin:4px 0}
+#ffl-start code{font-size:12px;word-break:break-all;background:#eef0f3;padding:1px 4px;border-radius:4px}
+#ffl-start details.alt{margin:10px 0}#ffl-start details.alt summary{cursor:pointer;color:#5f6672;font-size:14px}
+.stp{margin:12px 0 0;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e0142a}.stt{margin:2px 0 8px;font:900 italic 19px/1.2 Inter,system-ui,sans-serif}
+button.lnk{background:none!important;border:0!important;padding:0!important;min-height:0!important;color:#e0142a!important;font:700 14px Inter,system-ui,sans-serif!important;text-decoration:underline;cursor:pointer}
+#ffl-act{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99990;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#ffl-act .gt{pointer-events:auto;width:min(480px,100%);box-sizing:border-box;padding:10px 14px;border-radius:12px;background:#14171c;color:#fff;font:600 14px/1.35 Inter,system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}#ffl-act button{pointer-events:auto;width:min(480px,100%);min-height:52px;border:0;border-radius:14px;background:#e0142a;color:#fff;font:800 16px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}
 body.ffl-actpad{padding-bottom:84px}
 #ffl-acc-p .row{display:flex;gap:8px;margin-top:10px}#ffl-acc-p .row input{flex:1}
 #ffl-acc-p button:not(.x){font:800 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer}#ffl-acc-p button.lnk:not(.x){background:none;color:#e0142a;padding:10px 4px;font-weight:700;text-decoration:underline;text-underline-offset:3px}#ffl-acc-p button.sec{background:var(--k-chip,#eef0f3);color:var(--k-ink,#14171c)}
@@ -267,75 +277,91 @@ function leaguePanel(curName: string) {
   if (un0) void search();
 }
 
-/** Startbildschirm ohne gespeicherte Liga: zuerst Anmelden (eigene Ligen), darunter neue Liga verbinden bzw. suchen */
+/**
+ * Startbildschirm ohne gespeicherte Liga: eine klare Frage „Was möchtest du tun?“ mit drei Wegen –
+ * anmelden (eigene Ligen), eingeladen (Liga-Link öffnen) oder als Commissioner die Sleeper-Liga verbinden.
+ * Wer schon angemeldet ist, sieht direkt seine Ligen.
+ */
 function startScreen(msg = '') {
-  const el = shell(`<section id="ffl-acc" class="acc0"><h2>${T('Anmelden', 'Sign in')}</h2><p class="st">${T('Lade …', 'Loading …')}</p></section>
-    <h2 class="h2new">${T('Neue Liga verbinden', 'Connect a new league')}</h2>
-    <p>${T('Duell-Wertung für deine Sleeper-Liga. Gib deinen Sleeper-Benutzernamen oder direkt die Liga-ID ein.', 'Duel scoring for your Sleeper league. Enter your Sleeper username or the league ID.')}</p>
-    <form id="ffl-u"><label for="ffl-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="${T('z. B.', 'e.g.')} Corv29" value="${esc(ls.get(UKEY) || '')}"><button>${T('Ligen suchen', 'Find leagues')}</button></div></form>
-    <div id="ffl-lg" class="lg"></div>
-    <p class="or">${T('oder', 'or')}</p>
-    <form id="ffl-i"><label for="ffl-id">${T('Liga-ID', 'League ID')}</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="${T('z. B.', 'e.g.')} 1389959398931070976"><button>${T('Laden', 'Load')}</button></div></form>
-    <div class="err" id="ffl-err">${esc(tr(msg))}</div>${installHint()}`);
+  const el = shell(`<div id="ffl-start"><p class="st">${T('Lade …', 'Loading …')}</p></div><div class="err" id="ffl-err">${esc(tr(msg))}</div>${installHint()}`);
   el.querySelectorAll<HTMLButtonElement>('[data-lng]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lng as 'de' | 'en'); startScreen(msg); }));
-  void startAccount(el.querySelector('#ffl-acc') as HTMLElement);
-  const err = (m: string) => { el.querySelector('#ffl-err')!.textContent = m; };
-  el.querySelector('#ffl-i')!.addEventListener('submit', e => {
-    e.preventDefault();
-    const v = (el.querySelector('#ffl-id') as HTMLInputElement).value.trim();
-    if (!/^\d{6,}$/.test(v)) return err(T('Die Liga-ID besteht nur aus Ziffern. Du findest sie in Sleeper unter Liga → Einstellungen oder in der Adresse der Liga.', 'The league ID consists of digits only. You find it in Sleeper under League → Settings or in the league\'s web address.'));
-    choose(v, null);
-  });
-  el.querySelector('#ffl-u')!.addEventListener('submit', async e => {
-    e.preventDefault();
-    const un = (el.querySelector('#ffl-un') as HTMLInputElement).value.trim();
-    if (!un) return;
-    err(''); const box = el.querySelector('#ffl-lg')!; box.innerHTML = `<p class="st">${T('Suche …', 'Searching …')}</p>`;
-    const r = await findLeagues(un);
-    if (typeof r === 'string') { box.innerHTML = ''; return err(r); }
-    box.innerHTML = leagueButtons(r.lgs);
-    box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, r.u)));
-  });
+  void startFlow(el.querySelector('#ffl-start') as HTMLElement);
 }
 
-/** Anmeldebereich des Startbildschirms: angemeldet → eigene Ligen; sonst E-Mail + Passwort oder Code per E-Mail */
-async function startAccount(box: HTMLElement) {
+async function startFlow(host: HTMLElement) {
   const cfg = await nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const cloud = await Cloud.create('', cfg).catch(() => null);
-  if (!cloud) { box.remove(); return; }
-  const h = `<h2>${T('Anmelden', 'Sign in')}</h2>`;
-  const showLeagues = async () => {
-    box.innerHTML = `${h}<p class="st">${T('Lade deine Ligen …', 'Loading your leagues …')}</p>`;
-    const lgs = await cloud.myLeagues();
-    box.innerHTML = `${h}<p class="note">${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud.user?.email || '')}</b></p>`
-      + (lgs.length ? `<div class="lg">${lgs.map(l => `<button data-id="${esc(l.league_id)}"><span>${esc(l.name || l.league_id)}<br><small>${l.commish ? T('Commissioner', 'Commissioner') : T('Mitglied', 'Member')}</small></span><b>›</b></button>`).join('')}</div>`
-        : `<p class="note">${T('Dein Konto ist noch keiner Liga zugeordnet. Öffne den Liga-Link deines Commissioners oder verbinde unten deine Liga.', 'Your account is not in a league yet. Open your commissioner\'s league link or connect your league below.')}</p>`)
-      + `<p><button type="button" class="lk" id="acc0-out" style="background:transparent!important;color:var(--k-ink,#14171c)!important;border:1.5px solid var(--k-line,#cfd4dc)!important">${T('Abmelden', 'Sign out')}</button></p>`;
-    box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, null)));
-    box.querySelector('#acc0-out')!.addEventListener('click', async () => { await cloud.signOut(); showLogin(); });
+  const back = `<p><button type="button" class="lnk" data-back>← ${T('Zurück', 'Back')}</button></p>`;
+  const bindBack = () => host.querySelector('[data-back]')?.addEventListener('click', () => menu());
+  const big = (k: string, t: string, sub: string) => `<button type="button" class="cho" data-c="${k}"><b>${t}</b><small>${sub}</small><span aria-hidden="true">›</span></button>`;
+  // Hauptmenü
+  const menu = () => {
+    host.innerHTML = `<h2>${T('Willkommen!', 'Welcome!')}</h2><p>${T('Was möchtest du tun?', 'What would you like to do?')}</p><div class="chos">
+      ${big('login', T('Ich habe schon ein Konto', 'I already have an account'), T('Anmelden und zu meiner Liga', 'Sign in and go to my league'))}
+      ${big('invite', T('Ich wurde zu einer Liga eingeladen', 'I was invited to a league'), T('Mein Commissioner hat mir einen Liga-Link geschickt', 'My commissioner sent me a league link'))}
+      ${big('connect', T('Ich will meine Sleeper-Liga verbinden', 'I want to connect my Sleeper league'), T('Für Commissioner: Liga einrichten und Mitspieler einladen', 'For commissioners: set up the league and invite your leaguemates'))}
+    </div>`;
+    host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ login, invite, connect } as Record<string, () => void>)[b.dataset.c!]()));
   };
-  const showLogin = (note = '') => {
-    box.innerHTML = `${h}<p>${T('Melde dich an, um deine Ligen zu sehen und deine Aufstellung zu setzen.', 'Sign in to see your leagues and set your lineup.')}</p>
-      <form id="acc0-f"><label for="acc0-e">${T('E-Mail', 'Email')}</label><input id="acc0-e" type="email" autocomplete="email" required>
-      <label for="acc0-p">${T('Passwort', 'Password')}</label><input id="acc0-p" type="password" autocomplete="current-password">
-      <div class="row"><button>${T('Anmelden', 'Sign in')}</button><button type="button" class="lk" id="acc0-code" style="background:transparent!important;color:var(--k-ink,#14171c)!important;border:1.5px solid var(--k-line,#cfd4dc)!important">${T('Code per E-Mail', 'Email me a code')}</button></div></form>
-      <p class="note">${T('Noch kein Konto? Es entsteht automatisch über den Liga-Link deines Commissioners oder wenn du unten eine Liga verbindest.', 'No account yet? It is created via your commissioner\'s league link or when you connect a league below.')}</p>
-      <p class="err" id="acc0-err">${esc(note)}</p>`;
-    const e = () => (box.querySelector('#acc0-e') as HTMLInputElement).value.trim(), err = (m: string) => { box.querySelector('#acc0-err')!.textContent = m; };
-    box.querySelector('#acc0-f')!.addEventListener('submit', async ev => {
-      ev.preventDefault(); const pw = (box.querySelector('#acc0-p') as HTMLInputElement).value;
-      if (!pw) return err(T('Bitte Passwort eingeben – oder „Code per E-Mail“ wählen.', 'Please enter your password – or choose “Email me a code”.'));
-      err(''); const r = await cloud.signInPassword(e(), pw); if (r) return err(r); void showLeagues();
-    });
-    box.querySelector('#acc0-code')!.addEventListener('click', async () => {
-      if (!e()) return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email first.'));
-      const st = await cloud.accountState(e()); if (st === 'none') return err(T('Zu dieser Adresse gibt es noch kein Konto. Nutze den Liga-Link deines Commissioners oder verbinde unten deine Liga.', 'There is no account for this address yet. Use your commissioner\'s league link or connect your league below.'));
-      const em = e(); const r = await cloud.signIn(em, false); if (r) return err(r);
-      box.innerHTML = `${h}<p>${T('Wir haben dir einen Code an', 'We sent a code to')} <b>${esc(em)}</b> ${T('geschickt.', '.')}</p><form id="acc0-c"><label for="acc0-cc">${T('Code', 'Code')}</label><div class="row"><input id="acc0-cc" inputmode="numeric" autocomplete="one-time-code"><button>${T('Bestätigen', 'Confirm')}</button></div></form><p class="err" id="acc0-err"></p>`;
-      box.querySelector('#acc0-c')!.addEventListener('submit', async ev => { ev.preventDefault(); const r2 = await cloud.verifyCode(em, (box.querySelector('#acc0-cc') as HTMLInputElement).value); if (r2) { box.querySelector('#acc0-err')!.textContent = r2; return; } void showLeagues(); });
+  // Weg 1: anmelden → eigene Ligen
+  const login = () => {
+    if (!cloud) return connect();
+    host.innerHTML = `<h2>${T('Anmelden', 'Sign in')}</h2><div id="st-si"></div>${back}`; bindBack();
+    signInSteps(cloud, host.querySelector('#st-si') as HTMLElement, { total: 3, onDone: () => void leagues() });
+  };
+  const leagues = async () => {
+    host.innerHTML = `<h2>${T('Deine Ligen', 'Your leagues')}</h2><p class="st">${T('Lade …', 'Loading …')}</p>`;
+    const lgs = cloud ? await cloud.myLeagues() : [];
+    host.innerHTML = `<h2>${T('Deine Ligen', 'Your leagues')}</h2><p class="note">${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud?.user?.email || '')}</b></p>`
+      + (lgs.length ? `<p>${T('Tippe auf deine Liga:', 'Tap your league:')}</p><div class="lg">${lgs.map(l => `<button data-id="${esc(l.league_id)}"><span>${esc(l.name || l.league_id)}<br><small>${l.commish ? T('Du bist Commissioner', 'You are commissioner') : T('Du spielst mit', 'You play in it')}</small></span><b>›</b></button>`).join('')}</div>`
+        : `<p>${T('Dein Konto ist noch in keiner Liga.', 'Your account is not in any league yet.')}</p><ul class="todo"><li>${T('<b>Mitspieler:</b> Öffne den Liga-Link deines Commissioners – du landest dann direkt bei der Teamwahl.', '<b>Player:</b> Open your commissioner\'s league link – it takes you straight to picking your team.')}</li><li>${T('<b>Commissioner:</b> Verbinde unten deine Sleeper-Liga.', '<b>Commissioner:</b> Connect your Sleeper league below.')}</li></ul>`)
+      + `<div class="chos">${big('invite', T('Liga-Link einfügen', 'Paste a league link'), T('Ich habe einen Link bekommen', 'I received a link'))}${big('connect', T('Weitere Sleeper-Liga verbinden', 'Connect another Sleeper league'), T('Für Commissioner', 'For commissioners'))}</div>
+      <p><button type="button" class="lnk" id="st-out">${T('Abmelden', 'Sign out')}</button></p>`;
+    host.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, null)));
+    host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ invite, connect } as Record<string, () => void>)[b.dataset.c!]()));
+    host.querySelector('#st-out')!.addEventListener('click', async () => { await cloud?.signOut(); menu(); });
+  };
+  // Weg 2: eingeladen → Liga-Link öffnen
+  const invite = () => {
+    host.innerHTML = `<h2>${T('Eingeladen?', 'Invited?')}</h2>
+      <ol class="todo"><li>${T('Öffne den <b>Liga-Link</b>, den dir dein Commissioner geschickt hat (z. B. im Sleeper-Liga-Chat). Er sieht so aus: <code>freakfantasyfootball.com/app/?beitritt=…</code>', 'Open the <b>league link</b> your commissioner sent you (e.g. in the Sleeper league chat). It looks like <code>freakfantasyfootball.com/app/?beitritt=…</code>')}</li>
+      <li>${T('Die App führt dich dann in vier Schritten durch: E-Mail, Code aus der E-Mail, Passwort, dein Team.', 'The app then guides you through four steps: email, code from the email, password, your team.')}</li></ol>
+      <form id="st-link"><label for="st-l">${T('Link hier einfügen', 'Paste the link here')}</label><input id="st-l" inputmode="url" placeholder="https://freakfantasyfootball.com/app/?beitritt=…"><div class="row"><button>${T('Link öffnen', 'Open link')}</button></div></form>
+      <p class="note">${T('Kein Link? Frag deinen Commissioner danach – er findet ihn in der App unter Zahnrad → Manage League.', 'No link? Ask your commissioner – it is in the app under gear → Manage League.')}</p><p class="err"></p>${back}`;
+    bindBack();
+    host.querySelector('#st-link')!.addEventListener('submit', ev => {
+      ev.preventDefault(); const v = (host.querySelector('#st-l') as HTMLInputElement).value.trim().replace(/&amp;/g, '&');
+      const m = v.match(/beitritt=([0-9]+-[0-9a-f]+|[0-9a-f]{16,})/i), lg = v.match(/liga=(\d{6,})/);
+      if (!m) { (host.querySelector('.err') as HTMLElement).textContent = T('Das ist kein Liga-Link. Er enthält „?beitritt=“.', 'That is not a league link. It contains “?beitritt=”.'); return; }
+      const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('beitritt', m[1]); if (lg) u.searchParams.set('liga', lg[1]); location.href = u.toString();
     });
   };
-  if (cloud.user) void showLeagues(); else showLogin();
+  // Weg 3: Commissioner → Sleeper-Liga suchen und wählen
+  const connect = () => {
+    host.innerHTML = `<h2>${T('Sleeper-Liga verbinden', 'Connect your Sleeper league')}</h2>
+      <ol class="todo"><li>${T('Gib deinen <b>Sleeper-Benutzernamen</b> ein und tippe auf „Ligen suchen“.', 'Enter your <b>Sleeper username</b> and tap “Find leagues”.')}</li><li>${T('Tippe auf deine Liga.', 'Tap your league.')}</li><li>${T('Melde dich an und richte die Liga ein (Duelle, Scoring). Danach lädst du deine Mitspieler mit einem Liga-Link ein.', 'Sign in and set up the league (duels, scoring). Then invite your leaguemates with a league link.')}</li></ol>
+      <form id="ffl-u"><label for="ffl-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="${T('z. B.', 'e.g.')} Corv29" value="${esc(ls.get(UKEY) || '')}"><button>${T('Ligen suchen', 'Find leagues')}</button></div></form>
+      <div id="ffl-lg" class="lg"></div>
+      <details class="alt"><summary>${T('Benutzername unbekannt? Liga-ID eingeben', 'Don\'t know the username? Enter the league ID')}</summary>
+      <form id="ffl-i"><label for="ffl-id">${T('Liga-ID (Sleeper → Liga → Einstellungen, oder die Zahl in der Liga-Adresse)', 'League ID (Sleeper → League → Settings, or the number in the league address)')}</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="1389959398931070976"><button>${T('Laden', 'Load')}</button></div></form></details>
+      <p class="err"></p>${back}`;
+    bindBack();
+    const err = (m: string) => { (host.querySelector('.err') as HTMLElement).textContent = m; };
+    host.querySelector('#ffl-i')!.addEventListener('submit', e => {
+      e.preventDefault(); const v = (host.querySelector('#ffl-id') as HTMLInputElement).value.trim();
+      if (!/^\d{6,}$/.test(v)) return err(T('Die Liga-ID besteht nur aus Ziffern.', 'The league ID consists of digits only.'));
+      choose(v, null);
+    });
+    host.querySelector('#ffl-u')!.addEventListener('submit', async e => {
+      e.preventDefault(); const un = (host.querySelector('#ffl-un') as HTMLInputElement).value.trim(); if (!un) return;
+      err(''); const box = host.querySelector('#ffl-lg')!; box.innerHTML = `<p class="st">${T('Suche …', 'Searching …')}</p>`;
+      const r = await findLeagues(un);
+      if (typeof r === 'string') { box.innerHTML = ''; return err(r); }
+      box.innerHTML = `<p>${T('Tippe auf deine Liga:', 'Tap your league:')}</p>` + leagueButtons(r.lgs);
+      box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, r.u)));
+    });
+  };
+  if (cloud?.user) void leagues(); else menu();
 }
 
 function choose(id: string, user: any) {
@@ -511,6 +537,8 @@ async function run() {
     };
     setLineupOpener(openLineup);
     if (unclaimed && cloud) activateBar(() => accountPanel(cloud, status, data));
+    // nach der Anmeldung aus „Liga einrichten“ heraus direkt mit der Einrichtung weitermachen
+    if (ls.get('ffl-after-login') === leagueId) { ls.del('ffl-after-login'); if (unclaimed && cloud?.user) void accountPanel(cloud, status, data); }
     // hervorgehobenes Team = das dem Konto zugeordnete (ohne Konto oder Team: keins)
     (window as any).fflSetMe?.(status?.roster_id ? (data.teams as any[]).find(t => t.id === status.roster_id)?.mgr || '' : '');
     // Liga-Link merken: überlebt Abmelden, Konto-Wechsel und Anmelde-Links ohne Parameter
@@ -519,6 +547,7 @@ async function run() {
     let joinTok = urlTok;
     if (!joinTok) { try { const p = JSON.parse(ls.get(JK) || 'null'); if (p && p.l === leagueId && Date.now() - p.ts < 7 * 864e5) joinTok = p.t; } catch { /* egal */ } }
     if (joinTok && cloud && !setupOpen) void joinFlow(cloud, status, data, joinTok);
+    else if (cloud && !unclaimed && !status?.roster_id) guestBar(!!cloud.user, () => accountPanel(cloud, status, data));
   } catch (e: any) {
     if (quickShown) { console.warn('Hintergrund-Prüfung fehlgeschlagen:', e); return; }
     ls.del(KEY);
@@ -530,7 +559,21 @@ async function run() {
 function activateBar(open: () => void) {
   if (document.getElementById('ffl-act')) return;
   const d = document.createElement('div'); d.id = 'ffl-act';
-  const paint = () => { d.innerHTML = `<button type="button">${T('Liga aktivieren', 'Activate League')}</button>`; d.querySelector('button')!.addEventListener('click', open); };
+  const paint = () => { d.innerHTML = `<span class="gt">${T('Diese Liga ist noch nicht eingerichtet. Bist du der Commissioner?', 'This league is not set up yet. Are you the commissioner?')}</span><button type="button">${T('Liga einrichten', 'Set up league')}</button>`; d.querySelector('button')!.addEventListener('click', open); };
+  paint(); window.addEventListener('ffl-lang', paint);
+  document.body.appendChild(d); document.body.classList.add('ffl-actpad');
+}
+
+/** Leiste für Gäste: Wer die Liga ohne eigenes Team sieht, erfährt das klar und kommt mit einem Tipp zur Anmeldung */
+function guestBar(signedIn: boolean, open: () => void) {
+  if (document.getElementById('ffl-act')) return;
+  const d = document.createElement('div'); d.id = 'ffl-act';
+  const paint = () => {
+    d.innerHTML = signedIn
+      ? `<span class="gt">${T('Du bist angemeldet, aber in dieser Liga noch keinem Team zugeordnet. Öffne den Liga-Link deines Commissioners, um dein Team zu wählen.', 'You are signed in but not assigned to a team in this league. Open your commissioner\'s league link to pick your team.')}</span>`
+      : `<span class="gt">${T('Gast-Ansicht – du bist nicht angemeldet.', 'Guest view – you are not signed in.')}</span><button type="button">${T('Anmelden', 'Sign in')}</button>`;
+    d.querySelector('button')?.addEventListener('click', open);
+  };
   paint(); window.addEventListener('ffl-lang', paint);
   document.body.appendChild(d); document.body.classList.add('ffl-actpad');
 }
@@ -590,11 +633,13 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
   const shell = (inner: string) => { box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Liga beitreten', 'Join league')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>${inner}<p class="err" id="jn-err"></p></div>`; box.querySelector('.x')!.addEventListener('click', () => box.remove()); };
   if (!cloud.user) {
     const paint = () => {
-      shell(`<p>${T(`Du bist eingeladen, bei <b>${esc(data.league)}</b> in der Freak-Fantasy-Football-App mitzuspielen.`, `You are invited to play <b>${esc(data.league)}</b> in the Freak Fantasy Football app.`)}</p>
-        <p class="note">${T('Melde dich an – neu hier? Dann mit „Code per E-Mail senden“. Danach legst du ein Passwort fest und wählst dein Team.', 'Sign in – new here? Use “Email me a code”. Then you set a password and pick your team.')}</p>
-        <div class="row"><button id="jn-login">${T('Anmelden', 'Sign in')}</button></div>`);
+      shell(`<div id="jn-steps"></div>`);
       bindLang(box, paint);
-      box.querySelector('#jn-login')!.addEventListener('click', () => { box.remove(); void accountPanel(cloud, status, data); });
+      signInSteps(cloud, box.querySelector('#jn-steps') as HTMLElement, {
+        total: 4,
+        intro: `<p>${T(`Du bist eingeladen, bei <b>${esc(data.league)}</b> mitzuspielen. In vier kurzen Schritten bist du dabei: E-Mail, Code aus der E-Mail, Passwort, dein Team.`, `You are invited to play in <b>${esc(data.league)}</b>. Four quick steps: email, code from the email, password, your team.`)}</p>`,
+        onDone: () => location.reload(),
+      });
     };
     paint(); document.body.appendChild(box); return;
   }
@@ -625,7 +670,7 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
   const free = teams.filter(t => !taken.has(t.id)).map(t => ({ ...t, ...(fresh[t.id] || {}) }))
     .sort((a: any, b: any) => Number(b.owned ?? true) - Number(a.owned ?? true) || String(a.mgr).localeCompare(String(b.mgr), undefined, { numeric: true }));
   const paint = () => {
-    shell(`<p>${T(`Welches Team gehört dir in <b>${esc(data.league)}</b>?`, `Which team is yours in <b>${esc(data.league)}</b>?`)}</p>
+    shell(`<p class="stp">${T('Schritt 4 von 4', 'Step 4 of 4')}</p><h3 class="stt">${T('Dein Team', 'Your team')}</h3><p>${T(`Welches Team gehört dir in <b>${esc(data.league)}</b>? Wähle deinen Namen wie bei Sleeper.`, `Which team is yours in <b>${esc(data.league)}</b>? Pick your name as on Sleeper.`)}</p>
       ${free.length ? `<label for="jn-team">${T('Dein Team (Name wie bei Sleeper)', 'Your team (name as on Sleeper)')}</label><select id="jn-team"><option value="">${T('Team wählen', 'Pick team')}</option>${free.map((t: any) => `<option value="${t.id}">${esc(t.mgr)}${t.name ? ' · ' + esc(t.name) : ''}${t.owned === false ? T(' (bei Sleeper noch frei)', ' (still open on Sleeper)') : ''}</option>`).join('')}</select>
       <p class="note">${T('Wähle nur dein eigenes Team. Der Kommissar sieht die Zuordnung und kann sie ändern.', 'Only pick your own team. The commissioner sees the assignment and can change it.')}</p>
       <div class="row"><button id="jn-ok">${T('Beitreten', 'Join')}</button></div>` : `<p class="note">${T('Alle Teams sind schon vergeben. Wende dich an den Kommissar.', 'All teams are taken. Please contact the commissioner.')}</p>`}`);
@@ -640,6 +685,89 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
     });
   };
   paint(); document.body.appendChild(box);
+}
+
+/**
+ * Geführte Anmeldung, ein Schritt pro Bildschirm: E-Mail → (Passwort | Code aus der E-Mail) → beim ersten Mal Passwort festlegen.
+ * Die App erkennt selbst, ob es das Konto schon gibt und ob es ein Passwort hat; neue Konten entstehen über den Code.
+ * total/offset: Schrittzählung im Rahmen (z. B. Liga-Link: 4 Schritte inkl. Teamwahl). intro: Text über Schritt 1.
+ */
+function signInSteps(cloud: Cloud, host: HTMLElement, o: { total: number; intro?: string; onDone: () => void }) {
+  const head = (n: number, t: string) => `<p class="stp">${T(`Schritt ${n} von ${o.total}`, `Step ${n} of ${o.total}`)}</p><h3 class="stt">${t}</h3>`;
+  const errEl = () => host.querySelector('.err') as HTMLElement | null;
+  const err = (m: string) => { const e = errEl(); if (e) { e.textContent = m; e.scrollIntoView({ block: 'nearest' }); } };
+  const busy = (b: HTMLButtonElement | null, on: boolean, txt?: string) => { if (!b) return; b.disabled = on; if (txt) b.textContent = txt; };
+  const sendCode = async (email: string, create: boolean) => { const r = authMsg(await cloud.signIn(email, create)); if (!r) ls.set(OTPK, JSON.stringify({ m: email, t: Date.now() })); return r; };
+  const stepMail = (pre = '') => {
+    host.innerHTML = `${o.intro || ''}${head(1, T('Deine E-Mail-Adresse', 'Your email address'))}
+      <form id="si-f"><label for="si-e">${T('E-Mail', 'Email')}</label><input id="si-e" type="email" autocomplete="email" required value="${esc(pre)}">
+      <div class="row"><button>${T('Weiter', 'Continue')}</button></div></form>
+      <p class="note">${T('Neu hier? Einfach deine E-Mail eingeben – wir schicken dir einen Code, ein Konto entsteht dabei automatisch.', 'New here? Just enter your email – we send you a code and create your account automatically.')}</p><p class="err"></p>`;
+    (host.querySelector('#si-e') as HTMLInputElement).focus();
+    host.querySelector('#si-f')!.addEventListener('submit', async ev => {
+      ev.preventDefault(); const email = (host.querySelector('#si-e') as HTMLInputElement).value.trim().toLowerCase(), b = host.querySelector('#si-f button') as HTMLButtonElement;
+      busy(b, true, T('Prüfe …', 'Checking …'));
+      const st = await cloud.accountState(email);
+      if (st === null) { busy(b, false, T('Weiter', 'Continue')); return err(T('Der Server ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.', 'The server is not reachable right now. Please try again shortly.')); }
+      if (st === 'pw') return stepPw(email);
+      const r = await sendCode(email, true);
+      if (r) { busy(b, false, T('Weiter', 'Continue')); return err(r); }
+      stepCode(email, true);
+    });
+  };
+  const stepPw = (email: string) => {
+    host.innerHTML = `${head(2, T('Dein Passwort', 'Your password'))}<p class="note">${T('Konto', 'Account')}: <b>${esc(email)}</b></p>
+      <form id="si-p"><input type="email" autocomplete="username" value="${esc(email)}" hidden><label for="si-pw">${T('Passwort', 'Password')}</label><input id="si-pw" type="password" autocomplete="current-password" required>
+      <div class="row"><button>${T('Anmelden', 'Sign in')}</button></div></form>
+      <p class="note"><button type="button" class="lnk" id="si-forgot">${T('Passwort vergessen? Code per E-Mail schicken', 'Forgot your password? Email me a code')}</button> · <button type="button" class="lnk" id="si-back">${T('Andere E-Mail', 'Different email')}</button></p><p class="err"></p>`;
+    (host.querySelector('#si-pw') as HTMLInputElement).focus();
+    host.querySelector('#si-p')!.addEventListener('submit', async ev => {
+      ev.preventDefault(); const b = host.querySelector('#si-p button') as HTMLButtonElement; busy(b, true, T('Anmelden …', 'Signing in …'));
+      const r = authMsg(await cloud.signInPassword(email, (host.querySelector('#si-pw') as HTMLInputElement).value));
+      if (r) { busy(b, false, T('Anmelden', 'Sign in')); return err(r); }
+      if (cloud.user) ls.set(`ffl-haspw:${cloud.user.id}`, '1');
+      o.onDone();
+    });
+    host.querySelector('#si-forgot')!.addEventListener('click', async () => { const r = await sendCode(email, false); if (r) return err(r); ls.set('ffl-pwreset', '1'); stepCode(email, true); });
+    host.querySelector('#si-back')!.addEventListener('click', () => stepMail(email));
+  };
+  const stepCode = (email: string, needPw: boolean) => {
+    host.innerHTML = `${head(2, T('Code aus der E-Mail', 'Code from the email'))}
+      <p>${T(`Wir haben dir eine E-Mail an <b>${esc(email)}</b> geschickt. Gib hier den Code aus der E-Mail ein.`, `We sent an email to <b>${esc(email)}</b>. Enter the code from that email here.`)}</p>
+      <form id="si-c"><label for="si-code">${T('Code', 'Code')}</label><input id="si-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" required>
+      <div class="row"><button>${T('Bestätigen', 'Confirm')}</button></div></form>
+      <p class="note">${T('Keine E-Mail da? Schau im Spam-Ordner nach – sie kommt von Freak Fantasy Football bzw. Supabase.', 'No email? Check your spam folder – it comes from Freak Fantasy Football / Supabase.')}<br><button type="button" class="lnk" id="si-again">${T('Code neu senden', 'Send code again')}</button> · <button type="button" class="lnk" id="si-back">${T('Andere E-Mail', 'Different email')}</button></p><p class="err"></p>`;
+    (host.querySelector('#si-code') as HTMLInputElement).focus();
+    host.querySelector('#si-c')!.addEventListener('submit', async ev => {
+      ev.preventDefault(); const b = host.querySelector('#si-c button') as HTMLButtonElement; busy(b, true, T('Prüfe …', 'Checking …'));
+      const r = authMsg(await cloud.verifyCode(email, (host.querySelector('#si-code') as HTMLInputElement).value));
+      if (r) { busy(b, false, T('Bestätigen', 'Confirm')); return err(r); }
+      ls.del(OTPK);
+      const st = ls.get('ffl-pwreset') ? 'reset' : await cloud.accountState(email);
+      if (needPw && st !== 'pw') stepSetPw(email); else { if (cloud.user) ls.set(`ffl-haspw:${cloud.user.id}`, '1'); o.onDone(); }
+    });
+    host.querySelector('#si-again')!.addEventListener('click', async () => { const r = await sendCode(email, true); err(r || T('Neuer Code ist unterwegs.', 'A new code is on its way.')); });
+    host.querySelector('#si-back')!.addEventListener('click', () => { ls.del(OTPK); stepMail(email); });
+  };
+  const stepSetPw = (email: string) => {
+    host.innerHTML = `${head(3, T('Passwort festlegen', 'Set a password'))}<p>${T('Damit meldest du dich künftig auf jedem Gerät mit E-Mail und Passwort an – ohne Code.', 'From now on you sign in on any device with email and password – no code needed.')}</p>
+      <form id="si-s"><input type="email" autocomplete="username" value="${esc(email)}" hidden>
+      <label for="si-p1">${T('Passwort (mind. 8 Zeichen)', 'Password (8+ characters)')}</label><input id="si-p1" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="si-p2">${T('Passwort wiederholen', 'Repeat password')}</label><input id="si-p2" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="row"><button>${T('Speichern und weiter', 'Save and continue')}</button></div></form><p class="err"></p>`;
+    (host.querySelector('#si-p1') as HTMLInputElement).focus();
+    host.querySelector('#si-s')!.addEventListener('submit', async ev => {
+      ev.preventDefault(); const p1 = (host.querySelector('#si-p1') as HTMLInputElement).value, p2 = (host.querySelector('#si-p2') as HTMLInputElement).value;
+      if (p1.length < 8) return err(T('Das Passwort braucht mindestens 8 Zeichen.', 'The password needs at least 8 characters.'));
+      if (p1 !== p2) return err(T('Die beiden Passwörter stimmen nicht überein.', 'The two passwords do not match.'));
+      const b = host.querySelector('#si-s button') as HTMLButtonElement; busy(b, true, T('Speichern …', 'Saving …'));
+      const r = authMsg(await cloud.setPassword(p1));
+      if (r) { busy(b, false, T('Speichern und weiter', 'Save and continue')); return err(r); }
+      if (cloud.user) ls.set(`ffl-haspw:${cloud.user.id}`, '1'); ls.del('ffl-pwreset'); o.onDone();
+    });
+  };
+  const pend = pendingOtp();
+  if (pend) stepCode(pend, true); else stepMail();
 }
 
 /** angeforderter Code: E-Mail merken, damit das Codefeld nach dem Wechsel in die Mail-App wieder da ist */
@@ -658,6 +786,12 @@ async function accountPanel(cloud: Cloud, status: Status | null, data: any, askP
       ${st.data ? `<input class="jl" readonly value="${esc(joinUrl(st.data))}">` : `<p class="note"><b>${T('Kein Liga-Link aktiv.', 'No league link active.')}</b></p>`}
       <div class="row" style="flex-wrap:wrap;align-items:center"><button id="jl-copy">${st.data ? T('Link kopieren', 'Copy link') : T('Liga-Link erstellen', 'Create league link')}</button>${st.data ? `<button class="sec" id="jl-new">${T('Neuer Link', 'New link')}</button><button class="sec" id="jl-off">${T('Zurückziehen', 'Revoke')}</button>` : ''}</div>`;
   };
+  if (!cloud.user && !manage) {
+    box.innerHTML = `<div class="box"><div class="hd2"><h2>${T('Anmelden', 'Sign in')}</h2>${langBar()}<button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div><div id="acc-steps"></div></div>`;
+    box.querySelector('.x')!.addEventListener('click', close); box.addEventListener('click', e => { if (e.target === box) close(); });
+    signInSteps(cloud, box.querySelector('#acc-steps') as HTMLElement, { total: 3, intro: `<p class="note">${T('Mit Anmeldung gilt deine Aufstellung für die ganze Liga.', 'When signed in, your lineup counts for the whole league.')}</p>`, onDone: () => { ls.set('ffl-after-login', leagueId); location.reload(); } });
+    document.body.appendChild(box); return;
+  }
   const paint = async (note = '') => {
     let body = '';
     const who = () => `<p>${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud.user!.email || '')}</b>`;

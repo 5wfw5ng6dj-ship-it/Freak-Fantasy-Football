@@ -2934,18 +2934,18 @@ function vHub(){
     if(luR.def)luR.d.push(luR.def);
     const luCol=(gs,t)=>`<div><h4>${t}</h4><ul>${(gs===OG?luR.o:luR.d).join('')}</ul></div>`;
     const lu=pl.length?`<div class="hlu" data-nogo="1">${luCol(OG,'Offense')}${luCol(DG,'Defense')}</div>`:'';
-    const canLu=!!document.getElementById('navlu')&&(goto==='p'||String(goto).startsWith('q'));
+    const canLu=!!me0&&!!document.getElementById('navlu')&&(goto==='p'||String(goto).startsWith('q'));
     // Siegchance dieses Matchups (nicht Playoff-Chance): Normalverteilung um die Prognose; live mit restlicher Streuung, Endstand = entschieden
     const fin=goto!=='p'&&!String(goto).startsWith('q');
     const wp=fin?(ms>os?1:ms<os?0:.5):winChance(g,me.id,goto==='p'&&D.next&&D.next.isLive);
     const odds=`<span class="chip cwp" title="${L('Siegchance in diesem Matchup','Win chance in this matchup')}">${fin?(ms>os?L('Sieg','Win'):ms<os?L('Niederlage','Loss'):L('Remis','Tie')):L('Siegchance','Win chance')+' '+pctS(wp)}</span>`;
     return `<div class="card dash-hero" data-goto="${goto}" data-mk="${g.A.t}-${g.B.t}" role="link" tabindex="0">
-      <div class="dtag">${tag}</div>
+      <div class="dtag">${me0?'':L('Spiel des Tabellenführers · ','Leader\'s game · ')}${tag}</div>
       <div class="hsc"><div><div class="tm">${esc(nm(me.id))}</div><div class="big" style="color:${CM}">${f1(ms)}</div></div>
       <div class="hvs">${q?'Live':'VS'}${q?`<small>${L('Prognose','Forecast')} ${f1(rnpTot(q,me.id))} : ${f1(rnpTot(q,ot))}</small>`:''}</div>
       <div class="r"><div class="tm">${esc(nm(ot))}</div><div class="big" style="color:${CO}">${f1(os)}</div></div></div>
       <div class="hlead" style="background:${lead}"></div>
-      <div class="drows"><div class="drow dhd"><span></span><span class="db">${L('Mein Angriff','My offense')}</span><span></span><span class="dsep"></span><span></span><span class="db r">${L('Gegner-Angriff','Opp. offense')}</span><span></span></div>${rows}
+      <div class="drows"><div class="drow dhd"><span></span><span class="db">${me0?L('Mein Angriff','My offense'):L('Angriff ','Offense ')+esc(me.mgr)}</span><span></span><span class="dsep"></span><span></span><span class="db r">${me0?L('Gegner-Angriff','Opp. offense'):L('Angriff ','Offense ')+esc(nm(ot))}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div>${defLine}</div>
       ${lu}
       <div class="chips">${odds}${canLu?`<button type="button" class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')}</button>`:''}<span class="chip cgo">Matchup ›</span></div></div>`};
@@ -2978,7 +2978,7 @@ function vHub(){
   const sm=(href,ic,col,t,attr='')=>`<a class="dsm" href="${href}" ${attr} style="--sq:${col}"><span class="ic">${ic}</span><b>${t}</b></a>`;
   const smalls=`<div class="dash-sm">${sm('#roster','R','#ffc93c','Roster',me?`data-rteam="${me.id}"`:'')}${sm('#spieler','★','#22d3bf',L('Spieler','Players'))}${sm('#statistiken','∿','#5aa9ff',L('Statistik','Stats'))}${sm('#team','T','#b57cf5','Team',me?`data-team="${me.id}"`:'')}${sm('#regeln','§','#9aa3b2',L('Regeln','Rules'))}${sm('#scoring','±','#ff4fa3','Scoring')}</div>`;
   HUBP={hero,tab,form,rev,sm:smalls,me:me0?me0.id:null};
-  return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${esc(me?me.mgr:'')}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
+  return `<h2>${L('Woche','Week')} ${RN?D.next.week:D.weeks.length} · ${me0?esc(me0.mgr):L('Gast-Ansicht','Guest view')}</h2><div class="dash">${hero}${tab}${form}${rev}${smalls}</div>`;
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){

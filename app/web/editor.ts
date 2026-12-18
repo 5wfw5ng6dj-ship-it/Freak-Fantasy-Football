@@ -593,7 +593,8 @@ export async function openEditor(o: {
     if (ev.button > 0) return;
     const s = srcOf(el);
     if (!s) { if (!tapTarget(el) && (el as HTMLElement).dataset.slot != null) openPicker(+(el as HTMLElement).dataset.slot!); return; }
-    if (!s.ol && locked(s.pid)) { msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
+    // gesperrt: Profil über den Namen bleibt erreichbar, nur Tauschen und Ziehen sind gesperrt
+    if (!s.ol && locked(s.pid)) { if (s.from != null && (ev.target as Element | null)?.closest?.('.lrow .pn')) { const x1 = ev.clientX, y1 = ev.clientY; window.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x1, e.clientY - y1) < 8) setTimeout(() => openProfile(s.pid), 0); }, { once: true }); return; } msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY; let ghost: HTMLDivElement | null = null, over: Element | null = null;
     const zones = () => root.querySelectorAll(s.ol ? 'g[data-ol]' : '[data-slot]');
@@ -767,7 +768,7 @@ html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);-
 #ffe .pk{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 12px;margin-bottom:6px;border-radius:10px;border:1.5px solid #d7dbe2;background:var(--k-surface,#fff);font:inherit;cursor:pointer}
 #ffe .pk small{display:block;font-size:11.5px;color:var(--k-mute,#6b7280)}#ffe .pk .pr{font:900 italic 15px Inter,sans-serif;color:var(--k-mute,#6b7280)}#ffe .pk .pr.act{color:#b3001b;font-style:normal}
 #ffe .pk{border-left:6px solid var(--pc,#d7dbe2)}#ffe .pk .pkpos{display:inline-block;font-style:normal;font-weight:800;font-size:10.5px;line-height:1;padding:3px 5px;margin-right:3px;border-radius:5px;background:var(--pc);color:#14171c;vertical-align:1px}#ffe .pkg{margin:10px 0 4px;padding-left:8px;border-left:4px solid var(--pc);font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--k-mute,#6b7280)}
-#ffe .sheet .pk{min-height:0!important;height:auto!important;padding:4px 10px!important;margin:0 0 3px!important;line-height:1.15!important;border-radius:8px!important;border-width:1px 1px 1px 5px!important}#ffe .sheet .pk b{font-size:14.5px;line-height:1.15}#ffe .sheet .pk small{margin-top:1px;line-height:1.2}#ffe .sheet .pk .pkpos{padding:2px 4px;font-size:10px}#ffe .sheet .pk .pr{font-size:14px}#ffe .sheet .pkg{margin:6px 0 2px;font-size:11px}#ffe .sheet h4{margin:8px 0 3px!important}
+#ffe .sheet .pk{min-height:0!important;height:auto!important;padding:2px 10px!important;margin:0 0 3px!important;line-height:1.1!important;border-radius:8px!important;border-width:1px 1px 1px 5px!important}#ffe .sheet .pk b{font-size:14px;line-height:1.1}#ffe .sheet .pk small{margin-top:1px;line-height:1.1;font-size:11px}#ffe .sheet .pk .pkpos{padding:1px 4px;font-size:9.5px}#ffe .sheet .pk .pr{font-size:14px}#ffe .sheet .pkg{margin:6px 0 2px;font-size:11px}#ffe .sheet h4{margin:8px 0 3px!important}
 #ffe .pk:hover{border-top-color:#e0142a;border-right-color:#e0142a;border-bottom-color:#e0142a}#ffe .pkcur .pk{background:var(--k-surface2,#f3f4f6);cursor:default}#ffe .pk.clr{justify-content:center;color:#b4121f;font-weight:800}
 .ffe-ghost{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;margin:-18px 0 0 -40px;padding:8px 12px;border-radius:99px;background:var(--k-chip-on,#0a0a0c);color:var(--k-chip-on-ink,#fff);font:800 13px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#ffe *{transition:none!important}}`;

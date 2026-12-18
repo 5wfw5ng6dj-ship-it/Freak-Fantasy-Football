@@ -1632,7 +1632,10 @@ function tstBar(op,flip){const bx=op.bx||{},it=BPL.filter(([k])=>bx[k]).map(([k,
   const arr=`<span class="tsa" style="color:${col}">${(fromL?'›':'‹').repeat(Math.max(2,Math.round((100-pct)/9)))}</span>`;
   const bar=`<span class="tsb" style="width:${pct}%;min-width:${it.length*50}px;max-width:100%;background:${col}">${segs}</span>`;
   return {html:`<div class="tst ${fromL?'fl':'fr'}${dp?' pend':''}">${fromL?bar+arr:arr+bar}</div>`,tot,col,dp}}
-function tstRow(op,flip){const t=tstBar(op,flip),lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
+function tstRow(op,flip){let t=tstBar(op,flip);
+  // DEF noch nicht gestartet: projizierte Big Plays aus der Hochrechnung (grau), statt 0
+  if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
+  const lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
@@ -2060,13 +2063,13 @@ function vRulesEN(){
 let DB=null,OWNER=false,SAVEMSG='';
 function vOl(){
   if(!OWNER)return `<h2>${L('OL-Wahl','OL picks')}</h2><p class="lead">${L('Nur der Commissioner kann die OL-Wahl eintragen.','Only the commissioner can enter OL picks.')}</p>`;
-  const weeks=D.weeks.map((_,i)=>String(i+1));if(D.next)weeks.push(String(D.next.week));
+  const weeks=D.weeks.map((_,i)=>String(i+1));const NXW=D.next?D.next.week:((D.fut||[]).find(f=>f.po&&!f.final)||{}).week;if(NXW)weeks.push(String(NXW));
   let wk=state.olw&&weeks.includes(state.olw)?state.olw:weeks[weeks.length-1];state.olw=wk;
-  const proj=D.next&&wk===String(D.next.week);
+  const proj=NXW&&wk===String(NXW);
   const avail=Object.keys(proj?(D.olp||{}):((D.ol||{})[wk]||{})).sort();
   const list=Object.values(T).sort((a,b)=>a.mgr.localeCompare(b.mgr));
   return `<h2>${L('OL-Wahl, Woche','OL picks, week')} ${esc(wk)}</h2><p class="lead">${L('Nur für dich sichtbar. Trage hier die Line ein, die jeder Manager für die Woche gewählt hat.','Only visible to you. Enter the line each manager picked for the week.')} ${proj?L('Für die kommende Woche zeigt die App den Prognose-Faktor aus dem Saisonschnitt.','For the upcoming week the app shows the forecast factor from the season average.'):L('Teams ohne Daten in dieser Woche (Bye) sind nicht wählbar.','Teams without data this week (bye) cannot be picked.')}</p>
-  <div class="bar"><label for="olw" class="orig">${L('Woche','Week')}</label><select id="olw">${weeks.map(w=>`<option value="${w}" ${w===wk?'selected':''}>${L('Woche','Week')} ${w}${D.next&&w===String(D.next.week)?L(' (kommend)',' (upcoming)'):''}</option>`).join('')}</select></div>
+  <div class="bar"><label for="olw" class="orig">${L('Woche','Week')}</label><select id="olw">${weeks.map(w=>`<option value="${w}" ${w===wk?'selected':''}>${L('Woche','Week')} ${w}${NXW&&w===String(NXW)?L(' (kommend)',' (upcoming)'):''}</option>`).join('')}</select></div>
   <div class="card"><table><thead><tr><th>Manager</th><th>OL</th><th class="r">Pass</th><th class="r">Run</th></tr></thead><tbody>
   ${list.map(t=>{const pk=pickOf(t.id,wk),qb=qbtOf(t.id,wk),ef=pk||qb;const r=proj?(D.olp||{})[ef]:((D.ol||{})[wk]||{})[ef];return `<tr><td class="tm">${esc(t.mgr)}</td><td><select class="olsel" data-rid="${t.id}"><option value="">${L('Auto: QB-Team','Auto: QB team')}${qb?' ('+esc(qb)+')':''}</option>${avail.map(a=>`<option ${a===pk?'selected':''}>${esc(a)}</option>`).join('')}</select></td><td class="r">${f2(r?r.fp:1)}</td><td class="r">${f2(r?r.fr:1)}</td></tr>`}).join('')}
   </tbody></table><div class="bar" style="margin:12px 0 0"><button class="pri" id="olsave">${L('Speichern','Save')}</button><span class="orig" id="olmsg">${esc(SAVEMSG)}</span></div></div>`;
@@ -2412,9 +2415,14 @@ async function livePO(J,B,LG,Y,wk,FW,poI){const now=Date.now();
   const sides=mu.filter(x=>(x.starters||[]).length).map(x=>liveSide(x,sta,LPROJ.d,done,live,LZERO));
   if(!sides.length){livePill(L('Playoffs: noch keine Aufstellungen','Playoffs: no lineups yet'),false);return}
   const asof=new Date().toLocaleString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-  D.po[poI]=Object.assign({},D.po[poI],{sides,done:false,isLive:LZERO,liveT:[...live].sort(),doneT:[...done].sort(),asof});
+  // Hochrechnung wie in der regulären Saison: gestartete Spieler mit echten Stats, alle anderen (auch K und DEF) mit Projektion
+  const sidesP=LZERO?mu.filter(x=>(x.starters||[]).length).map(x=>liveSide(x,sta,LPROJ.d,done,live,false)):null;
+  D.po[poI]=Object.assign({},D.po[poI],{sides,sidesP,done:false,isLive:LZERO,liveT:[...live].sort(),doneT:[...done].sort(),asof});
   if(!D.olp0)D.olp0=D.olp||{};D.olp=Object.assign({},D.olp0,liveOL(wk,sta,done));
   LIVEAT=new Date();OPC=null;RNP=null;compute();
+  // Paarungen kommen aus dem Freak-Turnierbaum (buildPO); dazu die Hochrechnung je Spiel (proj.-Zeile, K/DEF-Projektion im Flow)
+  if(sidesP){const sp={};for(const s of sidesP)sp[s.t]=s;const fe=(D.fut||[]).find(f=>f.po&&f.week===wk);
+    if(fe&&fe.games)RNP=fe.games.map(([A,B])=>sp[A.t]&&sp[B.t]?futCtx(fe,()=>game([sp[A.t],sp[B.t]],String(wk),true)):null).filter(Boolean)}
   const y=scrollY,popOpen=!$('#pop').hidden;if(!popOpen&&/^#(woche|hub|tabelle|team|roster)?$/.test(location.hash)){const sx=$('#car')?$('#car').scrollLeft:0;render();scrollTo(0,y);const c=$('#car');if(c)c.scrollLeft=sx}
   livePill((live.size?'LIVE ':L('Stand ','Updated '))+LIVEAT.toLocaleTimeString(LANG==='en'?'en-US':'de-DE',{hour:'2-digit',minute:'2-digit'})+' · '+L('Playoffs','Playoffs'),live.size>0)}
 let LIVETXT='',LIVEON=false;

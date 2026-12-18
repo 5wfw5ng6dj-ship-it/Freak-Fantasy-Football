@@ -437,18 +437,21 @@ export async function openEditor(o: {
     return SLOTGRP[sl] || GRP[GROUP[sl] || ''] || 'LB';
   };
   const GNAME: Record<string, [string, string]> = { QB: ['QB', 'QB'], RBTE: ['RB + TE', 'RB + TE'], WR: ['WR', 'WR'], DL: ['DL', 'DL'], LB: ['LB', 'LB'], DB: ['DB', 'DB'] };
+  // Streuung je Spieler (Faustregel): 55 % der Projektion, mindestens 2,5 Punkte; laufendes Spiel halb, beendetes 0
+  const sdOf = (v: number, st: string) => st === 'post' ? 0 : Math.max(2.5, .55 * Math.max(0, v)) * (st === 'in' ? .5 : 1);
+  const PHI = (z: number) => { const s = z < 0 ? -1 : 1, x = Math.abs(z) / Math.SQRT2, k = 1 / (1 + .3275911 * x); return .5 * (1 + s * (1 - (((((1.061405429 * k - 1.453152027) * k) + 1.421413741) * k - .284496736) * k + .254829592) * k * Math.exp(-x * x))); };
   function oppCounts() {
     // Zahl je Gruppe und Punkte: beendete Spiele mit echten Punkten (Kennung 'fin'), sonst Prognose
     // Spielstatus je Gegnerspieler über sein NFL-Team (ESPN): post = gespielt, in = läuft, pre = spielt noch
-    const op = oppSide(), c: Record<string, number> = {}, pt: Record<string, number> = {}, fin: Record<string, number> = {}, sts: Record<string, string[]> = {};
+    const op = oppSide(), c: Record<string, number> = {}, pt: Record<string, number> = {}, fin: Record<string, number> = {}, sts: Record<string, string[]> = {}, vr: Record<string, number> = {};
     const ids = new Set<string>(((R as any[]).find(r => r.roster_id === op?.t)?.players || []) as string[]);
     const teamByName = (n: string) => { for (const id of ids) { const x = P[id]; if (x && (x.full_name === n || `${x.first_name} ${x.last_name}` === n)) return x.team || ''; } for (const id in P) if (P[id]?.full_name === n) return P[id].team || ''; return ''; };
     for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) {
       const g = ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || '']; if (!g) continue;
       const st = KICK[teamByName(q[0])]?.st || 'pre';
-      c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); if (st === 'post') fin[g] = (fin[g] || 0) + 1; (sts[g] ||= []).push(st);
+      c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); vr[g] = (vr[g] || 0) + sdOf(+q[3] || 0, st) ** 2; if (st === 'post') fin[g] = (fin[g] || 0) + 1; (sts[g] ||= []).push(st);
     }
-    return { c, pt, fin, sts, has: !!op };
+    return { c, pt, fin, sts, vr, has: !!op };
   }
 
   /** Aufstellungsliste, nach Duellen sortiert: je Duell deine Offense-Spieler und deine IDP-Spieler; rechts die Leiste mit der Zahl der Gegner im Duell */
@@ -464,7 +467,7 @@ export async function openEditor(o: {
         + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</span>` : ''}</small>`}</span>`
         + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
-    const { c, pt, fin, sts, has } = oppCounts();
+    const { c, pt, fin, sts, vr, has } = oppCounts();
     const bar = (gs: string[]) => {
       if (!has) return '';
       const n = gs.reduce((a, g) => a + (c[g] || 0), 0), nm = gs.map(g => GNAME[g]?.[0] || g).join(' / ');
@@ -477,8 +480,11 @@ export async function openEditor(o: {
     const meter = (a: number[], opp: string[]) => {
       if (!has) return '';
       const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = opp.reduce((x, g) => x + (pt[g] || 0), 0);
-      const fr = ov > 0 ? Math.min(1, me / ov) : 1, win = me >= ov;
-      return `<div class="lu-me${win ? ' win' : ''}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)}"><small>${f1(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
+      // grün: vorn · gelb: hinten, aber höchstens eine Standardabweichung · rot: weiter dahinter
+      const v2 = a.reduce((x, i) => { const q = ptsOf(starters[i]); return q ? x + sdOf(q.v, q.act ? 'post' : KICK[teamOf(starters[i])]?.st || 'pre') ** 2 : x; }, 0) + opp.reduce((x, g) => x + (vr[g] || 0), 0);
+      const sd = Math.sqrt(v2), win = me >= ov, cls = win ? 'win' : ov - me <= sd ? 'close' : 'lose', pw = sd > 0 ? PHI((me - ov) / sd) : win ? 1 : 0;
+      const fr = ov > 0 ? Math.min(1, me / ov) : 1;
+      return `<div class="lu-me ${cls}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)} · ${T('Streuung', 'Std. dev.')} ±${f1(sd)} · ${T('Chance', 'Chance')} ${Math.round(pw * 100)} %"><small>${f1(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
     };
     const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${opp.length && has ? ' m' : ''}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}</div></div>` : ''; };
     const MODES: Record<number, [string[], string[], string, string][]> = {
@@ -679,13 +685,13 @@ function injectCss() {
 #ffe .lu-bw.m{align-items:stretch}
 #ffe .lu-bw.m>.lst{align-self:start}
 /* Kasten und Strich: mindestens so hoch wie ihr Inhalt, sonst so hoch wie die Spielerliste daneben */
-#ffe .lu-side{display:flex;gap:4px;align-items:stretch;align-self:stretch}
+#ffe .lu-side{display:flex;gap:4px;align-items:stretch;align-self:stretch;min-height:88px}
 #ffe .lu-side .lu-ob{justify-content:center}
 #ffe .lu-me{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0}
 #ffe .lu-me small{font:800 9.5px/1 system-ui,sans-serif;color:var(--k-ink,#14171c);font-variant-numeric:tabular-nums;white-space:nowrap}
 #ffe .lu-me .tr{position:relative;flex:1;width:5px;border-radius:3px;background:var(--k-line,#dde0e6);overflow:hidden}
 #ffe .lu-me .tr i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;background:var(--k-mute,#8a919c)}
-#ffe .lu-me.win .tr i{background:#16a34a}
+#ffe .lu-me.win .tr i{background:#16a34a}#ffe .lu-me.close .tr i{background:#f5b400}#ffe .lu-me.lose .tr i{background:#e0142a}
 #ffe .lu-bw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
 #ffe .lst{display:flex;flex-direction:column;border:1px solid var(--k-line,#dde0e6);border-radius:12px;overflow:hidden;background:var(--k-surface,#fff)}
 #ffe .lrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:3px 12px 3px 8px;border-top:1px solid var(--k-line,#dde0e6);border-left:5px solid var(--pc);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y}
@@ -709,14 +715,14 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .lrow.lk{background:var(--k-surface2,#f5f6f8)}
 #ffe .lrow.hint,#ffe .lrow.ok{background:color-mix(in srgb,var(--pc) 22%,transparent)}
 #ffe .lrow.over{background:color-mix(in srgb,var(--pc) 40%,transparent)}
-#ffe .lu-ob{width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border-radius:12px;border:2px solid var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--k-surface,#fff));color:var(--k-ink,#14171c);text-align:center}
-#ffe .lu-ob .lu-on{font:700 9.5px system-ui,sans-serif;color:var(--k-mute,#6b7280)}
-#ffe .lu-ob b{font:900 22px/1 system-ui,sans-serif}
-#ffe .lu-ob .lu-og{font:800 10px system-ui,sans-serif}
-#ffe .lu-ob .lu-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:3px;max-width:46px}
-#ffe .lu-ob .lu-pt{display:flex;flex-direction:column;align-items:center;margin-top:5px;padding-top:5px;border-top:1px solid color-mix(in srgb,var(--pc) 60%,transparent);width:100%}
-#ffe .lu-ob .lu-pt b{font:900 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#ffe .lu-ob .lu-pt small{font:700 8.5px system-ui,sans-serif;color:var(--k-mute,#6b7280);margin-top:2px}
+#ffe .lu-ob{width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 3px;border-radius:12px;border:2px solid var(--pc);background:color-mix(in srgb,var(--pc) 16%,var(--k-surface,#fff));color:var(--k-ink,#14171c);text-align:center}
+#ffe .lu-ob .lu-on{font:700 8.5px/1 system-ui,sans-serif;color:var(--k-mute,#6b7280)}
+#ffe .lu-ob b{font:900 15px/1 system-ui,sans-serif}
+#ffe .lu-ob .lu-og{font:800 9.5px/1 system-ui,sans-serif}
+#ffe .lu-ob .lu-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px;max-width:46px}
+#ffe .lu-ob .lu-pt{display:flex;flex-direction:column;align-items:center;margin-top:3px;padding-top:3px;border-top:1px solid color-mix(in srgb,var(--pc) 60%,transparent);width:100%}
+#ffe .lu-ob .lu-pt b{font:900 12.5px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#ffe .lu-ob .lu-pt small{font:700 8px/1 system-ui,sans-serif;color:var(--k-mute,#6b7280);margin-top:1px}
 #ffe .lu-ob .lu-dots i.s-pre{background:transparent;border:1.6px solid var(--pc)}
 #ffe .lu-ob .lu-dots i.s-in{background:linear-gradient(90deg,var(--pc) 50%,transparent 50%);border:1.6px solid var(--pc)}
 #ffe .lu-ob .lu-dots i{width:9px;height:9px;border-radius:50%;background:var(--pc);border:1.6px solid var(--pc);box-sizing:border-box}

@@ -334,3 +334,8 @@ alter table join_links enable row level security; -- nur über die Funktionen
 
 -- Migration scoring_editable_after_setup: set_settings erlaubt nach der Einrichtung Änderungen am Scoring
 -- (scoringDraft = Entwurf, scoringOverride = angewendet); die Zahl der Duelle und scoringDecided bleiben fest.
+
+-- Migration save_lineup_sleeper_baseline (18.12.2026): Gibt es für die Woche noch keine gespeicherte Aufstellung,
+-- dient die aktuelle Sleeper-Aufstellung (GET /league/{l}/matchups/{w}, starters des eigenen Rosters) als
+-- Vergleichsbasis. Vorher wurde dann jeder Slot geprüft, und ein unveränderter, bereits gesperrter Starter
+-- (z. B. QB aus dem Donnerstagsspiel) blockierte das Speichern. Schlägt der Abruf fehl, gilt weiter die strenge Prüfung.

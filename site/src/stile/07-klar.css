@@ -269,3 +269,5 @@ html .card.mu .hbox .tm{white-space:nowrap!important;overflow-wrap:normal!import
 html .card.mu .hbox .hb{padding:14px 9px!important}html .card.mu .hbox .vsc{padding:0 2px!important}
 html .card.mu .hbox .vsc .vs{font-size:28px!important}html .card.mu .hbox .vsc .vsub,html .card.mu .hbox .vsc .orig{font-size:9.5px!important}
 html .card.mu .hbox .vsc{min-width:0!important;width:auto!important}html .card.mu .hbox .hb{padding:14px 8px!important}
+.card.mu .drives2>.drive:first-child{background:linear-gradient(90deg,rgba(224,20,42,.16) 0%,rgba(224,20,42,.06) calc(var(--ga,50%) * .6),rgba(224,20,42,0) var(--ga,50%))!important}
+.card.mu .drives2>.drive:nth-child(2){background:linear-gradient(270deg,rgba(19,168,151,.18) 0%,rgba(19,168,151,.07) calc(var(--gb,50%) * .6),rgba(19,168,151,0) var(--gb,50%))!important}

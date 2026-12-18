@@ -609,7 +609,6 @@ export async function openEditor(o: {
     root.innerHTML = `<div class="ffe-in">
       <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2>${o.asTab ? '' : `<button class="x" aria-label="${T('Schließen', 'Close')}">×</button>`}</div>
       <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
-      <p class="hint">${T('Positionsmarke antippen = tauschen · Name antippen = Spielerprofil. Oder einen Bankspieler antippen und dann den Platz. Punkte: grau = Prognose, schwarz = gespielt.', 'Tap the position badge to swap · tap the name for the player profile. Or tap a bench player, then the slot. Points: gray = projection, bold = played.')}</p>
       <div class="grid">
         <div class="main">${oppRow()}${listHtml()}</div>
         <div class="side">

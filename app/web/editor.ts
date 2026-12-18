@@ -340,7 +340,12 @@ export async function openEditor(o: {
   saveNow = async () => {
     if (o.cloud) {
       const b = root.querySelector<HTMLButtonElement>('#ffe-save'); if (b) { b.disabled = true; b.textContent = T('Speichert …', 'Saving …'); }
-      const err = await o.cloud.save(week, starters.slice(), ol);
+      // Netzwerkabbruch (Safari: „Load failed“, sonst „Failed to fetch“) trotz gespeicherter Daten möglich: Speichern ist
+      // wiederholbar (gleiche Woche, gleiche Aufstellung), daher bis zu zweimal nachversuchen
+      const net = (e: string | null) => !!e && /load failed|failed to fetch|networkerror|network request failed|typeerror/i.test(e);
+      let err = await o.cloud.save(week, starters.slice(), ol);
+      for (let k = 0; k < 2 && net(err); k++) { await new Promise(r => setTimeout(r, 700 * (k + 1))); err = await o.cloud.save(week, starters.slice(), ol); }
+      if (net(err)) err = T('Keine Verbindung zum Server. Bitte Netz prüfen und noch einmal speichern.', 'No connection to the server. Please check your network and save again.');
       if (err) { msg = `${T('Nicht gespeichert', 'Not saved')}: ${err.replace(/(Spieler|Player) (\S+)/, (_m, w, id) => `${w} ${nameOf(id)}`)}`; if (root.isConnected) render(); else window.alert(msg); return false; }
     } else {
       const w = String(week), r = String(rid);

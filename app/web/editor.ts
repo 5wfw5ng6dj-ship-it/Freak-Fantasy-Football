@@ -259,6 +259,8 @@ export async function openEditor(o: {
   }
   // Positionsgruppe eines Eintrags [name, pos, gruppe, pkt, …] fein (RB und TE getrennt) bzw. Duell-Gruppe
   const GF: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', QB: 'QB', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+  /** Punkte eines Gegner-Eintrags: im Live-Modus zählen noch nicht gestartete Spieler 0 – dann gilt ihre Projektion */
+  const qv = (q: any) => (q && q.pend && q.pj != null ? +q.pj : +q[3]) || 0;
   const fineOf = (q: any[]) => GF[q[1]] || ({ RBTE: 'RB', WR: 'WR', QB: 'QB', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || '';
   const duelOf = (q: any[]) => ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || ''] || '';
   /** schmales Pop-up an einem Element (Gegnerkasten oder Positions-Chip) */
@@ -290,7 +292,7 @@ export async function openEditor(o: {
     const sumG = (side: any) => ((side?.p || []) as any[]).filter(q => fineOf(q) === g).reduce((x, q) => x + (+q[3] || 0), 0);
     const rankOf = (vals: Record<number, number>, id: number) => 1 + Object.values(vals).filter(v => v > (vals[id] ?? 0) + 1e-9).length;
     const lgAvg = (vals: Record<number, number>) => { const v = Object.values(vals); return v.reduce((a, b) => a + b, 0) / (v.length || 1); };
-    const list = (op.p as any[]).filter(q => fineOf(q) === g).sort((a, b) => (+b[3] || 0) - (+a[3] || 0));
+    const list = (op.p as any[]).filter(q => fineOf(q) === g).sort((a, b) => qv(b) - qv(a));
     // Saison: Ø Punkte der Aufgestellten je gespielter Woche, Form der letzten 3 Wochen
     const per: Record<number, number[]> = {};
     for (const w of (data.weeks || []) as any[][][]) for (const gm of w || []) for (const s of gm) (per[s.t] ||= []).push(sumG(s));
@@ -516,7 +518,7 @@ export async function openEditor(o: {
     for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) {
       const g = ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || '']; if (!g) continue;
       const st = KICK[teamByName(q[0])]?.st || 'pre';
-      c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); vr[g] = (vr[g] || 0) + sdOf(+q[3] || 0, st) ** 2; if (st === 'post') fin[g] = (fin[g] || 0) + 1; (sts[g] ||= []).push(st);
+      c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + qv(q); vr[g] = (vr[g] || 0) + sdOf(qv(q), st) ** 2; if (st === 'post') fin[g] = (fin[g] || 0) + 1; (sts[g] ||= []).push(st);
     }
     return { c, pt, fin, sts, vr, has: !!op };
   }
@@ -560,11 +562,11 @@ export async function openEditor(o: {
     const oppPanel = (a: number[], gs: string[]) => {
       const op = oppSide(); if (!op || !Array.isArray(op.p)) return '';
       const team = oppTeamOf(op), idOf = oppId(op), ORD = ['QB', 'RB', 'TE', 'WR', 'DL', 'LB', 'DB'];
-      const list = (op.p as any[]).filter(q => gs.includes(duelOf(q))).sort((x, y) => ORD.indexOf(fineOf(x)) - ORD.indexOf(fineOf(y)) || (+y[3] || 0) - (+x[3] || 0));
-      const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = list.reduce((x, q) => x + (+q[3] || 0), 0), fr = me > 0 ? Math.min(1, ov / me) : 1;
+      const list = (op.p as any[]).filter(q => gs.includes(duelOf(q))).sort((x, y) => ORD.indexOf(fineOf(x)) - ORD.indexOf(fineOf(y)) || qv(y) - qv(x));
+      const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = list.reduce((x, q) => x + qv(q), 0), fr = me > 0 ? Math.min(1, ov / me) : 1;
       const rows = list.map(q => { const fg = fineOf(q), done = KICK[team(q[0])]?.st === 'post';
         const pid = idOf(q[0]);
-        return `<div class="orow" style="--pc:${PCOL[fg] || '#c9ced6'}"><span class="pp${done ? ' act' : ''}">${f1(+q[3] || 0)}</span><span class="pn"${pid ? ` data-opid="${esc(pid)}"` : ''}><b>${two(q[0])}</b></span><span class="sb"><b>${esc(fg)}</b></span></div>`; }).join('');
+        return `<div class="orow" style="--pc:${PCOL[fg] || '#c9ced6'}"><span class="pp${done ? ' act' : ''}">${f1(qv(q))}</span><span class="pn"${pid ? ` data-opid="${esc(pid)}"` : ''}><b>${two(q[0])}</b></span><span class="sb"><b>${esc(fg)}</b></span></div>`; }).join('');
       return `<div class="lu-op" role="button" tabindex="0" aria-label="${T('Gegner zuklappen', 'Close opponent')}"><div class="lu-me opm"><small>${fS(ov)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div><div class="lst opl">${rows || `<div class="orow e"><span class="pn"><i>${T('niemand', 'nobody')}</i></span></div>`}</div></div>`;
     };
     const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine), m = opp.length > 0 && has, k = opp.join(','); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${m ? ' m' : ''}${m && openD.has(k) ? ' open' : ''}" data-duel="${k}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}${m ? oppPanel(a, opp) : ''}</div></div>` : ''; };
@@ -608,7 +610,7 @@ export async function openEditor(o: {
     const olTeams = Object.entries(OLP).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
     root.innerHTML = `<div class="ffe-in">
       <div class="hd"><h2>${T('Aufstellung · Woche', 'Lineup · Week')} ${week}</h2>${o.asTab ? '' : `<button class="x" aria-label="${T('Schließen', 'Close')}">×</button>`}</div>
-      <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span><span class="lock">${esc(lockInfo())}</span></div>
+      <div class="meta"><span>${esc(me?.mgr)}</span><span>${T('Prognose der Starter', 'Starters projected')} <b>${f1(total)}</b></span></div>
       <div class="grid">
         <div class="main">${oppRow()}${listHtml()}</div>
         <div class="side">

@@ -237,3 +237,23 @@ html .card.mu .solrow .sol-a{background:linear-gradient(90deg,rgba(224,20,42,.16
 html .card.mu .solrow .sol-b{background:linear-gradient(270deg,rgba(19,168,151,.18),rgba(19,168,151,.05))!important;color:#0b8f80!important;border-right:5px solid #13a897!important;justify-content:flex-end}
 .card.mu .solrow .sol-v{display:flex;align-items:center;padding:0 8px;background:linear-gradient(90deg,rgba(224,20,42,.05),rgba(19,168,151,.05));color:var(--mute);font-size:11px}
 html[data-mode=dark] .card.mu .solrow .sol-b{color:#3fd1bf!important}
+/* Spieltag: großer Kopf-Kasten (links rot, rechts türkis), ersetzt Kopfzeile und Starting-Offense-Leiste */
+html .card.mu .sb.hbox{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:stretch!important;gap:0!important;margin:2px 0 14px!important;border-radius:14px;overflow:hidden;min-height:150px;padding:0!important}
+.card.mu .hbox .hb{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:14px 12px;cursor:pointer;min-width:0;color:var(--ink)}
+.card.mu .hbox .hb-a{background:linear-gradient(90deg,rgba(224,20,42,.17),rgba(224,20,42,.04));border-left:6px solid #e0142a;align-items:flex-start;text-align:left}
+.card.mu .hbox .hb-b{background:linear-gradient(270deg,rgba(19,168,151,.19),rgba(19,168,151,.04));border-right:6px solid #13a897;align-items:flex-end;text-align:right}
+html .card.mu .hbox .vsc{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 6px!important;margin:0!important;background:linear-gradient(90deg,rgba(224,20,42,.04),rgba(19,168,151,.04))}
+html .card.mu .hbox .tm{font:italic 900 21px/1.05 IF,Inter,system-ui,sans-serif!important;letter-spacing:-.02em!important;color:var(--ink)!important;max-width:100%;overflow-wrap:anywhere;text-transform:none!important}
+html .card.mu .hbox .score{margin:2px 0 0!important}
+.card.mu .hbox .hb-inj{display:flex;flex-wrap:wrap;gap:4px;font:800 11px Inter,system-ui,sans-serif;color:var(--ink)}
+.card.mu .hbox .hb-b .hb-inj{justify-content:flex-end}
+.card.mu .hbox .hb-inj span{display:inline-flex;align-items:center;gap:3px}
+.card.mu .hbox .hb-inj i{font-style:normal;font-size:10px;line-height:1;padding:2px 4px;border-radius:4px;background:#e0142a;color:#fff}
+.card.mu .hbox .hb-so{margin-top:4px;font:italic 800 10.5px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#e0142a;white-space:nowrap}
+.card.mu .hbox .hb-b .hb-so{color:#0b8f80}
+html[data-mode=dark] .card.mu .hbox .hb-b .hb-so{color:#3fd1bf}
+/* Drives: etwas mehr Platz, Duell-Labels einheitlich 12 px */
+html .card.mu{padding-left:10px!important;padding-right:10px!important}
+html .card.mu .tsp{font-size:12px!important;padding:3px 12px!important}
+html .card.mu .sb.hbox{background:linear-gradient(90deg,rgba(224,20,42,.18) 0%,rgba(224,20,42,.05) 42%,rgba(19,168,151,.05) 58%,rgba(19,168,151,.2) 100%)!important}
+html .card.mu .hbox .hb-a,html .card.mu .hbox .hb-b,html .card.mu .hbox .vsc{background:none!important}

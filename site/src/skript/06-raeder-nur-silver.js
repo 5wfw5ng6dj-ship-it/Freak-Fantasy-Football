@@ -12,7 +12,7 @@ function flowHTML(r,flip){
   const split=ps=>{const a=ps.filter(p=>!isPend(p)).sort((x,y)=>y[3]-x[3]),q=ps.filter(isPend).sort((x,y)=>pv(y)-pv(x));
     return {a,q,pos:a.reduce((s,p)=>s+Math.max(0,p[3]),0),net:a.reduce((s,p)=>s+p[3],0),pend:q.reduce((s,p)=>s+Math.max(0,pv(p)),0)}};
   const prep=r.duels.map(x=>({x,Ls:split(flip?x.dp:x.op),Rs:split(flip?x.op:x.dp)}));
-  const mx=Math.max(1,FLOWMX||0,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1',DK=document.documentElement.dataset.mode==='dark',PGL=DK?CL:CG,PGR=DK?CR:CG,PO=DK?.22:.4,PR=DK?.4:1;
+  const mx=Math.max(1,FLOWMX||0,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=100/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1',DK=document.documentElement.dataset.mode==='dark',PGL=DK?CL:CG,PGR=DK?CR:CG,PO=DK?.22:.4,PR=DK?.4:1;
   const tH=sd=>sd.a.concat(sd.q).reduce((y,p)=>y+Math.max(Math.max(0,pv(p))*k,25)+1,0),COL=Math.max(20,...prep.map(({Ls,Rs})=>Math.max(tH(Ls),tH(Rs),(Ls.pos+Ls.pend)*k,(Rs.pos+Rs.pend)*k)));
   return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
     const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
@@ -36,7 +36,7 @@ function flowHTML(r,flip){
       if(ha<=0&&hp<=0)o+=`<rect x="${x0}" y="${bb-1}" width="16" height="1" style="fill:${c}"/>`;
       const neg=(sd.pos-Math.max(0,sd.net))*k;if(neg>.5)o+=`<rect x="${x0+.5}" y="${yT+hp+.5}" width="15" height="${Math.max(0,neg-1)}" style="fill:${DK?'#0a0a0c':'#fff'};opacity:.8;stroke:${c};stroke-dasharray:2 1.5;stroke-width:.8"/>`;return o};
     s+=bar(162,Ls,bl,CL,winL?1:.45)+bar(182,Rs,br,CR,winL?.45:1);
-    {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,11)+22;s+=`<rect x="${180-dw/2}" y="-3" width="${dw}" height="17" rx="8.5" style="fill:#0a0a0c"/><text x="180" y="9.5" text-anchor="middle" style="fill:#fff;font:800 11px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
+    {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,12)+24;s+=`<rect x="${180-dw/2}" y="-4" width="${dw}" height="19" rx="9.5" style="fill:#0a0a0c"/><text x="180" y="10" text-anchor="middle" style="fill:#fff;font:800 12px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
     const SL=FLOWLIVE?Ls.net:(flip?x.D:x.O),SR=FLOWLIVE?Rs.net:(flip?x.O:x.D);
     s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 10px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 10px var(--fnum)">${f1(SR)}</text>`;
     if(FLOWLIVE&&(Ls.pend||Rs.pend))s+=`<text x="176" y="${bb+21}" text-anchor="end" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Ls.pend?'+'+f1(Ls.pend):''}</text><text x="184" y="${bb+21}" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Rs.pend?'+'+f1(Rs.pend):''}</text>`;

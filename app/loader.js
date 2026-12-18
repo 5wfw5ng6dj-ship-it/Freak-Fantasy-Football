@@ -85,7 +85,7 @@ ${_}`}var _c=Se(()=>{});function kc({error:t,options:e}){var n,r,s;let{publicKey
 #ffe .lu-bw.m{display:flex;align-items:stretch}
 #ffe .lu-bw.m>.lst{flex:1 1 0;min-width:0}
 #ffe .lu-op{display:flex;gap:4px;flex:0 1 0;min-width:0;width:0;margin-left:-8px;overflow:hidden;opacity:0;cursor:pointer;transition:flex-grow .35s ease,opacity .25s ease,margin .35s ease}
-#ffe .lu-bw.open>.lu-op{flex:1 1 25px;opacity:1;margin-left:-4px}
+#ffe .lu-bw.open>.lu-op{flex:1 1 36px;opacity:1;margin-left:-4px}
 #ffe .lu-op .lst{flex:1 1 0;min-width:0;align-self:start}
 #ffe .lu-ob{transition:width .35s ease,opacity .2s ease,padding .35s ease,border-width .35s ease}
 #ffe .lu-bw.open .lu-ob{width:0;padding:0;border-width:0;opacity:0;overflow:hidden}

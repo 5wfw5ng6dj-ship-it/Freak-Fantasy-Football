@@ -544,6 +544,9 @@ export async function openEditor(o: {
     };
     const idx = (gs: string[]) => slots.map((_, i) => i).filter(i => gs.includes(grpOf(i)));
     // Strich links vom Gegnerkasten: eigene Punkte (erzielt bzw. Prognose) im Verhältnis zum Gegner; voll = du punktest bzw. stoppst ihn
+    // Summe über dem Strich: aufgeklappt kleiner und ab dreistellig ohne Nachkommastelle
+    const fS = (v: number) => Math.abs(v) >= 100 ? String(Math.round(v)) : f1(v);
+    const fS2 = (v: number) => `<span class="l">${f1(v)}</span><span class="s">${fS(v)}</span>`;
     const meter = (a: number[], opp: string[]) => {
       if (!has) return '';
       const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = opp.reduce((x, g) => x + (pt[g] || 0), 0);
@@ -551,7 +554,7 @@ export async function openEditor(o: {
       const v2 = a.reduce((x, i) => { const q = ptsOf(starters[i]); return q ? x + sdOf(q.v, q.act ? 'post' : KICK[teamOf(starters[i])]?.st || 'pre') ** 2 : x; }, 0) + opp.reduce((x, g) => x + (vr[g] || 0), 0);
       const sd = Math.sqrt(v2), win = me >= ov, pw = sd > 0 ? PHI((me - ov) / sd) : win ? 1 : 0, cls = win ? 'win' : pw >= .3 ? 'close' : 'lose';
       const fr = ov > 0 ? Math.min(1, me / ov) : 1;
-      return `<div class="lu-me ${cls}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)} · ${T('Streuung', 'Std. dev.')} ±${f1(sd)} · ${T('Chance', 'Chance')} ${Math.round(pw * 100)} %"><small>${f1(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
+      return `<div class="lu-me ${cls}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)} · ${T('Streuung', 'Std. dev.')} ±${f1(sd)} · ${T('Chance', 'Chance')} ${Math.round(pw * 100)} %"><small>${fS2(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
     };
     // Gegner-Spalte (aufgeklappt): Strich mit seinen Punkten in der Mitte, dann seine Spieler gespiegelt (Punkte · Name · Position)
     const oppPanel = (a: number[], gs: string[]) => {
@@ -562,7 +565,7 @@ export async function openEditor(o: {
       const rows = list.map(q => { const fg = fineOf(q), done = KICK[team(q[0])]?.st === 'post';
         const pid = idOf(q[0]);
         return `<div class="orow" style="--pc:${PCOL[fg] || '#c9ced6'}"><span class="pp${done ? ' act' : ''}">${f1(+q[3] || 0)}</span><span class="pn"${pid ? ` data-opid="${esc(pid)}"` : ''}><b>${two(q[0])}</b></span><span class="sb"><b>${esc(fg)}</b></span></div>`; }).join('');
-      return `<div class="lu-op" role="button" tabindex="0" aria-label="${T('Gegner zuklappen', 'Close opponent')}"><div class="lu-me opm"><small>${f1(ov)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div><div class="lst opl">${rows || `<div class="orow e"><span class="pn"><i>${T('niemand', 'nobody')}</i></span></div>`}</div></div>`;
+      return `<div class="lu-op" role="button" tabindex="0" aria-label="${T('Gegner zuklappen', 'Close opponent')}"><div class="lu-me opm"><small>${fS(ov)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div><div class="lst opl">${rows || `<div class="orow e"><span class="pn"><i>${T('niemand', 'nobody')}</i></span></div>`}</div></div>`;
     };
     const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine), m = opp.length > 0 && has, k = opp.join(','); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${m ? ' m' : ''}${m && openD.has(k) ? ' open' : ''}" data-duel="${k}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}${m ? oppPanel(a, opp) : ''}</div></div>` : ''; };
     const MODES: Record<number, [string[], string[], string, string][]> = {
@@ -576,13 +579,13 @@ export async function openEditor(o: {
     for (const [off, idp, t, sub] of mode) h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk('', off, idp)}</div>`;
     h += `<h2 class="lu-s">Defense</h2>`;
     for (const [off, idp, t, sub] of mode) h += `<div class="lu-d"><h3 class="lu-h">${t} <span>${sub}</span></h3>${blk('', idp, off)}</div>`;
-    const kIdx = idx(['K']), op0 = oppSide();
+    const kIdx = idx(['K']), dIdx = idx(['DEF']), op0 = oppSide();
     const kOpp = op0 && has ? (() => { const pu = +op0.pu || 0, fd = +op0.fd || 0, n = pu + fd;
       return `<div class="lu-side"><div class="lu-ob kdef" style="--pc:${PCOL.DEF}" title="${T('Projizierte Stops der gegnerischen DEF', 'Projected stops of the opposing DEF')}: ${f1(pu)} ${T('erzwungene Punts', 'forced punts')} + ${f1(fd)} ${T('4th-Down-Stops', '4th-down stops')} = ${f1(+op0.st || 0)} ${T('Pkt.', 'pts')}"><span class="lu-cn"><span class="lu-on">${T('Gegner-DEF', 'Opp. DEF')}</span><b>${esc(op0.def || '–')}</b></span><span class="lu-pt"><b>${f1(n)}</b><small>${T('proj. Stops', 'proj. stops')}</small></span></div></div>`; })() : '';
     const kMe = kIdx.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), kSt = op0 ? +op0.st || 0 : 0;
     const kMeter = op0 && has ? `<div class="lu-me ${kMe >= kSt ? 'win' : kMe >= .7 * kSt ? 'close' : 'lose'}" title="${T('Kicker', 'Kicker')} ${f1(kMe)} · ${T('Stop-Punkte der Gegner-DEF', 'opp. DEF stop points')} ${f1(kSt)}"><small>${f1(kMe)}</small><span class="tr"><i style="height:${(kSt > 0 ? Math.min(1, kMe / kSt) * 100 : 100).toFixed(1)}%"></i></span></div>` : '';
-    const kBlk = kIdx.length ? `<div class="lu-b"><div class="lu-bw m"><div class="lst">${kIdx.map(row).join('')}</div>${kOpp.replace('<div class="lu-side">', `<div class="lu-side">${kMeter}`)}</div></div>` : '';
-    h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${kBlk}${blk('', ['DEF'], [])}</div>`;
+    const kBlk = kIdx.length || dIdx.length ? `<div class="lu-b"><div class="lu-bw m"><div class="lst">${kIdx.concat(dIdx).map(row).join('')}</div>${kOpp.replace('<div class="lu-side">', `<div class="lu-side">${kMeter}`)}</div></div>` : '';
+    h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${kBlk}</div>`;
     return `<div class="lineup">${h}</div>`;
   }
 
@@ -775,7 +778,7 @@ function injectCss() {
 #ffe .lu-bw.m{display:flex;align-items:stretch}
 #ffe .lu-bw.m>.lst{flex:1 1 0;min-width:0}
 #ffe .lu-op{display:flex;gap:4px;flex:0 1 0;min-width:0;width:0;margin-left:-8px;overflow:hidden;opacity:0;cursor:pointer;transition:flex-grow .35s ease,opacity .25s ease,margin .35s ease}
-#ffe .lu-bw.open>.lu-op{flex:1 1 11px;opacity:1;margin-left:-4px}
+#ffe .lu-bw.open>.lu-op{flex:1 1 25px;opacity:1;margin-left:-4px}
 #ffe .lu-op .lst{flex:1 1 0;min-width:0;align-self:start}
 #ffe .lu-ob{transition:width .35s ease,opacity .2s ease,padding .35s ease,border-width .35s ease}
 #ffe .lu-bw.open .lu-ob{width:0;padding:0;border-width:0;opacity:0;overflow:hidden}
@@ -791,7 +794,7 @@ function injectCss() {
 #ffe .orow .sb{display:flex;align-items:center;justify-content:center;min-height:26px;border-radius:7px;background:var(--pc);color:#14171c}#ffe .orow .sb b{font:900 10.5px system-ui,sans-serif}
 #ffe .orow .pp{font:800 14.5px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .orow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
 #ffe .lu-me.opm .tr i{background:var(--k-mute,#8a919c)}
-#ffe .lu-bw.open .lu-side{gap:0}#ffe .lu-bw.open>.lu-op{margin-left:-4px;gap:4px}
+#ffe .lu-bw.open .lu-side{gap:0}#ffe .lu-bw.open .lu-me small{font-size:8.5px}#ffe .lu-me small .s,#ffe .lu-bw.open .lu-me small .l{display:none}#ffe .lu-bw.open .lu-me small .s{display:inline}#ffe .lu-bw.open>.lu-op{margin-left:-4px;gap:4px}
 
 #ffe .lu-bw.open .lrow{gap:4px;padding-right:4px}#ffe .orow{gap:4px;padding-left:4px}
 #ffe .lu-bw.open .lrow .snm span,#ffe .orow .pn b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -857,11 +860,6 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .lu-ob{cursor:pointer}#ffe .opp-pop .n .pkpos{display:inline-block;font-style:normal;font-weight:800;font-size:9.5px;line-height:1.1;padding:1px 4px;margin:0 5px 0 0!important;border-radius:4px;background:var(--pc);color:#14171c;vertical-align:1px}#ffe .opp-pop .vd{font:800 11px Inter,sans-serif!important;padding:2px 7px;border-radius:6px}#ffe .opp-pop .vd.s{background:#fde2e4;color:#b3001b}#ffe .opp-pop .vd.m{background:var(--k-surface2,#eef0f3);color:var(--k-ink,#14171c)}#ffe .opp-pop .vd.w{background:#dcf5e6;color:#0b7a3e}
 #ffe .opp-pop p{margin:4px 0 0;font-size:11px;color:var(--k-mute,#6b7280)}
 #ffe .opprow .oc b{font-size:15px}
-#ffe .lu-bw.m{margin-top:16px}
-#ffe .lu-me{position:relative;width:7px!important;gap:0!important}
-#ffe .lu-me small{position:absolute;top:-15px;right:-1px;font-size:10px!important}
-#ffe .lu-me.opm small{right:auto;left:-1px}#ffe .lu-op{padding-top:16px;margin-top:-16px}
-#ffe .lu-me .tr{flex:1;width:7px!important;border-radius:4px}
 #ffe .opprow .ochips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(3,minmax(0,1fr));gap:5px;width:100%}
 #ffe .opprow .ochips .oc{justify-content:center;width:100%;padding:4px 2px!important;min-width:0}
 #ffe .opprow .ochips .oc.d:nth-child(5){margin-left:6px;width:calc(100% - 6px)}#ffe .opprow{gap:6px 8px}#ffe .opprow .grp{gap:4px;flex-wrap:nowrap}#ffe .opprow .oc{padding:4px 6px;gap:3px;font-size:12px;min-height:28px}#ffe .opprow .oc b{font-size:14px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}

@@ -87,6 +87,8 @@ export class Cloud {
   /** Passwort für das angemeldete Konto festlegen oder ändern. */
   async setPassword(password: string) { const { error } = await this.sb.auth.updateUser({ password }); return msg(error); }
   async signOut() { await this.sb.auth.signOut(); this.user = null; }
+  /** Ligen, in denen das angemeldete Konto Mitglied ist (Startbildschirm) */
+  async myLeagues(): Promise<{ league_id: string; name: string; roster_id: number | null; commish: boolean }[]> { const r = await this.call<any[]>('my_leagues', {}); return Array.isArray(r.data) ? r.data : []; }
 
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
     const { data, error } = await this.sb.rpc(fn, args);

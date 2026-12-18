@@ -51,8 +51,19 @@ const MSG: [RegExp, string][] = [
   [/^Ungültige Einstellungen$/, 'Invalid settings'],
   [/^Ungültiges Scoring.*$/, 'Invalid scoring (IDP values only in steps of 0.5, position values only for IDP stats)'],
 ];
+/** englische Meldungen von Supabase (Anmeldung) auf Deutsch */
+const SB_DE: [RegExp, string][] = [
+  [/^Invalid login credentials$/i, 'E-Mail oder Passwort falsch.'],
+  [/^Email not confirmed$/i, 'E-Mail-Adresse noch nicht bestätigt – bitte „Code per E-Mail“ nutzen.'],
+  [/^Token has expired or is invalid$/i, 'Der Code ist falsch oder abgelaufen.'],
+  [/^For security purposes, you can only request this after (\d+) seconds?\.?$/i, 'Aus Sicherheitsgründen erst nach $1 Sekunden erneut möglich.'],
+  [/^Email rate limit exceeded$/i, 'Zu viele E-Mails in kurzer Zeit – bitte etwas warten.'],
+  [/^Signups not allowed for otp$/i, 'Zu dieser Adresse gibt es noch kein Konto.'],
+  [/^User already registered$/i, 'Zu dieser Adresse gibt es schon ein Konto.'],
+];
 export function tr(m: string): string {
-  if (!isEn() || !m) return m;
+  if (!m) return m;
+  if (!isEn()) { for (const [re, de] of SB_DE) if (re.test(m)) return m.replace(re, de); return m; }
   for (const [re, en] of MSG) if (re.test(m)) return m.replace(re, en);
   return m;
 }

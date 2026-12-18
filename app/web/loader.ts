@@ -267,15 +267,18 @@ function leaguePanel(curName: string) {
   if (un0) void search();
 }
 
+/** Startbildschirm ohne gespeicherte Liga: zuerst Anmelden (eigene Ligen), darunter neue Liga verbinden bzw. suchen */
 function startScreen(msg = '') {
-  const el = shell(`<p>${T('Duell-Wertung für deine Sleeper-Liga. Gib deinen Sleeper-Benutzernamen oder direkt die Liga-ID ein.', 'Duel scoring for your Sleeper league. Enter your Sleeper username or the league ID.')}</p>
+  const el = shell(`<section id="ffl-acc" class="acc0"><h2>${T('Anmelden', 'Sign in')}</h2><p class="st">${T('Lade …', 'Loading …')}</p></section>
+    <h2 class="h2new">${T('Neue Liga verbinden', 'Connect a new league')}</h2>
+    <p>${T('Duell-Wertung für deine Sleeper-Liga. Gib deinen Sleeper-Benutzernamen oder direkt die Liga-ID ein.', 'Duel scoring for your Sleeper league. Enter your Sleeper username or the league ID.')}</p>
     <form id="ffl-u"><label for="ffl-un">${T('Sleeper-Benutzername', 'Sleeper username')}</label><div class="row"><input id="ffl-un" autocomplete="username" placeholder="${T('z. B.', 'e.g.')} Corv29" value="${esc(ls.get(UKEY) || '')}"><button>${T('Ligen suchen', 'Find leagues')}</button></div></form>
     <div id="ffl-lg" class="lg"></div>
     <p class="or">${T('oder', 'or')}</p>
     <form id="ffl-i"><label for="ffl-id">${T('Liga-ID', 'League ID')}</label><div class="row"><input id="ffl-id" inputmode="numeric" placeholder="${T('z. B.', 'e.g.')} 1389959398931070976"><button>${T('Laden', 'Load')}</button></div></form>
     <div class="err" id="ffl-err">${esc(tr(msg))}</div>${installHint()}`);
   el.querySelectorAll<HTMLButtonElement>('[data-lng]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lng as 'de' | 'en'); startScreen(msg); }));
-  if (ls.get(UKEY)) setTimeout(() => (el.querySelector('#ffl-u') as HTMLFormElement)?.requestSubmit(), 0);
+  void startAccount(el.querySelector('#ffl-acc') as HTMLElement);
   const err = (m: string) => { el.querySelector('#ffl-err')!.textContent = m; };
   el.querySelector('#ffl-i')!.addEventListener('submit', e => {
     e.preventDefault();
@@ -293,6 +296,46 @@ function startScreen(msg = '') {
     box.innerHTML = leagueButtons(r.lgs);
     box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, r.u)));
   });
+}
+
+/** Anmeldebereich des Startbildschirms: angemeldet → eigene Ligen; sonst E-Mail + Passwort oder Code per E-Mail */
+async function startAccount(box: HTMLElement) {
+  const cfg = await nativeFetch('config.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const cloud = await Cloud.create('', cfg).catch(() => null);
+  if (!cloud) { box.remove(); return; }
+  const h = `<h2>${T('Anmelden', 'Sign in')}</h2>`;
+  const showLeagues = async () => {
+    box.innerHTML = `${h}<p class="st">${T('Lade deine Ligen …', 'Loading your leagues …')}</p>`;
+    const lgs = await cloud.myLeagues();
+    box.innerHTML = `${h}<p class="note">${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud.user?.email || '')}</b></p>`
+      + (lgs.length ? `<div class="lg">${lgs.map(l => `<button data-id="${esc(l.league_id)}"><span>${esc(l.name || l.league_id)}<br><small>${l.commish ? T('Commissioner', 'Commissioner') : T('Mitglied', 'Member')}</small></span><b>›</b></button>`).join('')}</div>`
+        : `<p class="note">${T('Dein Konto ist noch keiner Liga zugeordnet. Öffne den Liga-Link deines Commissioners oder verbinde unten deine Liga.', 'Your account is not in a league yet. Open your commissioner\'s league link or connect your league below.')}</p>`)
+      + `<p><button type="button" class="lk" id="acc0-out" style="background:transparent!important;color:var(--k-ink,#14171c)!important;border:1.5px solid var(--k-line,#cfd4dc)!important">${T('Abmelden', 'Sign out')}</button></p>`;
+    box.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, null)));
+    box.querySelector('#acc0-out')!.addEventListener('click', async () => { await cloud.signOut(); showLogin(); });
+  };
+  const showLogin = (note = '') => {
+    box.innerHTML = `${h}<p>${T('Melde dich an, um deine Ligen zu sehen und deine Aufstellung zu setzen.', 'Sign in to see your leagues and set your lineup.')}</p>
+      <form id="acc0-f"><label for="acc0-e">${T('E-Mail', 'Email')}</label><input id="acc0-e" type="email" autocomplete="email" required>
+      <label for="acc0-p">${T('Passwort', 'Password')}</label><input id="acc0-p" type="password" autocomplete="current-password">
+      <div class="row"><button>${T('Anmelden', 'Sign in')}</button><button type="button" class="lk" id="acc0-code" style="background:transparent!important;color:var(--k-ink,#14171c)!important;border:1.5px solid var(--k-line,#cfd4dc)!important">${T('Code per E-Mail', 'Email me a code')}</button></div></form>
+      <p class="note">${T('Noch kein Konto? Es entsteht automatisch über den Liga-Link deines Commissioners oder wenn du unten eine Liga verbindest.', 'No account yet? It is created via your commissioner\'s league link or when you connect a league below.')}</p>
+      <p class="err" id="acc0-err">${esc(note)}</p>`;
+    const e = () => (box.querySelector('#acc0-e') as HTMLInputElement).value.trim(), err = (m: string) => { box.querySelector('#acc0-err')!.textContent = m; };
+    box.querySelector('#acc0-f')!.addEventListener('submit', async ev => {
+      ev.preventDefault(); const pw = (box.querySelector('#acc0-p') as HTMLInputElement).value;
+      if (!pw) return err(T('Bitte Passwort eingeben – oder „Code per E-Mail“ wählen.', 'Please enter your password – or choose “Email me a code”.'));
+      err(''); const r = await cloud.signInPassword(e(), pw); if (r) return err(r); void showLeagues();
+    });
+    box.querySelector('#acc0-code')!.addEventListener('click', async () => {
+      if (!e()) return err(T('Bitte zuerst die E-Mail-Adresse eingeben.', 'Please enter your email first.'));
+      const st = await cloud.accountState(e()); if (st === 'none') return err(T('Zu dieser Adresse gibt es noch kein Konto. Nutze den Liga-Link deines Commissioners oder verbinde unten deine Liga.', 'There is no account for this address yet. Use your commissioner\'s league link or connect your league below.'));
+      const em = e(); const r = await cloud.signIn(em, false); if (r) return err(r);
+      box.innerHTML = `${h}<p>${T('Wir haben dir einen Code an', 'We sent a code to')} <b>${esc(em)}</b> ${T('geschickt.', '.')}</p><form id="acc0-c"><label for="acc0-cc">${T('Code', 'Code')}</label><div class="row"><input id="acc0-cc" inputmode="numeric" autocomplete="one-time-code"><button>${T('Bestätigen', 'Confirm')}</button></div></form><p class="err" id="acc0-err"></p>`;
+      box.querySelector('#acc0-c')!.addEventListener('submit', async ev => { ev.preventDefault(); const r2 = await cloud.verifyCode(em, (box.querySelector('#acc0-cc') as HTMLInputElement).value); if (r2) { box.querySelector('#acc0-err')!.textContent = r2; return; } void showLeagues(); });
+    });
+  };
+  if (cloud.user) void showLeagues(); else showLogin();
 }
 
 function choose(id: string, user: any) {

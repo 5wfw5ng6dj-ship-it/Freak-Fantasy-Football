@@ -1054,6 +1054,18 @@ html .card.mu{padding-left:10px!important;padding-right:10px!important}
 html .card.mu .tsp{font-size:12px!important;padding:3px 12px!important}
 html .card.mu .sb.hbox{background:linear-gradient(90deg,rgba(224,20,42,.18) 0%,rgba(224,20,42,.05) 42%,rgba(19,168,151,.05) 58%,rgba(19,168,151,.2) 100%)!important}
 html .card.mu .hbox .hb-a,html .card.mu .hbox .hb-b,html .card.mu .hbox .vsc{background:none!important}
+/* Spieltag: 5 px zwischen Kopf-Kasten und Angriff; Angriffs-Abschnitte als Kästen über die volle Höhe (bis unter die OL-Zeile) */
+html .card.mu .sb.hbox{margin-bottom:-11px!important}
+html .card.mu .hbox .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.mu .drives2{row-gap:5px!important}
+.card.mu .drives2>.drive{border-radius:14px;padding:2px 8px 8px;overflow:hidden}
+.card.mu .drives2>.drive:first-child{border-left:6px solid #e0142a;background:linear-gradient(90deg,rgba(224,20,42,.13) 0%,rgba(224,20,42,.03) 55%,rgba(224,20,42,0) 100%)}
+.card.mu .drives2>.drive:nth-child(2){border-right:6px solid #13a897;background:linear-gradient(270deg,rgba(19,168,151,.15) 0%,rgba(19,168,151,.03) 55%,rgba(19,168,151,0) 100%)}
+html .card.mu .drives2>.drive>.atk{border:0!important;background:none!important;box-shadow:none!important;margin-top:4px!important}
+html .card.mu .hbox .tm{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important;max-width:100%!important}
+html .card.mu .hbox .hb{padding:14px 9px!important}html .card.mu .hbox .vsc{padding:0 2px!important}
+html .card.mu .hbox .vsc .vs{font-size:28px!important}html .card.mu .hbox .vsc .vsub,html .card.mu .hbox .vsc .orig{font-size:9.5px!important}
+html .card.mu .hbox .vsc{min-width:0!important;width:auto!important}html .card.mu .hbox .hb{padding:14px 8px!important}
 
 </style>
 </head>
@@ -3261,7 +3273,11 @@ function afterRender(){
 function openLineup(card,det){const ds=det?[det]:[...card.querySelectorAll('details.lu')];if(!ds.length)return;openPop(ds.map(d=>{const x=d.querySelector('.fields,.pl');return x?x.outerHTML:''}).join(''),det?'Starting Lineup '+((det.closest('.drive')||{}).querySelector?.('.atk-t.on,.atk-v.on')||{textContent:''}).textContent:'Starting Lineup','sheet',card.dataset.mk)}
 
 function fitAtk(){document.querySelectorAll('.atk').forEach(a=>{const t=a.querySelector('.atk-t'),v=a.querySelector('.atk-v');if(!t)return;t.style.fontSize='';t.style.whiteSpace='';t.style.overflowWrap='';if(v){v.style.fontSize='';v.style.whiteSpace='';v.style.overflowWrap=''}let fs=parseFloat(getComputedStyle(t).fontSize),vs=v?parseFloat(getComputedStyle(v).fontSize):0;let n=0;while((t.scrollWidth>t.clientWidth+1||(v&&v.scrollWidth>v.clientWidth+1))&&n<40){n++;let ch=false;if(t.scrollWidth>t.clientWidth+1&&fs>11){fs-=.5;t.style.fontSize=fs+'px';ch=true}if(v&&v.scrollWidth>v.clientWidth+1&&vs>10){vs-=.5;v.style.fontSize=vs+'px';ch=true}if(!ch)break}if(t.scrollWidth>t.clientWidth+1){t.style.whiteSpace='normal';t.style.overflowWrap='anywhere'}if(v&&v.scrollWidth>v.clientWidth+1){v.style.whiteSpace='normal';v.style.overflowWrap='anywhere'}})}
-function fitNames(){fitAtk();if(true){document.querySelectorAll('.card.mu .sb:not(.hbox) .tm').forEach(el=>{el.style.fontSize='';el.removeAttribute('title');let fs=parseFloat(getComputedStyle(el).fontSize);const lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs*1.15;const long=el.textContent.length>11;if(long){fs=Math.min(fs,13);el.style.fontSize=fs+'px'}while(el.scrollHeight>lh()*2+2&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}});return}
+function fitNames(){fitAtk();
+  // Teamnamen im Kopf-Kasten: bis 13 px verkleinern, damit sie in eine Zeile passen (darunter „…“)
+  document.querySelectorAll('.card.mu .hbox .tm').forEach(el=>{el.textContent=el.textContent;el.style.removeProperty('font-size');el.style.removeProperty('overflow-wrap');el.style.removeProperty('white-space');let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+2&&fs>13){fs-=.5;el.style.setProperty('font-size',fs+'px','important')}
+    // passt auch bei 14 px nicht: zweizeilig statt abgeschnitten
+    if(el.scrollWidth>el.clientWidth+2){el.innerHTML=esc(el.textContent).replace(/([a-z0-9])([A-Z])/g,'$1<wbr>$2');el.style.setProperty('white-space','normal','important');el.style.setProperty('overflow-wrap','break-word','important')}});if(true){document.querySelectorAll('.card.mu .sb:not(.hbox) .tm').forEach(el=>{el.style.fontSize='';el.removeAttribute('title');let fs=parseFloat(getComputedStyle(el).fontSize);const lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs*1.15;const long=el.textContent.length>11;if(long){fs=Math.min(fs,13);el.style.fontSize=fs+'px'}while(el.scrollHeight>lh()*2+2&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}});return}
   document.querySelectorAll('.card.mu .sb:not(.hbox) .tm').forEach(el=>{el.style.fontSize='';el.style.whiteSpace='';const w=el.clientWidth;if(!w||el.scrollWidth<=w)return;let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&fs>7.5){fs-=.5;el.style.fontSize=fs+'px'}el.title=el.textContent;})}
 try{document.fonts&&document.fonts.ready.then(()=>fitNames())}catch(e){}
 addEventListener('resize',()=>fitNames(),{passive:true});

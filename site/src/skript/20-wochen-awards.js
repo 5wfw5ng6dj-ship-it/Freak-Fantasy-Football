@@ -112,9 +112,11 @@ function winChance(g,meId,live){const i=g.A.t===meId?0:1,my=i?g.rb:g.ra,op=i?g.r
   if(live){const q=typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){a=rnpTot(q,meId);b=rnpTot(q,ot)}const nx=D.next||{},dn=(nx.done||[]).length,lv=(nx.live||[]).length;s=sd*Math.sqrt(Math.max(.03,1-(dn+.5*lv)/32))}
   else{if(mean[meId]!=null)a=.5*a+.5*mean[meId];if(mean[ot]!=null)b=.5*b+.5*mean[ot]}
   return PHI((a-b)/(s*Math.SQRT2))}
-function vHub(){
+function vHub(forTeam){
   // eigenes Team = das dem Konto zugeordnete; ohne Konto zeigt die Übersicht den Tabellenführer (ohne Hervorhebung)
-  const me0=Object.values(T).find(t=>t.mgr===ME),me=me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=TCOL.silver;
+  // forTeam: nur die Matchup-Karte dieses Teams (Team-Reiter)
+  const ft=forTeam!=null&&T[forTeam]?T[forTeam]:null;
+  const me0=ft?(ft.mgr===ME?ft:null):Object.values(T).find(t=>t.mgr===ME),me=ft||me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=TCOL.silver;
   const head=(href,t,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
   // ---------- Dein Spiel ----------
   let hero='';
@@ -154,7 +156,7 @@ function vHub(){
     const wp=fin?(ms>os?1:ms<os?0:.5):winChance(g,me.id,goto==='p'&&D.next&&D.next.isLive);
     const odds=`<span class="chip cwp" title="${L('Siegchance in diesem Matchup','Win chance in this matchup')}">${fin?(ms>os?L('Sieg','Win'):ms<os?L('Niederlage','Loss'):L('Remis','Tie')):L('Siegchance','Win chance')+' '+pctS(wp)}</span>`;
     return `<div class="card dash-hero" data-goto="${goto}" data-mk="${g.A.t}-${g.B.t}" role="link" tabindex="0">
-      <div class="dtag">${me0?'':L('Spiel des Tabellenführers · ','Leader\'s game · ')}${tag}</div>
+      <div class="dtag">${me0||ft?'':L('Spiel des Tabellenführers · ','Leader\'s game · ')}${tag}</div>
       <div class="hsc"><div><div class="tm">${esc(nm(me.id))}</div><div class="big" style="color:${CM}">${f1(ms)}</div></div>
       <div class="hvs">${q?'Live':'VS'}${q?`<small>${L('Prognose','Forecast')} ${f1(rnpTot(q,me.id))} : ${f1(rnpTot(q,ot))}</small>`:''}</div>
       <div class="r"><div class="tm">${esc(nm(ot))}</div><div class="big" style="color:${CO}">${f1(os)}</div></div></div>
@@ -167,6 +169,7 @@ function vHub(){
   else if(me&&!RN&&(()=>{const ci=(D.fut||[]).findIndex(f=>f.po&&!f.final);if(ci<0)return false;const f=D.fut[ci],g=(RF[ci]||[]).find(x=>x.A.t===me.id||x.B.t===me.id);if(!g)return false;
     hero=futCtx(f,()=>heroOf(g,f.week,'q'+f.week,`${L('Woche','Week')} ${f.week} · ${f.rnd||'Playoffs'} · ${f.isLive?'Live':L('Prognose','Forecast')}`));return true})()){}
   else if(me&&gLast)hero=heroOf(gLast,lastW,lastW,`${L('Woche','Week')} ${lastW} · ${L('Endstand','Final')}`);
+  if(ft)return hero;
   // ---------- Tabelle ----------
   const arr=Object.values(T).sort((a,b)=>a.seed-b.seed);const myI=me?arr.findIndex(t=>t.id===me.id):-1;
   const show=arr;
@@ -196,6 +199,6 @@ function vHub(){
 }
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){
-  const N=VN();const parts=v==='hub'?[]:v==='spieler'&&state.player?[N.spieler,esc(state.player)]:v==='woche'&&state.week!=null?[N.woche,state.week==='p'?L('Prognose','Forecast'):isQ(state.week)?L('Woche','Week')+' '+state.week.slice(1)+' · '+L('Prognose','Forecast'):L('Woche','Week')+' '+state.week]:[N[v]];
-  return `${v!=='hub'&&v!=='woche'?`<button data-back>◀ ${L('ZURÜCK','BACK')}</button>`:''}<a href="#hub">${L('Übersicht','Overview')}</a>${parts.map((p,i)=>`<span class="sep">›</span><span class="${i===parts.length-1?'c':''}">${p}</span>`).join('')}`;
+  const N=VN();const parts=v==='hub'||v==='woche'&&state.week==null?[]:v==='spieler'&&state.player?[N.spieler,esc(state.player)]:v==='woche'&&state.week!=null?[state.week==='p'?L('Prognose','Forecast'):isQ(state.week)?L('Woche','Week')+' '+state.week.slice(1)+' · '+L('Prognose','Forecast'):L('Woche','Week')+' '+state.week]:[N[v]];
+  return `${v!=='hub'&&v!=='woche'?`<button data-back>◀ ${L('ZURÜCK','BACK')}</button>`:''}<a href="#woche">${L('Spieltag','Matchups')}</a>${parts.map((p,i)=>`<span class="sep">›</span><span class="${i===parts.length-1?'c':''}">${p}</span>`).join('')}`;
 }

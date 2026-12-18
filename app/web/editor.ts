@@ -277,50 +277,43 @@ export async function openEditor(o: {
   }
   const oppTeamOf = (op: any) => { const ids = ((R as any[]).find(r => r.roster_id === op.t)?.players || []) as string[];
     return (n: string) => { for (const id of ids) { const x = P[id]; if (x && (x.full_name === n || `${x.first_name} ${x.last_name}` === n)) return x.team || ''; } return ''; }; };
-  /** Gegnerkasten antippen: aufgestellte Gegner dieses Duells mit Punkten (Prognose bzw. erzielt) und Spielzeit */
-  function oppPlayers(box: HTMLElement) {
-    const op = oppSide(); if (!op || !Array.isArray(op.p)) return;
-    const gs = (box.dataset.oppbox || '').split(','), team = oppTeamOf(op);
-    const list = (op.p as any[]).filter(q => gs.includes(duelOf(q))).sort((a, b) => (+b[3] || 0) - (+a[3] || 0));
-    const rows = list.map(q => { const tm = team(q[0]), st = KICK[tm]?.st || 'pre', kt = kickTxt(tm), fg = fineOf(q);
-      return `<li><span class="n"><i class="pkpos" style="--pc:${PCOL[fg] || '#c9ced6'}">${esc(fg)}</i>${esc(short(q[0]))}${q[5] ? ` <em class="lu-inj">${esc(String(q[5]))}</em>` : ''}<small>${esc(tm || 'FA')}${kt ? ` · ${st === 'pre' ? '⏱' : '🔒'} ${esc(kt)}` : ''}</small></span><b class="${st === 'post' ? 'act' : ''}">${f1(+q[3] || 0)}</b></li>`; }).join('');
-    const sum = list.reduce((x, q) => x + (+q[3] || 0), 0), lab = gs.map(g => g === 'RBTE' ? 'RB+TE' : g).join('+');
-    popAt(box, 'box:' + box.dataset.oppbox, box.style.getPropertyValue('--pc') || '#c9ced6',
-      `<div class="h"><b>${esc(lab)}</b> ${T('beim Gegner', 'opponent')}<span>${f1(sum)}</span></div>${rows ? `<ul>${rows}</ul>` : `<p>${T('Niemand aufgestellt', 'Nobody in the lineup')}</p>`}<p class="f">${T('Punkte: grau = Prognose, schwarz = erzielt', 'Points: gray = projection, bold = scored')}</p>`, true);
-  }
-  /** Positions-Chip oben antippen: Stärke dieser Position beim Gegner (Woche, Saison, Form, Gegenpart) */
+  // aufgeklappte Duelle (Gegnerkasten fährt nach links auf), bleibt über Neuzeichnen erhalten
+  const openD = new Set<string>();
+  /** Positions-Chip oben antippen: Wie stark ist diese Position beim Gegner grundsätzlich? (nur Gegner-Daten) */
   function oppAnalysis(btn: HTMLElement) {
     const op = oppSide(); if (!op || !Array.isArray(op.p)) return;
     const g = btn.dataset.oppg!, team = oppTeamOf(op), nmOf = (id: number) => teams.find(x => x.id === id)?.mgr || '?';
     const sumG = (side: any) => ((side?.p || []) as any[]).filter(q => fineOf(q) === g).reduce((x, q) => x + (+q[3] || 0), 0);
     const rankOf = (vals: Record<number, number>, id: number) => 1 + Object.values(vals).filter(v => v > (vals[id] ?? 0) + 1e-9).length;
-    // diese Woche: alle Teams der Liga
-    const wk: Record<number, number> = {}; for (const gm of nxt.games as any[][]) for (const s of gm) wk[s.t] = sumG(s);
-    const nT = Object.keys(wk).length || teams.length, wAvg = Object.values(wk).reduce((a, b) => a + b, 0) / (nT || 1);
-    // Saison: Ø je gespielter Woche, dazu Form der letzten 3 Wochen
+    const lgAvg = (vals: Record<number, number>) => { const v = Object.values(vals); return v.reduce((a, b) => a + b, 0) / (v.length || 1); };
+    const list = (op.p as any[]).filter(q => fineOf(q) === g).sort((a, b) => (+b[3] || 0) - (+a[3] || 0));
+    // Saison: Ø Punkte der Aufgestellten je gespielter Woche, Form der letzten 3 Wochen
     const per: Record<number, number[]> = {};
     for (const w of (data.weeks || []) as any[][][]) for (const gm of w || []) for (const s of gm) (per[s.t] ||= []).push(sumG(s));
     const avg = (a: number[] | undefined) => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
     const sAvg: Record<number, number> = {}; for (const k in per) sAvg[+k] = avg(per[+k]);
-    const lgS = Object.values(sAvg).reduce((a, b) => a + b, 0) / (Object.keys(sAvg).length || 1);
-    const mine = per[op.t] || [], last3 = avg(mine.slice(-3)), hasS = mine.length > 0;
-    const list = (op.p as any[]).filter(q => fineOf(q) === g).sort((a, b) => (+b[3] || 0) - (+a[3] || 0));
+    const mine = per[op.t] || [], hasS = mine.length > 0, last3 = avg(mine.slice(-3));
+    // Kader-Stärke: die N besten Kaderspieler der Position nach Prognose (inkl. Bank), N = übliche Zahl Starter; dazu die Tiefe
+    const N = Math.max(1, list.length), roster: Record<number, number> = {}, depth: Record<number, number> = {};
+    for (const r of R as any[]) { const vals = ((r.players || []) as string[]).filter(id => GF[posOf(id)] === g).map(id => ptsOf(id)?.v || 0).sort((a, b) => b - a);
+      roster[r.roster_id] = vals.slice(0, N).reduce((a, b) => a + b, 0); depth[r.roster_id] = vals.length; }
+    const nR = Object.keys(roster).length, rkR = rankOf(roster, op.t), rkS = hasS ? rankOf(sAvg, op.t) : null, nS = Object.keys(sAvg).length;
+    // Urteil: Saison-Rang und Kader-Rang gemittelt (oberes Viertel stark, unteres schwach)
+    const pc = (rk: number, n: number) => (rk - 1) / Math.max(1, n - 1), score = rkS != null ? (pc(rkS, nS) + pc(rkR, nR)) / 2 : pc(rkR, nR);
+    const verdict = score <= .25 ? [T('stark', 'strong'), 's'] : score >= .75 ? [T('schwach', 'weak'), 'w'] : [T('Durchschnitt', 'average'), 'm'];
+    const tr = mine.length >= 4 ? (last3 > sAvg[op.t] * 1.1 ? '↗' : last3 < sAvg[op.t] * .9 ? '↘' : '→') : '';
+    // letzter aufgestellter Spieler dieser Position, der noch spielt
+    const open = list.map(q => ({ q, k: KICK[team(q[0])] })).filter(x => x.k && x.k.st !== 'post').sort((a, b) => (b.k.st === 'in' ? -1 : b.k.t) - (a.k.st === 'in' ? -1 : a.k.t));
+    const lastTxt = !list.length ? '' : open.length ? `${short(open[0].q[0])} · ${kickTxt(team(open[0].q[0]))}` : T('alle haben schon gespielt', 'all have played');
     const inj = list.filter(q => q[5]).map(q => `${short(q[0])} (${q[5]})`);
-    // eigener Gegenpart im Duell
-    const VS: Record<string, [string[], string]> = { RB: [['LB'], 'LB'], TE: [['LB'], 'LB'], WR: [['DB'], 'DB'], DL: [['QB'], 'QB'], LB: [['RB', 'TE'], 'RB+TE'], DB: [['WR'], 'WR'] };
-    const [vg, vl] = VS[g] || [[], ''];
-    const myV = starters.reduce((x, pid) => { if (!pid || pid === '0') return x; const fg = GF[posOf(pid)] || ''; return vg.includes(fg) ? x + (ptsOf(pid)?.v || 0) : x; }, 0);
-    const rk = rankOf(wk, op.t), pct = (rk - 1) / Math.max(1, nT - 1);
-    const verdict = pct <= .25 ? [T('stark', 'strong'), 's'] : pct >= .75 ? [T('schwach', 'weak'), 'w'] : [T('Durchschnitt', 'average'), 'm'];
-    const tr = hasS && mine.length >= 4 ? (last3 > sAvg[op.t] * 1.1 ? '↗' : last3 < sAvg[op.t] * .9 ? '↘' : '→') : '';
     const row = (k: string, v: string, s = '') => `<li><span class="n">${k}${s ? `<small>${s}</small>` : ''}</span><b class="act">${v}</b></li>`;
     popAt(btn, 'an:' + g, PCOL[g] || '#c9ced6', `<div class="h"><b>${g}</b> ${esc(nmOf(op.t))}<span class="vd ${verdict[1]}">${verdict[0]}</span></div><ul>
-      ${row(T('Prognose diese Woche', 'Projection this week'), f1(wk[op.t] ?? 0), `${T('Rang', 'Rank')} ${rk}/${nT} · ${T('Liga-Ø', 'League avg')} ${f1(wAvg)} · ${list.length} ${T('aufgestellt', 'starting')}`)}
-      ${hasS ? row(T('Saison-Ø pro Woche', 'Season avg per week'), f1(sAvg[op.t]), `${T('Rang', 'Rank')} ${rankOf(sAvg, op.t)}/${Object.keys(sAvg).length} · ${T('Liga-Ø', 'League avg')} ${f1(lgS)}`) : ''}
-      ${hasS && mine.length >= 4 ? row(T('Form (letzte 3 Wochen)', 'Form (last 3 weeks)'), `${tr} ${f1(last3)}`, `${T('Saison-Ø', 'Season avg')} ${f1(sAvg[op.t])}`) : ''}
-      ${vl ? row(`${T('Dein Gegenpart', 'Your counterpart')}: ${vl}`, f1(myV), `${T('Prognose deiner Starter gegen seine', 'Your starters\' projection vs his')} ${g}`) : ''}
-      ${list[0] ? row(T('Stärkster Spieler', 'Top player'), f1(+list[0][3] || 0), `${short(list[0][0])} · ${team(list[0][0]) || 'FA'}`) : ''}
-      </ul>${inj.length ? `<p class="f">${T('Verletzungsstatus', 'Injury status')}: ${esc(inj.join(', '))}</p>` : ''}<p class="f">${T('Punkte im Freak-Scoring; Rang 1 = stärkstes Team der Liga auf dieser Position.', 'Points in Freak scoring; rank 1 = strongest team in the league at this position.')}</p>`);
+      ${hasS ? row(T('Saison-Ø pro Woche', 'Season avg per week'), f1(sAvg[op.t]), `${T('Rang', 'Rank')} ${rkS}/${nS} · ${T('Liga-Ø', 'League avg')} ${f1(lgAvg(sAvg))}`) : ''}
+      ${mine.length >= 4 ? row(T('Form (letzte 3 Wochen)', 'Form (last 3 weeks)'), `${tr} ${f1(last3)}`) : ''}
+      ${row(T('Kader-Stärke', 'Roster strength'), f1(roster[op.t] ?? 0), `${T('beste', 'best')} ${N} ${T('nach Prognose', 'by projection')} · ${T('Rang', 'Rank')} ${rkR}/${nR} · ${depth[op.t] ?? 0} ${T('Spieler im Kader', 'on roster')}`)}
+      ${list[0] ? row(T('Stärkster Aufgestellter', 'Top starter'), f1(+list[0][3] || 0), `${short(list[0][0])} · ${team(list[0][0]) || 'FA'}`) : ''}
+      ${lastTxt ? row(T('Spielt als Letzter', 'Plays last'), '', esc(lastTxt)) : ''}
+      </ul>${inj.length ? `<p class="f">${T('Verletzungsstatus', 'Injury status')}: ${esc(inj.join(', '))}</p>` : ''}`);
   }
   function oppSide() {
     for (const g of nxt.games as any[][]) { const i = g.findIndex(sd => sd.t === rid); if (i >= 0) return g[1 - i]; }
@@ -485,10 +478,10 @@ export async function openEditor(o: {
     const d = new Date(k.t), wd = d.toLocaleDateString(T('de-DE', 'en-US'), { weekday: 'short' }).replace('.', ''), hm = d.toLocaleTimeString(T('de-DE', 'en-US'), { hour: '2-digit', minute: '2-digit' });
     return `${wd} ${hm}`;
   };
-  /** Kurzform für Bank und Auswahl: „Fr 02:15“, „🔒 läuft“, „🔒 vorbei“ */
+  /** Kurzform für Bank und Auswahl: „Fr 02:15“, „läuft“, „vorbei“ */
   const kickShort = (tm: string) => {
     if (!tm || !playing.has(tm)) return ''; const k = KICK[tm]; if (!k) return '';
-    if (k.st === 'post') return T('🔒 vorbei', '🔒 final'); if (k.st === 'in') return T('🔒 läuft', '🔒 live');
+    if (k.st === 'post') return T('vorbei', 'final'); if (k.st === 'in') return T('läuft', 'live');
     if (!Number.isFinite(k.t)) return '';
     const d = new Date(k.t); return `${d.toLocaleDateString(T('de-DE', 'en-US'), { weekday: 'short' }).replace('.', '')} ${d.toLocaleTimeString(T('de-DE', 'en-US'), { hour: '2-digit', minute: '2-digit' })}`;
   };
@@ -532,7 +525,7 @@ export async function openEditor(o: {
       const flex = /FLEX/.test(sl), selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk, kt = empty ? '' : kickTxt(tm);
       return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
         + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g === 'K' || g === 'DEF' ? posOf(pid) : g))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
-        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</span>` : ''}</small>`}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b><span class="fnm">${esc(nameOf(pid))}</span><span class="snm">${esc(posOf(pid) === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</span></b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${esc(kt)}</span>` : ''}</small>`}</span>`
         + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
     const { c, pt, fin, sts, vr, has } = oppCounts();
@@ -541,7 +534,7 @@ export async function openEditor(o: {
       const n = gs.reduce((a, g) => a + (c[g] || 0), 0), nm = gs.map(g => GNAME[g]?.[0] || g).join(' / ');
       const sum = gs.reduce((a, g) => a + (pt[g] || 0), 0), nf = gs.reduce((a, g) => a + (fin[g] || 0), 0);
       const lab = nf === 0 ? T('Prog.', 'proj.') : nf >= n ? T('Pkt.', 'pts') : T('Pkt.+Prog.', 'pts+proj');
-      return `<div class="lu-ob" role="button" tabindex="0" data-oppbox="${gs.join(',')}" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Antippen: aufgestellte Gegner in diesem Duell', 'Tap: opponent starters in this duel')}"><span class="lu-cn"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span></span><span class="lu-dots" title="${T('● gespielt · ◐ läuft · ○ spielt noch', '● played · ◐ live · ○ to play')}">${gs.flatMap(g => sts[g] || []).sort((a, b) => ['post', 'in', 'pre'].indexOf(a) - ['post', 'in', 'pre'].indexOf(b)).slice(0, 8).map(st => `<i class="s-${st}"></i>`).join('')}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
+      return `<div class="lu-ob" role="button" tabindex="0" data-oppbox="${gs.join(',')}" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Antippen: Gegner-Spieler aufklappen', 'Tap: show opponent players')}"><span class="lu-cn"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span></span><span class="lu-dots" title="${T('● gespielt · ◐ läuft · ○ spielt noch', '● played · ◐ live · ○ to play')}">${gs.flatMap(g => sts[g] || []).sort((a, b) => ['post', 'in', 'pre'].indexOf(a) - ['post', 'in', 'pre'].indexOf(b)).slice(0, 8).map(st => `<i class="s-${st}"></i>`).join('')}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
     };
     const idx = (gs: string[]) => slots.map((_, i) => i).filter(i => gs.includes(grpOf(i)));
     // Strich links vom Gegnerkasten: eigene Punkte (erzielt bzw. Prognose) im Verhältnis zum Gegner; voll = du punktest bzw. stoppst ihn
@@ -554,7 +547,17 @@ export async function openEditor(o: {
       const fr = ov > 0 ? Math.min(1, me / ov) : 1;
       return `<div class="lu-me ${cls}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)} · ${T('Streuung', 'Std. dev.')} ±${f1(sd)} · ${T('Chance', 'Chance')} ${Math.round(pw * 100)} %"><small>${f1(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
     };
-    const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${opp.length && has ? ' m' : ''}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}</div></div>` : ''; };
+    // Gegner-Spalte (aufgeklappt): Strich mit seinen Punkten in der Mitte, dann seine Spieler gespiegelt (Punkte · Name · Position)
+    const oppPanel = (a: number[], gs: string[]) => {
+      const op = oppSide(); if (!op || !Array.isArray(op.p)) return '';
+      const team = oppTeamOf(op), ORD = ['QB', 'RB', 'TE', 'WR', 'DL', 'LB', 'DB'];
+      const list = (op.p as any[]).filter(q => gs.includes(duelOf(q))).sort((x, y) => ORD.indexOf(fineOf(x)) - ORD.indexOf(fineOf(y)) || (+y[3] || 0) - (+x[3] || 0));
+      const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = list.reduce((x, q) => x + (+q[3] || 0), 0), fr = me > 0 ? Math.min(1, ov / me) : 1;
+      const rows = list.map(q => { const fg = fineOf(q), done = KICK[team(q[0])]?.st === 'post';
+        return `<div class="orow" style="--pc:${PCOL[fg] || '#c9ced6'}"><span class="pp${done ? ' act' : ''}">${f1(+q[3] || 0)}</span><span class="pn"><b>${esc(short(q[0]))}</b></span><span class="sb"><b>${esc(fg)}</b></span></div>`; }).join('');
+      return `<div class="lu-op" role="button" tabindex="0" aria-label="${T('Gegner zuklappen', 'Close opponent')}"><div class="lu-me opm"><small>${f1(ov)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div><div class="lst opl">${rows || `<div class="orow e"><span class="pn"><i>${T('niemand', 'nobody')}</i></span></div>`}</div></div>`;
+    };
+    const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine), m = opp.length > 0 && has, k = opp.join(','); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${m ? ' m' : ''}${m && openD.has(k) ? ' open' : ''}" data-duel="${k}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}${m ? oppPanel(a, opp) : ''}</div></div>` : ''; };
     const MODES: Record<number, [string[], string[], string, string][]> = {
       3: [[['QB'], ['DL'], T('Duell 1 · Passspiel', 'Duel 1 · Pass game'), 'QB ↔ DL'], [['RBTE'], ['LB'], T('Duell 2 · Laufspiel', 'Duel 2 · Ground game'), 'RB+TE ↔ LB'], [['WR'], ['DB'], T('Duell 3 · Passempfänger', 'Duel 3 · Receivers'), 'WR ↔ DB']],
       1: [[['RBTE', 'WR'], ['DL', 'LB', 'DB'], T('Duell · Offense gegen IDP', 'Duel · Offense vs IDP'), 'RB+TE+WR ↔ DL+LB+DB']],
@@ -637,7 +640,9 @@ export async function openEditor(o: {
     root.querySelector('.x')?.addEventListener('click', close);
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
     root.querySelectorAll<HTMLElement>('[data-oppg]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); oppAnalysis(b); }));
-    root.querySelectorAll<HTMLElement>('[data-oppbox]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); oppPlayers(b); }));
+    root.querySelectorAll<HTMLElement>('[data-oppbox], .lu-op').forEach(b => b.addEventListener('click', e => { e.stopPropagation();
+      const w = b.closest('.lu-bw') as HTMLElement | null; if (!w) return; const k = w.dataset.duel || ''; const on = !w.classList.contains('open');
+      w.classList.toggle('open', on); if (on) openD.add(k); else openD.delete(k); }));
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen.', 'Sleeper lineup applied.'); render(); });
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));
     root.querySelector('#ffe-olt')?.addEventListener('change', e => { ol = { kind: 'team', team: (e.target as HTMLSelectElement).value }; render(); });
@@ -753,7 +758,25 @@ function injectCss() {
 #ffe .lu-b{display:block;margin:6px 0 10px}
 #ffe .lu-bt{font:800 11px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--k-mute,#6b7280);margin:0 0 4px 2px}
 #ffe .lu-bt:empty{display:none}
-#ffe .lu-bw.m{align-items:stretch}
+#ffe .lu-bw.m{display:flex;align-items:stretch}
+#ffe .lu-bw.m>.lst{flex:1 1 0;min-width:0}
+#ffe .lu-op{display:flex;gap:4px;flex:0 1 0;min-width:0;width:0;margin-left:-8px;overflow:hidden;opacity:0;cursor:pointer;transition:flex-grow .35s ease,opacity .25s ease,margin .35s ease}
+#ffe .lu-bw.open>.lu-op{flex:1 1 25px;opacity:1;margin-left:-4px}
+#ffe .lu-op .lst{flex:1 1 0;min-width:0;align-self:start}
+#ffe .lu-ob{transition:width .35s ease,opacity .2s ease,padding .35s ease,border-width .35s ease}
+#ffe .lu-bw.open .lu-ob{width:0;padding:0;border-width:0;opacity:0;overflow:hidden}
+#ffe .lu-bw.open .lu-side{min-height:0}
+#ffe .lrow{transition:grid-template-columns .35s ease,gap .35s ease,padding .35s ease}
+#ffe .lu-bw.open .lrow{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding-right:8px}
+#ffe .lu-bw.open .lrow .pn small,#ffe .lu-bw.open .lrow .sb small{display:none}#ffe .lrow .snm,#ffe .lu-bw.open .lrow .fnm{display:none}#ffe .lu-bw.open .lrow .snm{display:inline}
+#ffe .lu-bw.open .lrow .sb{min-height:26px;padding:1px 2px}#ffe .lu-bw.open .lrow .sb b{font-size:10.5px}
+#ffe .lu-bw.open .lrow .pn b,#ffe .orow .pn b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#ffe .lu-bw.open .lrow .pp,#ffe .orow .pp{font-size:14.5px}
+#ffe .orow{display:grid;grid-template-columns:auto minmax(0,1fr) 30px;align-items:center;gap:6px;min-height:44px;padding:3px 6px 3px 8px;border-top:1px solid var(--k-line,#dde0e6);border-right:5px solid var(--pc);white-space:nowrap}
+#ffe .orow:first-child{border-top:0}#ffe .orow .pn{min-width:0;text-align:right}#ffe .orow .pn i{color:var(--k-mute,#6b7280)}
+#ffe .orow .sb{display:flex;align-items:center;justify-content:center;min-height:26px;border-radius:7px;background:var(--pc);color:#14171c}#ffe .orow .sb b{font:900 10.5px system-ui,sans-serif}
+#ffe .orow .pp{font:800 14.5px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .orow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
+#ffe .lu-me.opm .tr i{background:var(--k-mute,#8a919c)}
 #ffe .lu-bw.m>.lst{align-self:start}
 /* Kasten und Strich: mindestens so hoch wie ihr Inhalt, sonst so hoch wie die Spielerliste daneben */
 #ffe .lu-side{display:flex;gap:4px;align-items:stretch;align-self:stretch;min-height:88px}

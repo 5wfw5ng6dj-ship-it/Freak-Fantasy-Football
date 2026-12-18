@@ -32,7 +32,7 @@ function syncSplit(){
   const b=document.getElementById('splitbtn');if(b){b.title=b.ariaLabel=on?L('Eine Ansicht','Single view'):L('Zwei Ansichten nebeneinander','Two views side by side');b.setAttribute('aria-pressed',String(on))}
   const hd=document.querySelector('header');if(hd)h.style.setProperty('--hh',hd.offsetHeight+'px');
 }
-function v1(){let v=(location.hash||'#woche').slice(1);return V[v]?v:'woche'}
+function v1(){let v=(location.hash||'#woche').slice(1);return V[v]&&v!=='hub'?v:'woche'}
 function renderPane2(){
   syncSplit();const a2=document.getElementById('app2');if(!a2)return;
   if(!splitOn()){if(a2.innerHTML)a2.innerHTML='';return}

@@ -181,3 +181,21 @@ button.troster:hover{border-color:var(--acc)}
 .tsec>h2.tsh{margin:0 0 10px}
 a.tback{display:inline-block;margin:0 0 10px;font-weight:700;color:var(--mute);text-decoration:none}
 a.tback:hover{color:var(--acc)}
+/* Team-Reiter kompakt: Roster-Button mit Name und Bilanz, Kästen mit wenig Abstand */
+button.troster{grid-template-columns:minmax(0,1fr) auto auto;padding:10px 14px;margin:0 0 10px}
+button.troster .tn{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.troster .rec{grid-row:1;grid-column:2;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;color:var(--mute)}
+button.troster .ar{grid-row:1;grid-column:3;font-size:22px}
+.tblk{margin:0 0 10px}.tblk>.card,.tblk>.card.dash-hero{margin:0}
+.twv>h3.sec{margin:0 0 6px}.twv>.card{margin:0}
+.tduel{padding-top:12px!important}.tduel>h3.sec{margin:0 0 6px}
+.tduel .card.scroll{border:0;background:none;padding:0!important;margin:10px 0 0;box-shadow:none}
+#app .tchips{margin-bottom:8px}
+/* Roster: flache Zeilen */
+.rgrp table td,.rgrp table th{padding-top:4px!important;padding-bottom:4px!important;line-height:1.25}
+.rgrp .rbye{font-size:10.5px;white-space:nowrap}
+.rgrp .rst{padding:1px 6px;font-size:10.5px}
+.rgrp{margin-top:8px}
+.rgrp table td{white-space:nowrap}
+.rgrp table td:first-child{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.rgrp .rinj{display:inline-block;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:2px 4px;border-radius:4px;background:#e0142a;color:#fff;vertical-align:1px;margin:0}

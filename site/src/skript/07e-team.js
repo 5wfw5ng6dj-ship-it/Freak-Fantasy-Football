@@ -34,13 +34,13 @@ function vTeam(){
   const allStop=t.log.filter(l=>l.ro.duels.every(x=>x.direct||x.ex<=0)).length;
   const tot=x=>x.log.reduce((s,l)=>s+l.ro.duels.filter(d=>!d.direct&&d.ex<=0).length,0);
   const rank=1+Object.values(T).filter(x=>tot(x)>tot(t)).length;
-  // Aufbau: Roster-Button · Team-Kopf · Waiver-Vorschläge | Durchschnittspunkte je Position | Duelle
-  return `<button class="troster" data-roster="${id}"><span>${L('Roster','Roster')} · ${esc(t.mgr)}</span><small>${(ROS[id]||[]).length} ${L('Spieler · Kader, Status, Alter, Saisonpunkte','players · roster, status, age, season points')}</small><span class="ar">›</span></button>
-  <div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}<h2>${esc(t.mgr)}: ${t.W}-${t.L}${t.T?'-'+t.T:''}, Seed ${t.seed}</h2>
-  <p class="lead">${t.name?esc(t.name)+' · ':''}Division ${esc(t.div)} · Original ${t.oW}-${t.oL} · ${f1(t.PF)} ${L('Duell-Punkte','duel points')}, ${f1(t.PA)} ${L('kassiert','against')}.</p>
-  ${nextLine(t)}${waiverCard(id)}
-  <div class="tsec">${posAvgCard(id)}</div>
-  <div class="tsec"><h2 class="tsh">${L('Duelle','Duels')}</h2>
+  // Aufbau: Team-Leiste · Roster-Button (Name, Bilanz) · Live-Matchup · Waiver-Empfehlung · Duell-Analyse (je eigener Kasten, kompakt)
+  const hero=typeof vHub==='function'?vHub(id):'';
+  return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}
+  <button class="troster" data-roster="${id}"><span class="tn">Roster · ${esc(t.name||t.mgr)}</span><span class="rec">${t.W}-${t.L}${t.T?'-'+t.T:''}</span><span class="ar">›</span></button>
+  ${hero?`<div class="tblk">${hero}</div>`:''}
+  ${waiverCard(id)?`<div class="tblk twv">${waiverCard(id)}</div>`:''}
+  <div class="card tblk tduel"><h3 class="sec">${L('Duell-Analyse','Duel analysis')}</h3>
   <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Floor.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
   ${teamViz(t,won,stop,n)}
   ${PAIR.map((p,k)=>weekly(t,k,false,'o'+k)).join('')}${bigplays(t,'o3')}

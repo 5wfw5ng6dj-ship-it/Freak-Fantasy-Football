@@ -27,10 +27,14 @@ async function kfgChrono(){if(window.claude&&window.claude.use)return;const els=
   for(const el of els){el.dataset.ko=1;const o=KFG[el.dataset.kfg];if(!o||!o.w)continue;const kp=(o.me.pe||o.me.p||[]).find(p=>p[2]==='K');if(!kp)continue;const tm=awTeam(kp[0]);if(!tm)continue;
     const key=kp[0]+'|'+o.w;try{if(!KFGO[key]){const SC=(typeof LM!=='undefined'&&LM&&LM.SC)||{};const plays=await espnPlays(tm,o.w);const ev=espnEvents(plays,kp[0],'K','K',tm,SC);
         KFGO[key]=ev.filter(e=>e.v>0&&/Field Goal|field goal|PAT/.test(e.c)).map(e=>({l:/PAT/.test(e.c)?'PAT':'FG '+f1(e.v).replace(/,00$/,'').replace(/\.00$/,''),pt:e.v}))}
-      const ord=KFGO[key];if(!ord.length)continue;const sv=el.querySelector('svg');if(sv&&el.isConnected){const tmp=document.createElement('div');tmp.innerHTML=kfgRow(o.me,o.op,o.r,o.flip,o.kst,ord);const ns=tmp.firstElementChild;if(ns){delete sv.dataset.gz;sv.replaceWith(ns)}}}catch(e){}}}
+      const ord=KFGO[key];if(!ord.length)continue;const sv=el.querySelector('svg');if(sv&&el.isConnected){const tmp=document.createElement('div');tmp.innerHTML=kfgRow(o.me,o.op,o.r,o.flip,o.kst,ord,o.pp);const ns=tmp.firstElementChild;if(ns){delete sv.dataset.gz;sv.replaceWith(ns)}}}catch(e){}}}
 new MutationObserver(()=>{clearTimeout(kfgChrono._t);kfgChrono._t=setTimeout(kfgChrono,250)}).observe(document.documentElement,{childList:true,subtree:true});
 
-function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=ks.some(p=>FLOWLIVE&&p.pend);
+// Kicker oder gegnerische DEF noch nicht gestartet (live): Werte aus der Hochrechnung, grau
+function kfgProj(me,op,r,flip,kst){const ks=(me.p||[]).filter(p=>p[2]==='K'),pend=FLOWLIVE&&(ks.some(p=>p.pend)||(typeof defPend==='function'&&defPend(op)));
+  if(pend&&RNP){const q=rnpOf(me.t,op.t);if(q){const mA=q.A.t===me.t,m2=mA?q.A:q.B,o2=mA?q.B:q.A,r2=mA?q.ra:q.rb;if(r2)return kfgRow(m2,o2,r2,flip,stf(o2.st),undefined,true)}}
+  return kfgRow(me,op,r,flip,kst)}
+function kfgRow(me,op,r,flip,kst,ord,pp){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=!!pp||ks.some(p=>FLOWLIVE&&p.pend);
   const col=pend?'#9aa0aa':(TCOL[state.look]||TCOL.silver)[flip?1:0],gold='#f2c200',ink=state.look==='silver'?'#0a0a0c':'#fff',mute=state.look==='silver'?'#6b7080':'rgba(255,255,255,.65)',txt=state.look==='vice'?'#160a22':'#fff';
   const W=360,G=118,CB=26,k=5.2,X=x=>fromL?x:W-x;
   // Segmente: jedes FG einzeln, PATs zusammen
@@ -68,5 +72,5 @@ function kfgRow(me,op,r,flip,kst,ord){const ks=(me.pe||me.p||[]).filter(p=>p[2]=
   {const sy=G+23;o+=`<text x="${X(xg)}" y="${sy}" text-anchor="middle" style="fill:${mute};font:600 8.5px var(--fbody)">DEF ${esc(op.def||'–')} · ${esc(nm(op.t))}</text>`}
   {const fx=X(x0),fy=G-4;o+=`<g transform="translate(${fx},${fy}) rotate(${fromL?-30:30})"><ellipse rx="7" ry="4.3" style="fill:#8b4a1e;stroke:#4a2408;stroke-width:.8"/><line x1="-3" y1="0" x2="3" y2="0" style="stroke:#fff;stroke-width:.9"/>${[-2,-1,0,1,2].map(i=>`<line x1="${i*1.2}" y1="-1.1" x2="${i*1.2}" y2="1.1" style="stroke:#fff;stroke-width:.6"/>`).join('')}<line x1="-6.2" y1="-1.6" x2="-6.2" y2="1.6" style="stroke:#fff;stroke-width:.7"/><line x1="6.2" y1="-1.6" x2="6.2" y2="1.6" style="stroke:#fff;stroke-width:.7"/></g>`}
   if(ord)return `<svg viewBox="0 ${G-122} ${W} ${miss<0?162:152}" class="chart">${o}</svg>`;
-  const id='f'+(BKDN++);BKD[id]={h:kickList(me,r,kst,op),t:`Kicker · ${kName(me)}`};const kid='k'+(KPN++);KFG[kid]={me,op,r,flip,kst,w:typeof CW==='number'?CW:null};
+  const id='f'+(BKDN++);BKD[id]={h:kickList(me,r,kst,op),t:`Kicker · ${kName(me)}`};const kid='k'+(KPN++);KFG[kid]={me,op,r,flip,kst,pp,w:typeof CW==='number'?CW:null};
   return `<button class="kfgw" data-kfg="${kid}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">Floor ${f1(r.floor)}</span><svg viewBox="0 ${G-122} ${W} ${miss<0?162:152}" class="chart">${o}</svg></button>`}

@@ -197,5 +197,5 @@ function vHub(){
 const VN=()=>({hub:L('Übersicht','Overview'),tabelle:L('Tabelle','Standings'),woche:L('Spieltag','Matchups'),team:'Team',roster:'Roster',statistiken:L('Statistik','Stats'),regeln:L('Regeln','Rules'),ol:L('OL-Wahl','OL picks'),spieler:L('Spieler','Players')});
 function crumb(v){
   const N=VN();const parts=v==='hub'?[]:v==='spieler'&&state.player?[N.spieler,esc(state.player)]:v==='woche'&&state.week!=null?[N.woche,state.week==='p'?L('Prognose','Forecast'):isQ(state.week)?L('Woche','Week')+' '+state.week.slice(1)+' · '+L('Prognose','Forecast'):L('Woche','Week')+' '+state.week]:[N[v]];
-  return `${v!=='hub'?`<button data-back>◀ ${L('ZURÜCK','BACK')}</button>`:''}<a href="#hub">${L('Übersicht','Overview')}</a>${parts.map((p,i)=>`<span class="sep">›</span><span class="${i===parts.length-1?'c':''}">${p}</span>`).join('')}`;
+  return `${v!=='hub'&&v!=='woche'?`<button data-back>◀ ${L('ZURÜCK','BACK')}</button>`:''}<a href="#hub">${L('Übersicht','Overview')}</a>${parts.map((p,i)=>`<span class="sep">›</span><span class="${i===parts.length-1?'c':''}">${p}</span>`).join('')}`;
 }

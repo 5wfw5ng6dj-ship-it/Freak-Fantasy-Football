@@ -83,7 +83,7 @@ const RAWDIR = location.hostname === 'localhost' ? new URLSearchParams(location.
 interface LeagueCfg { scoringOverride?: ScoringOverride | null; /** geänderte Werte, noch nicht angewendet */ scoringDraft?: ScoringOverride | null; scoringDecided?: boolean; /** ligaeigene Zahl der Duelle; null = Vorschlag aus den Kaderplätzen */ duels?: DuelCount | null }
 
 let quickShown = false;
-const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#hub').slice(1)));
+const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#woche').slice(1)));
 // Reiter „Aufstellen“ sofort zeigen; geöffnet wird, sobald Anmeldung und Aufstellungen geladen sind
 let setLineupOpener!: (f: () => unknown) => void;
 const lineupOpener = new Promise<() => unknown>(r => { setLineupOpener = r; });

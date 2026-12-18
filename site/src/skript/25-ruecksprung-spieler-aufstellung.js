@@ -1,5 +1,5 @@
 /* ---------- Rücksprung Spieler → Aufstellung ---------- */
-let RET=null,RESTORE=null;
+let RET=null,RESTORE=null,FOCUSME=false;
 function retBar(){return RET?`<div class="retbar on"><button class="pri" data-ret>◀ ${L('Zurück zum Matchup','Back to matchup')}</button></div>`:''}
 function focusCard(mk,open){
   const el=document.querySelector(`.slot:not(.clone) .card.mu[data-mk="${mk}"]`)||document.querySelector(`.card.mu[data-mk="${mk}"]`);if(!el)return null;
@@ -10,9 +10,10 @@ function focusCard(mk,open){
   return el;
 }
 function afterRender(){
+  if(!RESTORE&&FOCUSME&&location.hash==='#woche'){const id=Object.values(T).find(t=>t.mgr===ME)?.id;const c=id==null?null:[...document.querySelectorAll('.card.mu[data-mk]')].find(c=>c.dataset.mk.split('-').includes(String(id)));if(c){FOCUSME=false;RESTORE={mk:c.dataset.mk,flash:true,me:true}}}
   if(!RESTORE)return;const r=RESTORE;RESTORE=null;
   const el=focusCard(r.mk,r.open);
-  if(el){const fix=()=>{if(r.y!=null&&!el.closest('.vslot'))scrollTo(0,r.y);else if(!el.closest('.vslot'))el.scrollIntoView({block:'start'});else scrollTo(0,0);
+  if(el){const fix=()=>{if(r.y!=null&&!el.closest('.vslot'))scrollTo(0,r.y);else if(!el.closest('.vslot')){if(r.me){const h=document.querySelector('header'),hb=h&&getComputedStyle(h).position.match(/sticky|fixed/)?h.getBoundingClientRect().bottom:0;scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-hb-8))}else el.scrollIntoView({block:'start'})}else scrollTo(0,0);
       if(r.vp!=null&&$('#vp')){const vp=$('#vp');vp.style.scrollSnapType='none';vp.scrollTop=r.vp;setTimeout(()=>{vp.style.scrollSnapType=''},400)}};fix();requestAnimationFrame(fix);
     if(r.flash){el.classList.add('mfocus');setTimeout(()=>el.classList.remove('mfocus'),1700)}
     if(r.open&&state.look!=='grid')openLineup(el)}

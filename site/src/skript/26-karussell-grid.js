@@ -25,7 +25,7 @@ function render(){if(!window.__ready)return;CW=null;
   document.documentElement.dataset.look=state.look;document.documentElement.lang=LANG;
   {const g=$('#gear');if(g){g.title=g.ariaLabel=L('Einstellungen','Settings')}const px=document.querySelector('.pop-x');if(px)px.ariaLabel=L('Schließen','Close')}
   document.querySelectorAll('.looks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===state.look)));
-  let v=(location.hash||'#hub').slice(1);if(!V[v])v='hub';
+  let v=(location.hash||'#woche').slice(1);if(!V[v])v='woche';
   $('#crumb').innerHTML=crumb(v);
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   document.documentElement.lang=LANG;
@@ -72,7 +72,7 @@ document.addEventListener('click',e=>{
   const hb=e.target.closest('[data-hint]');if(hb){const h=HINTS[+hb.dataset.hint]||'';if(state.look==='vice')openPop(h,L('Kurz erklärt','Quick explainer'),'ann');else if(state.look==='grid'){openPop(h,'README','sheet')}else openPop(h,L('Hinweis','Note'),'sheet');return}
   const go=e.target.closest('[data-player]');if(go){e.preventDefault();
     const card=go.closest('.card.mu'),mk=card?card.dataset.mk:(go.closest('#pop')&&POPSRC);
-    if(mk&&(location.hash||'#hub')==='#woche'){RET={mk,week:state.week,y:scrollY,vp:$('#vp')?.scrollTop,keep:true}}else if(!go.closest('#psres'))RET=null;
+    if(mk&&(location.hash||'#woche')==='#woche'){RET={mk,week:state.week,y:scrollY,vp:$('#vp')?.scrollTop,keep:true}}else if(!go.closest('#psres'))RET=null;
     closePop();state.player=go.dataset.player;state.psq='';if(location.hash==='#spieler'){render();scrollTo(0,0)}else location.hash='#spieler';return}
   if(e.target.closest('[data-ret]')&&RET){const r=RET;RET=null;state.week=r.week;RESTORE={mk:r.mk,y:r.y,vp:r.vp,open:true};location.hash='#woche';return}
   if(e.target.closest('[data-openlu]')){e.preventDefault();e.stopPropagation();const t=document.getElementById('navlu');if(t)t.click();return}
@@ -89,7 +89,7 @@ document.addEventListener('click',e=>{
     }
   }
   const tp=e.target.closest('[data-tp]');if(tp&&!inPop){const p=document.getElementById('p-'+tp.dataset.tp);if(p){const h=p.querySelector('.ph');const hb=h&&h.querySelector('b'),hs=h&&h.querySelector('.orig');openPop(`${hs?`<p class="orig" style="margin:0 0 8px">${hs.innerHTML}</p>`:''}<div class="pnl">${p.querySelector('.wbody').outerHTML}</div>`,hb?hb.innerHTML:'',state.look==='vice'?'ann':'sheet');return}}
-  if(e.target.closest('[data-back]')){if(history.length>1)history.back();else location.hash='#hub';return}
+  if(e.target.closest('[data-back]')){if(history.length>1)history.back();else location.hash='#woche';return}
   const cg=e.target.closest('[data-car]');if(cg){carGo(+cg.dataset.car);return}
   const pb=e.target.closest('.pb');if(pb){const x=pb.closest('li')?.querySelector('.sxw');if(x){x.hidden=!x.hidden;pb.setAttribute('aria-expanded',String(!x.hidden))}return}
   const bt=e.target.closest('.bpt');if(bt){const x=bt.nextElementSibling;if(x){x.hidden=!x.hidden;bt.setAttribute('aria-expanded',String(!x.hidden))}return}
@@ -116,7 +116,7 @@ document.addEventListener('click',async e=>{
   try{await DB.doc('picks/w'+wk).set({picks:obj});PICKS[wk]=obj;SAVEMSG=L('Gespeichert. Die App rechnet sofort neu; öffentlich sichtbar nach dem nächsten Daten-Update.','Saved. The app recalculates right away; publicly visible after the next data update.');compute();render()}
   catch(err){SAVEMSG=L('Speichern fehlgeschlagen','Saving failed')+' ('+(err&&err.code||'error')+').';e.target.disabled=false;$('#olmsg').textContent=SAVEMSG}
 });
-window.addEventListener('hashchange',()=>{closePop();if(!RESTORE)scrollTo(0,0);render()});
+window.addEventListener('hashchange',()=>{closePop();FOCUSME=false;if(!RESTORE)scrollTo(0,0);render()});
 document.addEventListener('input',e=>{if(e.target.id==='psq'){state.psq=e.target.value;$('#psres').innerHTML=hitList(e.target.value)}});
 let desk=null;
 async function installHook(){try{if(!desk)return;const s=await desk.install?.state?.();const el=$('#inst');if(!el)return;
@@ -132,7 +132,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
     const [d0,jn,pi,sch,bye,ex,ros]=await Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),get('jn',{}),get('pinfo',{}),get('sched',{}),get('bye',{}),get('extra',{}),get('roster',{})]);
     D=d0;stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);JN=jn||{};PINFO=pi||{};SCH=sch||{};BYE=bye||{};EX=ex||{};ROS=ros||{};for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9]);
     PICKS=JSON.parse(JSON.stringify(D.picks||{}));
-    compute();window.__ready=true;try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
+    compute();window.__ready=true;if(!location.hash||location.hash==='#'||location.hash==='#hub'&&!sessionStorage.getItem('ffl-sess')){state.week=null;FOCUSME=true;try{history.replaceState(null,'',location.pathname+location.search+'#woche')}catch(_){}}try{sessionStorage.setItem('ffl-sess','1')}catch(_){}try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
     // Zusatzdateien erst nach dem ersten Bild (sie werden für Statistiken, Profile, Historie und Waiver gebraucht)
     setTimeout(loadLazy,0);
   }catch(e){console.error(e);$('#app').innerHTML=`<p class="lead">${L('Die Ligadaten konnten nicht geladen werden.','The league data could not be loaded.')}</p><p class="orig" style="font-family:monospace;font-size:12px;white-space:pre-wrap">${esc(String(e&&e.message||e))}\n${esc(String(e&&e.stack||'').split('\n').slice(0,3).join('\n'))}</p><p><button onclick="try{localStorage.clear()}catch(_){}location.reload()">${L('Ansicht zurücksetzen und neu laden','Reset view and reload')}</button></p>`}

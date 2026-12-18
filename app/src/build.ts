@@ -228,7 +228,9 @@ export async function buildLeague(src: Source, opt: BuildOptions = {}) {
       const [mw0, stw] = await Promise.all([src.json(`matchups/w${w}`), src.json(`stats/w${w}`)]);
       if (!mw0) break;
       const mw = (applyLineups(w, mw0, LU, rp, R, P, log) as any[]).slice().sort((a, b) => a.roster_id - b.roster_id);
-      const played = !!stw && mw.some(x => x.points);
+      // fertig erst, wenn alle NFL-Spiele der Woche beendet sind (vorher: Prognose, die der Live-Modus überlagert)
+      const gw = ((SCH0 || []) as any[]).filter(g => g.week === w), allDone = !gw.length || gw.every(g => g.status === 'complete');
+      const played = !!stw && mw.some(x => x.points) && allDone;
       if (played) { CURW = w; po.push({ week: w, done: true, sides: mw.map(x => sideOf(x, stw, false)) }); }
       else {
         const pjw = await src.json(`proj/proj_w${w}`);

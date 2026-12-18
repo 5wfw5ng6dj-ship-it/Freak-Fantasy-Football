@@ -213,3 +213,4 @@ button.troster .ar{grid-row:1;grid-column:3;font-size:22px}
 #app .card.rgrp>h3.rgh{margin:0 0 2px!important;flex-wrap:nowrap;line-height:1.1}
 .rgh .rps{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
 #app .card.rgrp table{margin:0}
+h2 .rh2{font-size:.55em;font-weight:700;color:var(--mute);font-style:normal;white-space:nowrap}

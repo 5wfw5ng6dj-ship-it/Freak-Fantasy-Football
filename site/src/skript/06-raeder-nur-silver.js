@@ -12,7 +12,7 @@ function flowHTML(r,flip){
   const split=ps=>{const a=ps.filter(p=>!isPend(p)).sort((x,y)=>y[3]-x[3]),q=ps.filter(isPend).sort((x,y)=>pv(y)-pv(x));
     return {a,q,pos:a.reduce((s,p)=>s+Math.max(0,p[3]),0),net:a.reduce((s,p)=>s+p[3],0),pend:q.reduce((s,p)=>s+Math.max(0,pv(p)),0)}};
   const prep=r.duels.map(x=>({x,Ls:split(flip?x.dp:x.op),Rs:split(flip?x.op:x.dp)}));
-  const mx=Math.max(1,FLOWMX||0,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1';
+  const mx=Math.max(1,FLOWMX||0,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=84/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1',DK=document.documentElement.dataset.mode==='dark',PGL=DK?CL:CG,PGR=DK?CR:CG,PO=DK?.22:.4,PR=DK?.4:1;
   const tH=sd=>sd.a.concat(sd.q).reduce((y,p)=>y+Math.max(Math.max(0,pv(p))*k,25)+1,0),COL=Math.max(20,...prep.map(({Ls,Rs})=>Math.max(tH(Ls),tH(Rs),(Ls.pos+Ls.pend)*k,(Rs.pos+Rs.pend)*k)));
   return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
     const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
@@ -26,15 +26,15 @@ function flowHTML(r,flip){
     let accP=bb-bl,accA=bb-Ls.pos*k;
     const hitP=(o,x0,w,off)=>{const kk='b'+(BKN++);BKP[kk]=o.p;return `<rect data-fbkp="${kk}" x="${x0}" y="${off+o.y}" width="${w}" height="${Math.max(o.h,25)+1}" style="fill:transparent;cursor:pointer"/>`};
     la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);s+=hitP(o,vx,122-vx,offL);
-      if(o.h>0){const c=o.pe?CG:CL;s+=`<rect x="118" y="${ny}" width="4" height="${o.h}" style="fill:${c}"/>`;if(o.pe){s+=rib(122,ny,ny+o.h,162,accP,accP+o.h,CG,.4);accP+=o.h}else{s+=rib(122,ny,ny+o.h,162,accA,accA+o.h,CL);accA+=o.h}}});
+      if(o.h>0){const c=o.pe?PGL:CL;s+=`<rect x="118" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(122,ny,ny+o.h,162,accP,accP+o.h,PGL,PO);accP+=o.h}else{s+=rib(122,ny,ny+o.h,162,accA,accA+o.h,CL);accA+=o.h}}});
     let acrP=bb-br,acrA=bb-Rs.pos*k;
     ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR);
-      if(o.h>0){const c=o.pe?CG:CR;s+=`<rect x="238" y="${ny}" width="4" height="${o.h}" style="fill:${c}"/>`;if(o.pe){s+=rib(198,acrP,acrP+o.h,238,ny,ny+o.h,CG,.4);acrP+=o.h}else{s+=rib(198,acrA,acrA+o.h,238,ny,ny+o.h,CR);acrA+=o.h}}});
+      if(o.h>0){const c=o.pe?PGR:CR;s+=`<rect x="238" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(198,acrP,acrP+o.h,238,ny,ny+o.h,PGR,PO);acrP+=o.h}else{s+=rib(198,acrA,acrA+o.h,238,ny,ny+o.h,CR);acrA+=o.h}}});
     const bar=(x0,sd,tot,c,op)=>{const yT=bb-tot,ha=sd.pos*k,hp=sd.pend*k;let o='';
       if(ha>0)o+=`<rect x="${x0}" y="${yT+hp}" width="16" height="${ha}" rx="1.5" style="fill:${c};opacity:${op}"/>`;
-      if(hp>0)o+=`<rect x="${x0}" y="${yT}" width="16" height="${hp}" rx="1.5" style="fill:${CG};opacity:.75"/>`;
+      if(hp>0)o+=`<rect x="${x0}" y="${yT}" width="16" height="${hp}" rx="1.5" style="fill:${DK?c:CG};opacity:${DK?.32:.75}"/>`;
       if(ha<=0&&hp<=0)o+=`<rect x="${x0}" y="${bb-1}" width="16" height="1" style="fill:${c}"/>`;
-      const neg=(sd.pos-Math.max(0,sd.net))*k;if(neg>.5)o+=`<rect x="${x0+.5}" y="${yT+hp+.5}" width="15" height="${Math.max(0,neg-1)}" style="fill:#fff;opacity:.8;stroke:${c};stroke-dasharray:2 1.5;stroke-width:.8"/>`;return o};
+      const neg=(sd.pos-Math.max(0,sd.net))*k;if(neg>.5)o+=`<rect x="${x0+.5}" y="${yT+hp+.5}" width="15" height="${Math.max(0,neg-1)}" style="fill:${DK?'#0a0a0c':'#fff'};opacity:.8;stroke:${c};stroke-dasharray:2 1.5;stroke-width:.8"/>`;return o};
     s+=bar(162,Ls,bl,CL,winL?1:.45)+bar(182,Rs,br,CR,winL?.45:1);
     {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,11)+22;s+=`<rect x="${180-dw/2}" y="-3" width="${dw}" height="17" rx="8.5" style="fill:#0a0a0c"/><text x="180" y="9.5" text-anchor="middle" style="fill:#fff;font:800 11px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
     const SL=FLOWLIVE?Ls.net:(flip?x.D:x.O),SR=FLOWLIVE?Rs.net:(flip?x.O:x.D);

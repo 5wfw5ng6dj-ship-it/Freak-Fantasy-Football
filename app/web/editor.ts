@@ -255,19 +255,19 @@ export async function openEditor(o: {
     const c: Record<string, number> = {}; for (const q of op.p as any[]) { const g = G[q[1]] || G[q[2]]; if (g) c[g] = (c[g] || 0) + 1; }
     const nm = teams.find(t => t.id === op.t)?.mgr || T('Gegner', 'Opponent');
     const chip = (g: string, off: boolean) => `<button type="button" class="oc ${off ? 'o' : 'd'}" data-oppg="${g}" aria-label="${T('Gegner-Spieler', 'Opponent players')} ${g}"><b>${c[g] || 0}</b> ${g}</button>`;
-    return `<div class="opprow" aria-label="${T('Aufstellung des Gegners', 'Opponent lineup')}"><span class="on">${T('Gegner', 'Opp.')} <b>${esc(nm)}</b></span><span class="grp">${['QB', 'RB', 'TE', 'WR'].map(g => chip(g, true)).join('')}</span><span class="grp">${['DL', 'LB', 'DB'].map(g => chip(g, false)).join('')}</span></div>`;
+    return `<div class="opprow" aria-label="${T('Aufstellung des Gegners', 'Opponent lineup')}"><span class="on">${T('Gegner', 'Opp.')} <b>${esc(nm)}</b></span><span class="ochips">${['QB', 'RB', 'TE', 'WR'].map(g => chip(g, true)).join('')}${['DL', 'LB', 'DB'].map(g => chip(g, false)).join('')}</span></div>`;
   }
   // Positionsgruppe eines Eintrags [name, pos, gruppe, pkt, …] fein (RB und TE getrennt) bzw. Duell-Gruppe
   const GF: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', QB: 'QB', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
   const fineOf = (q: any[]) => GF[q[1]] || ({ RBTE: 'RB', WR: 'WR', QB: 'QB', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || '';
   const duelOf = (q: any[]) => ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || ''] || '';
   /** schmales Pop-up an einem Element (Gegnerkasten oder Positions-Chip) */
-  function popAt(anchor: HTMLElement, key: string, color: string, html: string, alignRight = false) {
+  function popAt(anchor: HTMLElement, key: string, color: string, html: string, alignRight = false, full = false) {
     const was = root.querySelector('.opp-pop') as HTMLElement | null; was?.remove(); if (was && was.dataset.k === key) return;
     const pop = document.createElement('div'); pop.className = 'opp-pop'; pop.dataset.k = key; pop.style.setProperty('--pc', color); pop.innerHTML = html;
     const host = root.querySelector('.ffe-in') as HTMLElement, hr = host.getBoundingClientRect(), br = anchor.getBoundingClientRect();
     host.appendChild(pop);
-    const w = Math.min(290, hr.width - 16), left = alignRight ? Math.max(8, br.right - hr.left - w) : Math.max(8, Math.min(br.left - hr.left + br.width / 2 - w / 2, hr.width - w - 8));
+    const w = full ? hr.width - 16 : Math.min(290, hr.width - 16), left = full ? 8 : alignRight ? Math.max(8, br.right - hr.left - w) : Math.max(8, Math.min(br.left - hr.left + br.width / 2 - w / 2, hr.width - w - 8));
     pop.style.width = w + 'px'; pop.style.left = left + 'px'; pop.style.top = (br.bottom - hr.top + 6) + 'px';
     // Tippen daneben schließt nur das Pop-up (löst nichts darunter aus)
     const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', swallow, true); };
@@ -319,7 +319,7 @@ export async function openEditor(o: {
       ${row(T('Kader-Stärke', 'Roster strength'), f1(avgSt), `${RA.length} ${T('im Kader', 'on roster')} · Ø ${f1(avgAll)} ${T('alle', 'all')} · Ø ${f1(avgSt)} ${T('Starter', 'starters')} (${T('Saison, pro Spiel', 'season, per game')})`)}
       ${row(T('Ligavergleich', 'League comparison'), rkS != null ? `${rkS}/${nS}` : '–', `${T('Ø-Rang', 'Avg rank')} ${rkS != null ? `${rkS}/${nS}` : '–'}${me ? ` · ${me.w}/${me.n} ${PD!.off ? T('Duelle gewonnen', 'duels won') : T('gestoppt', 'stopped')} (${T('Rang', 'rank')} ${rkD}/${nD})` : ''}`)}
       ${row(T('Spätester Spieler', 'Plays last'), '', esc(lastTxt))}
-      </ul>`);
+      </ul>`, false, true);
   }
   function oppSide() {
     for (const g of nxt.games as any[][]) { const i = g.findIndex(sd => sd.t === rid); if (i >= 0) return g[1 - i]; }
@@ -579,7 +579,9 @@ export async function openEditor(o: {
     const kIdx = idx(['K']), op0 = oppSide();
     const kOpp = op0 && has ? (() => { const pu = +op0.pu || 0, fd = +op0.fd || 0, n = pu + fd;
       return `<div class="lu-side"><div class="lu-ob kdef" style="--pc:${PCOL.DEF}" title="${T('Projizierte Stops der gegnerischen DEF', 'Projected stops of the opposing DEF')}: ${f1(pu)} ${T('erzwungene Punts', 'forced punts')} + ${f1(fd)} ${T('4th-Down-Stops', '4th-down stops')} = ${f1(+op0.st || 0)} ${T('Pkt.', 'pts')}"><span class="lu-cn"><span class="lu-on">${T('Gegner-DEF', 'Opp. DEF')}</span><b>${esc(op0.def || '–')}</b></span><span class="lu-pt"><b>${f1(n)}</b><small>${T('proj. Stops', 'proj. stops')}</small></span></div></div>`; })() : '';
-    const kBlk = kIdx.length ? `<div class="lu-b"><div class="lu-bw"><div class="lst">${kIdx.map(row).join('')}</div>${kOpp}</div></div>` : '';
+    const kMe = kIdx.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), kSt = op0 ? +op0.st || 0 : 0;
+    const kMeter = op0 && has ? `<div class="lu-me ${kMe >= kSt ? 'win' : kMe >= .7 * kSt ? 'close' : 'lose'}" title="${T('Kicker', 'Kicker')} ${f1(kMe)} · ${T('Stop-Punkte der Gegner-DEF', 'opp. DEF stop points')} ${f1(kSt)}"><small>${f1(kMe)}</small><span class="tr"><i style="height:${(kSt > 0 ? Math.min(1, kMe / kSt) * 100 : 100).toFixed(1)}%"></i></span></div>` : '';
+    const kBlk = kIdx.length ? `<div class="lu-b"><div class="lu-bw m"><div class="lst">${kIdx.map(row).join('')}</div>${kOpp.replace('<div class="lu-side">', `<div class="lu-side">${kMeter}`)}</div></div>` : '';
     h += `<div class="lu-d"><h3 class="lu-h">${T('Kicker & Team-Defense', 'Kicker & team defense')}</h3>${kBlk}${blk('', ['DEF'], [])}</div>`;
     return `<div class="lineup">${h}</div>`;
   }
@@ -773,7 +775,7 @@ function injectCss() {
 #ffe .lu-bw.m{display:flex;align-items:stretch}
 #ffe .lu-bw.m>.lst{flex:1 1 0;min-width:0}
 #ffe .lu-op{display:flex;gap:4px;flex:0 1 0;min-width:0;width:0;margin-left:-8px;overflow:hidden;opacity:0;cursor:pointer;transition:flex-grow .35s ease,opacity .25s ease,margin .35s ease}
-#ffe .lu-bw.open>.lu-op{flex:1 1 36px;opacity:1;margin-left:-4px}
+#ffe .lu-bw.open>.lu-op{flex:1 1 11px;opacity:1;margin-left:-4px}
 #ffe .lu-op .lst{flex:1 1 0;min-width:0;align-self:start}
 #ffe .lu-ob{transition:width .35s ease,opacity .2s ease,padding .35s ease,border-width .35s ease}
 #ffe .lu-bw.open .lu-ob{width:0;padding:0;border-width:0;opacity:0;overflow:hidden}
@@ -789,8 +791,8 @@ function injectCss() {
 #ffe .orow .sb{display:flex;align-items:center;justify-content:center;min-height:26px;border-radius:7px;background:var(--pc);color:#14171c}#ffe .orow .sb b{font:900 10.5px system-ui,sans-serif}
 #ffe .orow .pp{font:800 14.5px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .orow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
 #ffe .lu-me.opm .tr i{background:var(--k-mute,#8a919c)}
-#ffe .lu-bw.open .lu-side{gap:0}#ffe .lu-bw.open>.lu-op{margin-left:-6px;gap:0}
-#ffe .lu-bw.open .lu-me{gap:6px;width:32px}#ffe .lu-bw.open .lu-me small{font-size:9px;margin-top:2px}
+#ffe .lu-bw.open .lu-side{gap:0}#ffe .lu-bw.open>.lu-op{margin-left:-4px;gap:4px}
+
 #ffe .lu-bw.open .lrow{gap:4px;padding-right:4px}#ffe .orow{gap:4px;padding-left:4px}
 #ffe .lu-bw.open .lrow .snm span,#ffe .orow .pn b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ffe .lu-bw.open .lrow .pn b,#ffe .orow .pn b{font-size:13px;line-height:1.15}
@@ -854,7 +856,15 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .opp-pop .n{flex:1;min-width:0;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .opp-pop .n small{display:block;font-weight:500;font-size:11px;color:var(--k-mute,#6b7280)}#ffe .opp-pop li b{font:900 italic 14px Inter,sans-serif;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .opp-pop li b.act{font-style:normal;color:var(--k-ink,#14171c)}
 #ffe .lu-ob{cursor:pointer}#ffe .opp-pop .n .pkpos{display:inline-block;font-style:normal;font-weight:800;font-size:9.5px;line-height:1.1;padding:1px 4px;margin:0 5px 0 0!important;border-radius:4px;background:var(--pc);color:#14171c;vertical-align:1px}#ffe .opp-pop .vd{font:800 11px Inter,sans-serif!important;padding:2px 7px;border-radius:6px}#ffe .opp-pop .vd.s{background:#fde2e4;color:#b3001b}#ffe .opp-pop .vd.m{background:var(--k-surface2,#eef0f3);color:var(--k-ink,#14171c)}#ffe .opp-pop .vd.w{background:#dcf5e6;color:#0b7a3e}
 #ffe .opp-pop p{margin:4px 0 0;font-size:11px;color:var(--k-mute,#6b7280)}
-#ffe .opprow .oc b{font-size:15px}#ffe .opprow{gap:6px 8px}#ffe .opprow .grp{gap:4px;flex-wrap:nowrap}#ffe .opprow .oc{padding:4px 6px;gap:3px;font-size:12px;min-height:28px}#ffe .opprow .oc b{font-size:14px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
+#ffe .opprow .oc b{font-size:15px}
+#ffe .lu-bw.m{margin-top:16px}
+#ffe .lu-me{position:relative;width:7px!important;gap:0!important}
+#ffe .lu-me small{position:absolute;top:-15px;right:-1px;font-size:10px!important}
+#ffe .lu-me.opm small{right:auto;left:-1px}#ffe .lu-op{padding-top:16px;margin-top:-16px}
+#ffe .lu-me .tr{flex:1;width:7px!important;border-radius:4px}
+#ffe .opprow .ochips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) repeat(3,minmax(0,1fr));gap:5px;width:100%}
+#ffe .opprow .ochips .oc{justify-content:center;width:100%;padding:4px 2px!important;min-width:0}
+#ffe .opprow .ochips .oc.d:nth-child(5){margin-left:6px;width:calc(100% - 6px)}#ffe .opprow{gap:6px 8px}#ffe .opprow .grp{gap:4px;flex-wrap:nowrap}#ffe .opprow .oc{padding:4px 6px;gap:3px;font-size:12px;min-height:28px}#ffe .opprow .oc b{font-size:14px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
 #ffe .fld{--pb-bg:#f7f4ea;--pb-grid:rgba(40,70,120,.13);--pb-grid2:rgba(40,70,120,.22);--pb-ink:#1b2431;--pb-mute:#667083;--pb-route:rgba(209,0,31,.55)}
 html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);--pb-grid2:rgba(235,245,238,.18);--pb-ink:#eef3ef;--pb-mute:#a9b6ae;--pb-route:rgba(255,120,130,.6)}
 #ffe .z.d.hint circle.hit,#ffe .z.d.ok circle.hit,#ffe .z.d.over circle.hit{stroke-opacity:1}

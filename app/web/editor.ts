@@ -3,7 +3,7 @@
  * Kaderplätze ziehen, dazu die OL-Wahl als ganze Line oder bis zu fünf einzelne OL-Spieler.
  * Gespeichert wird vorerst nur im Browser; mit Datenbank-Anbindung wandert das in save_lineup/save_ol_pick.
  */
-import { normProj, pts, scoringWith, type Sc } from '../src/scoring.js';
+import { normProj, pts, scoringWith, defWeights, type Sc } from '../src/scoring.js';
 import { slotOk, validateLineup, type Lineups } from '../src/lineup.js';
 import { optimize, type Group, type OptInput } from '../src/optimize.js';
 import { olPlayers, validateOLPick, OL_SLOTS, OL_SLOT_NAME, OL_PLAYERS_ENABLED, type OLPick, type OLPlayer } from '../src/olpick.js';
@@ -113,9 +113,12 @@ export async function openEditor(o: {
   const proj = (pid: string) => { const p = P[pid]; if (!p || !pj) return null; const s = normProj(pj[pid]); if (!s || !Object.keys(s).length) return null; const g = GROUP[p.position]; return pts(s, g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SCG[g] || SC); };
   const ACT = (await src.json(`stats/w${week}`)) || {}, DONE = new Set<string>(nxt.done || []);
   const scOf = (pid: string) => { const g = GROUP[posOf(pid)]; return g === 'QB' ? QBS : ['RB', 'WR', 'TE'].includes(g) ? SKILL : SCG[g] || SC; };
-  /** Erzielte Punkte, wenn das Spiel vorbei ist, sonst Prognose. DEF zeigt keine Punkte (zählt nur über Stops und Big Plays). */
+  /** Erzielte Punkte, wenn das Spiel vorbei ist, sonst Prognose. DEF: nur Big Plays (zählen direkt), mit den Gewichten der Liga wie in der Berechnung */
+  const BPW = defWeights(data.scoringOverride);
+  const defPts = (s: any) => s ? pts(normProj(s) as any, BPW) : null;
   const ptsOf = (pid: string): { v: number; act: boolean } | null => {
-    if (!pid || pid === '0' || posOf(pid) === 'DEF') return null;
+    if (!pid || pid === '0') return null;
+    if (posOf(pid) === 'DEF') { const tm = teamOf(pid); if (DONE.has(tm)) return { v: defPts(ACT[pid] || ACT[tm]) ?? 0, act: true }; const v = pj ? defPts(pj[pid] || pj[tm]) : null; return v == null ? null : { v, act: false }; }
     if (DONE.has(teamOf(pid))) return { v: ACT[pid] ? pts(ACT[pid], scOf(pid)) : 0, act: true };
     const v = proj(pid); return v == null ? null : { v, act: false };
   };
@@ -231,7 +234,6 @@ export async function openEditor(o: {
   }
 
   // ---------- Optimierer ----------
-  const BPW: Record<string, number> = { int: 2, fum_rec: 2, ff: 1, safe: 4, blk_kick: 2, def_td: 6, st_td: 6 };
   const OFFG: Record<string, Group> = { QB: 'QB', RB: 'RBTE', FB: 'RBTE', TE: 'RBTE', WR: 'WR' };
   const groupOfSlot = (slot: string, pid: string): Group | null => {
     if (slot === 'DEF' || posOf(pid) === 'DEF') return null;
@@ -252,8 +254,31 @@ export async function openEditor(o: {
     const G: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
     const c: Record<string, number> = {}; for (const q of op.p as any[]) { const g = G[q[1]] || G[q[2]]; if (g) c[g] = (c[g] || 0) + 1; }
     const nm = teams.find(t => t.id === op.t)?.mgr || T('Gegner', 'Opponent');
-    const chip = (g: string, off: boolean) => `<span class="oc ${off ? 'o' : 'd'}"><b>${c[g] || 0}</b> ${g}</span>`;
+    const chip = (g: string, off: boolean) => `<button type="button" class="oc ${off ? 'o' : 'd'}" data-oppg="${g}" aria-label="${T('Gegner-Spieler', 'Opponent players')} ${g}"><b>${c[g] || 0}</b> ${g}</button>`;
     return `<div class="opprow" aria-label="${T('Aufstellung des Gegners', 'Opponent lineup')}"><span class="on">${T('Gegner', 'Opp.')} <b>${esc(nm)}</b></span><span class="grp">${['RB', 'TE', 'WR'].map(g => chip(g, true)).join('')}</span><span class="grp">${['DL', 'LB', 'DB'].map(g => chip(g, false)).join('')}</span></div>`;
+  }
+  /** schmales Pop-up unter dem Positions-Chip: aufgestellte Gegner dieser Position mit Punkten (Prognose bzw. erzielt) und Spielzeit */
+  function oppPop(btn: HTMLElement) {
+    const was = root.querySelector('.opp-pop'); was?.remove(); if (was && (was as HTMLElement).dataset.g === btn.dataset.oppg) return;
+    const op = oppSide(); if (!op || !Array.isArray(op.p)) return;
+    const G: Record<string, string> = { RB: 'RB', FB: 'RB', TE: 'TE', WR: 'WR', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+    const g = btn.dataset.oppg!, ids = ((R as any[]).find(r => r.roster_id === op.t)?.players || []) as string[];
+    const team = (n: string) => { for (const id of ids) { const x = P[id]; if (x && (x.full_name === n || `${x.first_name} ${x.last_name}` === n)) return x.team || ''; } return ''; };
+    const list = (op.p as any[]).filter(q => (G[q[1]] || G[q[2]]) === g).sort((a, b) => (+b[3] || 0) - (+a[3] || 0));
+    const rows = list.map(q => { const tm = team(q[0]), st = KICK[tm]?.st || 'pre', kt = kickTxt(tm);
+      return `<li><span class="n">${esc(short(q[0]))}${q[5] ? ` <em class="lu-inj">${esc(String(q[5]))}</em>` : ''}<small>${esc(tm || 'FA')}${kt ? ` · ${st === 'pre' ? '⏱' : '🔒'} ${esc(kt)}` : ''}</small></span><b class="${st === 'post' ? 'act' : ''}">${f1(+q[3] || 0)}</b></li>`; }).join('');
+    const sum = list.reduce((x, q) => x + (+q[3] || 0), 0);
+    const pop = document.createElement('div'); pop.className = 'opp-pop'; pop.dataset.g = g; pop.style.setProperty('--pc', PCOL[g] || '#c9ced6');
+    pop.innerHTML = `<div class="h"><b>${g}</b> ${T('beim Gegner', 'opponent')}<span>${f1(sum)}</span></div>${rows ? `<ul>${rows}</ul>` : `<p>${T('Niemand aufgestellt', 'Nobody in the lineup')}</p>`}<p class="f">${T('Punkte: grau = Prognose, schwarz = erzielt', 'Points: gray = projection, bold = scored')}</p>`;
+    const host = root.querySelector('.ffe-in') as HTMLElement, hr = host.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    host.appendChild(pop);
+    const w = Math.min(280, hr.width - 16), left = Math.max(8, Math.min(br.left - hr.left + br.width / 2 - w / 2, hr.width - w - 8));
+    pop.style.width = w + 'px'; pop.style.left = left + 'px'; pop.style.top = (br.bottom - hr.top + 6) + 'px';
+    // Tippen daneben schließt nur das Pop-up (löst nichts darunter aus)
+    const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', swallow, true); };
+    const off = (e: Event) => { if (!pop.isConnected) return document.removeEventListener('pointerdown', off, true); if (pop.contains(e.target as Node)) return;
+      pop.remove(); document.removeEventListener('pointerdown', off, true); if (!(e.target as Element)?.closest?.('[data-oppg]')) { e.stopPropagation(); document.addEventListener('click', swallow, true); setTimeout(() => document.removeEventListener('click', swallow, true), 600); } };
+    setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
   }
   function oppSide() {
     for (const g of nxt.games as any[][]) { const i = g.findIndex(sd => sd.t === rid); if (i >= 0) return g[1 - i]; }
@@ -341,7 +366,8 @@ export async function openEditor(o: {
   function chip(pid: string, extraCls = '') {
     const p = P[pid] || {}, pos = posOf(pid), tm = teamOf(pid), pr = proj(pid), bye = tm && !playing.has(tm), lk = locked(pid);
     const inj = p.injury_status ? `<i class="inj">${esc(p.injury_status)}</i>` : '';
-    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
+    const gs = pos === 'DEF' ? ['DEF'] : posList(pid).map(x => GROUP[x] || x).filter((x, k, a) => a.indexOf(x) === k), pt = ptsOf(pid);
+    return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" style="--pc:${PCOL[gs[0]] || '#c9ced6'}" data-pid="${esc(pid)}"><b class="cn">${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${gs.map(g => `<i class="pkpos" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</i>`).join('')} ${esc(tm || 'FA')}${bye ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}</small>${inj}<span class="pr">${pt ? f1(pt.v) : pr == null ? '–' : f1(pr)}</span></button>`;
   }
 
   /** Automatisch speichern (Server oder Browser), kurz nach jeder Änderung; keine Neuberechnung währenddessen */
@@ -473,16 +499,16 @@ export async function openEditor(o: {
       const n = gs.reduce((a, g) => a + (c[g] || 0), 0), nm = gs.map(g => GNAME[g]?.[0] || g).join(' / ');
       const sum = gs.reduce((a, g) => a + (pt[g] || 0), 0), nf = gs.reduce((a, g) => a + (fin[g] || 0), 0);
       const lab = nf === 0 ? T('Prog.', 'proj.') : nf >= n ? T('Pkt.', 'pts') : T('Pkt.+Prog.', 'pts+proj');
-      return `<div class="lu-ob" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Gegner in diesem Duell', 'Opponent in this duel')}"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span><span class="lu-dots" title="${T('● gespielt · ◐ läuft · ○ spielt noch', '● played · ◐ live · ○ to play')}">${gs.flatMap(g => sts[g] || []).sort((a, b) => ['post', 'in', 'pre'].indexOf(a) - ['post', 'in', 'pre'].indexOf(b)).slice(0, 8).map(st => `<i class="s-${st}"></i>`).join('')}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
+      return `<div class="lu-ob" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Gegner in diesem Duell', 'Opponent in this duel')}"><span class="lu-cn"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span></span><span class="lu-dots" title="${T('● gespielt · ◐ läuft · ○ spielt noch', '● played · ◐ live · ○ to play')}">${gs.flatMap(g => sts[g] || []).sort((a, b) => ['post', 'in', 'pre'].indexOf(a) - ['post', 'in', 'pre'].indexOf(b)).slice(0, 8).map(st => `<i class="s-${st}"></i>`).join('')}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
     };
     const idx = (gs: string[]) => slots.map((_, i) => i).filter(i => gs.includes(grpOf(i)));
     // Strich links vom Gegnerkasten: eigene Punkte (erzielt bzw. Prognose) im Verhältnis zum Gegner; voll = du punktest bzw. stoppst ihn
     const meter = (a: number[], opp: string[]) => {
       if (!has) return '';
       const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = opp.reduce((x, g) => x + (pt[g] || 0), 0);
-      // grün: vorn · gelb: hinten, aber höchstens eine Standardabweichung · rot: weiter dahinter
+      // grün: vorn · gelb: hinten, Chance mindestens 30 % · rot: Chance unter 30 %
       const v2 = a.reduce((x, i) => { const q = ptsOf(starters[i]); return q ? x + sdOf(q.v, q.act ? 'post' : KICK[teamOf(starters[i])]?.st || 'pre') ** 2 : x; }, 0) + opp.reduce((x, g) => x + (vr[g] || 0), 0);
-      const sd = Math.sqrt(v2), win = me >= ov, cls = win ? 'win' : ov - me <= sd ? 'close' : 'lose', pw = sd > 0 ? PHI((me - ov) / sd) : win ? 1 : 0;
+      const sd = Math.sqrt(v2), win = me >= ov, pw = sd > 0 ? PHI((me - ov) / sd) : win ? 1 : 0, cls = win ? 'win' : pw >= .3 ? 'close' : 'lose';
       const fr = ov > 0 ? Math.min(1, me / ov) : 1;
       return `<div class="lu-me ${cls}" title="${T('Deine Punkte', 'Your points')} ${f1(me)} · ${T('Gegner', 'Opponent')} ${f1(ov)} · ${T('Streuung', 'Std. dev.')} ±${f1(sd)} · ${T('Chance', 'Chance')} ${Math.round(pw * 100)} %"><small>${f1(me)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div>`;
     };
@@ -526,7 +552,7 @@ export async function openEditor(o: {
       <div class="grid">
         <div class="main">${oppRow()}${listHtml()}</div>
         <div class="side">
-          <div class="bench z" data-bench="1"><h3>${T('Bank', 'Bench')}</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || `<p class="note">${T('Alle Spieler stehen auf dem Feld.', 'All players are on the field.')}</p>`}${roster().ex.length ? `<p class="note">${T('Taxi Squad und IR (nicht startberechtigt)', 'Taxi squad and IR (not eligible)')}: ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
+          <div class="bench z" data-bench="1"><h3>${T('Bank', 'Bench')}</h3>${groups.map(([g, a]) => `<div class="grp"><span class="gl" style="--pc:${PCOL[g] || '#c9ced6'}">${g}</span><div class="chips">${a.map(p => chip(p)).join('')}</div></div>`).join('') || `<p class="note">${T('Alle Spieler stehen auf dem Feld.', 'All players are on the field.')}</p>`}${roster().ex.length ? `<p class="note">${T('Taxi Squad und IR (nicht startberechtigt)', 'Taxi squad and IR (not eligible)')}: ${roster().ex.map(p => esc(short(nameOf(p)))).join(', ')}</p>` : ''}</div>
           <div class="olbox"><h3>Offensive Line</h3>
             ${week >= (data.olAutoFrom ?? 99) ? (() => { const qi = slots.indexOf('QB'), t = qi >= 0 ? teamOf(starters[qi]) : '', g = t ? OLP[t] : null; return `<p class="note">${t ? T(`Automatisch die Line deines Quarterbacks: <b>${esc(t)}</b>`, `Automatically your quarterback's line: <b>${esc(t)}</b>`) + (g ? ` · Pass ${f1(g.gp)} · ${T('Lauf', 'Run')} ${f1(g.gr)}` : '') : T('Automatisch die Line deines Quarterbacks – stell einen QB auf.', 'Automatically your quarterback\'s line – start a QB.')}</p>`; })() : `${OL_PLAYERS_ENABLED ? `<div class="seg" role="tablist"><button data-olk="team" class="${ol.kind === 'team' ? 'on' : ''}">${T('Ganze Line', 'Whole line')}</button><button data-olk="players" class="${ol.kind === 'players' ? 'on' : ''}">${T('Einzelne Spieler', 'Single players')}</button></div>` : ''}
             ${ol.kind === 'team'
@@ -568,6 +594,7 @@ export async function openEditor(o: {
   function bind() {
     root.querySelector('.x')?.addEventListener('click', close);
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
+    root.querySelectorAll<HTMLElement>('[data-oppg]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); oppPop(b); }));
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen.', 'Sleeper lineup applied.'); render(); });
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));
     root.querySelector('#ffe-olt')?.addEventListener('change', e => { ol = { kind: 'team', team: (e.target as HTMLSelectElement).value }; render(); });
@@ -600,7 +627,7 @@ export async function openEditor(o: {
     const s = srcOf(el);
     if (!s) { if (!tapTarget(el) && (el as HTMLElement).dataset.slot != null) openPicker(+(el as HTMLElement).dataset.slot!); return; }
     // gesperrt: Profil über den Namen bleibt erreichbar, nur Tauschen und Ziehen sind gesperrt
-    if (!s.ol && locked(s.pid)) { if (s.from != null && (ev.target as Element | null)?.closest?.('.lrow .pn')) { const x1 = ev.clientX, y1 = ev.clientY; window.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x1, e.clientY - y1) < 8) setTimeout(() => openProfile(s.pid), 0); }, { once: true }); return; } msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
+    if (!s.ol && locked(s.pid)) { if ((ev.target as Element | null)?.closest?.('.lrow .pn, .chip .cn')) { const x1 = ev.clientX, y1 = ev.clientY; window.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x1, e.clientY - y1) < 8) setTimeout(() => openProfile(s.pid), 0); }, { once: true }); return; } msg = T('Gesperrt: Das Spiel hat schon begonnen.', 'Locked: the game has already started.'); render(); return; }
     ev.preventDefault();
     const x0 = ev.clientX, y0 = ev.clientY; let ghost: HTMLDivElement | null = null, over: Element | null = null;
     const zones = () => root.querySelectorAll(s.ol ? 'g[data-ol]' : '[data-slot]');
@@ -626,6 +653,7 @@ export async function openEditor(o: {
       root.classList.remove('dragging');
       if (!ghost) { // kein Ziehen: antippen = auswählen bzw. Ausgewählten hier einsetzen
         if (sel && tapTarget(el)) return;
+        if ((ev.target as Element | null)?.closest?.('.chip .cn')) { openProfile(s.pid); return; }
         if (s.from != null) { if ((ev.target as Element | null)?.closest?.('.lrow .pn')) openProfile(s.pid); else openPicker(s.from); return; }
         sel = sel === (s.ol ? 'ol:' : '') + s.pid ? null : (s.ol ? 'ol:' : '') + s.pid; msg = sel ? T('Jetzt den Platz antippen.', 'Now tap the slot.') : ''; render(); return;
       }
@@ -686,7 +714,7 @@ function injectCss() {
 #ffe .lu-bw.m>.lst{align-self:start}
 /* Kasten und Strich: mindestens so hoch wie ihr Inhalt, sonst so hoch wie die Spielerliste daneben */
 #ffe .lu-side{display:flex;gap:4px;align-items:stretch;align-self:stretch;min-height:88px}
-#ffe .lu-side .lu-ob{justify-content:center}
+#ffe .lu-side .lu-ob{justify-content:space-evenly}#ffe .lu-ob .lu-cn{display:flex;flex-direction:column;align-items:center;gap:1px}
 #ffe .lu-me{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0}
 #ffe .lu-me small{font:800 9.5px/1 system-ui,sans-serif;color:var(--k-ink,#14171c);font-variant-numeric:tabular-nums;white-space:nowrap}
 #ffe .lu-me .tr{position:relative;flex:1;width:5px;border-radius:3px;background:var(--k-line,#dde0e6);overflow:hidden}
@@ -733,6 +761,12 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .opprow .on{flex:1 1 100%;color:var(--k-mute,#6b7280)}#ffe .opprow .on b{color:var(--k-ink,#14171c)}
 #ffe .opprow .grp{display:flex;gap:6px}
 #ffe .opprow .oc{display:inline-flex;align-items:baseline;gap:4px;min-height:30px;padding:4px 10px;border-radius:8px;font-weight:700;font-size:12.5px;background:var(--k-surface2,#f1f3f6);color:var(--k-ink,#14171c);border:1px solid var(--k-line,#dde0e6)}
+#ffe .opprow .oc{cursor:pointer;font-family:inherit}#ffe .opprow .oc:hover{border-color:var(--k-ink,#14171c)}
+#ffe .ffe-in{position:relative}#ffe .opp-pop{position:absolute;z-index:4;background:var(--k-surface,#fff);color:var(--k-ink,#14171c);border:1px solid var(--k-line,#dde0e6);border-top:4px solid var(--pc);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:8px 10px;font-size:13px}
+#ffe .opp-pop .h{display:flex;align-items:baseline;gap:5px;font-weight:700;margin-bottom:4px}#ffe .opp-pop .h b{padding:1px 6px;border-radius:5px;background:var(--pc);color:#14171c;font-size:12px}#ffe .opp-pop .h span{margin-left:auto;font:800 14px Inter,sans-serif}
+#ffe .opp-pop ul{list-style:none;margin:0;padding:0}#ffe .opp-pop li{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--k-line,#eceef2)}#ffe .opp-pop li:first-child{border-top:0}
+#ffe .opp-pop .n{flex:1;min-width:0;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .opp-pop .n small{display:block;font-weight:500;font-size:11px;color:var(--k-mute,#6b7280)}#ffe .opp-pop li b{font:900 italic 14px Inter,sans-serif;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .opp-pop li b.act{font-style:normal;color:var(--k-ink,#14171c)}
+#ffe .opp-pop p{margin:4px 0 0;font-size:11px;color:var(--k-mute,#6b7280)}
 #ffe .opprow .oc b{font-size:15px}#ffe .opprow .oc.o b{color:#d1001f}#ffe .opprow .oc.d b{color:#0b8f80}
 #ffe .fld{--pb-bg:#f7f4ea;--pb-grid:rgba(40,70,120,.13);--pb-grid2:rgba(40,70,120,.22);--pb-ink:#1b2431;--pb-mute:#667083;--pb-route:rgba(209,0,31,.55)}
 html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);--pb-grid2:rgba(235,245,238,.18);--pb-ink:#eef3ef;--pb-mute:#a9b6ae;--pb-route:rgba(255,120,130,.6)}
@@ -745,6 +779,8 @@ html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);-
 #ffe .bench{border-radius:14px;padding:10px;background:var(--k-surface,#fff);border:2px solid transparent}#ffe .bench.ok{border-color:#ffb400}#ffe .bench.over{background:var(--k-surface,#fff)8e6}
 #ffe .grp{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;margin-bottom:8px}#ffe .gl{font:800 12px Inter,sans-serif;color:var(--k-mute,#6b7280);padding-top:10px}
 #ffe .chips{display:flex;flex-direction:column;gap:6px}
+#ffe .gl{align-self:start;justify-self:start;margin-top:8px;padding:3px 6px!important;border-radius:6px;background:var(--pc);color:#14171c!important;line-height:1.1}
+#ffe .chip{border-left:5px solid var(--pc)!important}#ffe .chip .cn{cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}#ffe .chip .pkpos{display:inline-block;font-style:normal;font-weight:800;font-size:9.5px;line-height:1.1;padding:1px 4px;margin:0 3px 0 0!important;border-radius:4px;background:var(--pc);color:#14171c;vertical-align:1px}
 #ffe .chip{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px;text-align:left;min-height:44px;padding:6px 10px;border-radius:10px;border:1.5px solid #d7dbe2;background:var(--k-surface,#fff);font:inherit;cursor:grab;touch-action:pan-y;width:100%;box-sizing:border-box}
 #ffe .chip b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ffe .chip small{grid-column:1;font-size:11px;color:var(--k-mute,#6b7280)}
 #ffe .chip .pr{grid-row:1/3;grid-column:3;align-self:center;font:900 italic 14px Inter,sans-serif}

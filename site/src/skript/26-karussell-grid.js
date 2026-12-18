@@ -129,9 +129,15 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
       // live nachgetragene Transaktionen behalten
       const cur=HIST;HIST=h||{};for(const n in cur)for(const e of cur[n]){const a=HIST[n]=HIST[n]||[];if(!a.some(x=>x[1]===e[1]&&x[3]===e[3]&&x[4]===e[4]))a.push(e)}
       OPC=null;window.__lazy=true;if(window.__ready&&$('#pop').hidden){const y=scrollY;try{render()}catch(e){console.error(e)}scrollTo(0,y)}});
-    const [d0,jn,pi,sch,bye,ex,ros]=await Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),get('jn',{}),get('pinfo',{}),get('sched',{}),get('bye',{}),get('extra',{}),get('roster',{})]);
-    D=d0;stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);JN=jn||{};PINFO=pi||{};SCH=sch||{};BYE=bye||{};EX=ex||{};ROS=ros||{};for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9]);
-    PICKS=JSON.parse(JSON.stringify(D.picks||{}));
+    const core=async()=>{const [d0,jn,pi,sch,bye,ex,ros]=await Promise.all([fetch('data.json',{cache:'no-cache'}).then(r=>r.json()),get('jn',{}),get('pinfo',{}),get('sched',{}),get('bye',{}),get('extra',{}),get('roster',{})]);
+      D=d0;stripZero(D);stopW(D);setSlots(D.rp);setDuels(D.duels);JN=jn||{};PINFO=pi||{};SCH=sch||{};BYE=bye||{};EX=ex||{};ROS=ros||{};for(const k in ROS)for(const p of ROS[k])if(p[9]!=null&&!JN[p[0]])JN[p[0]]=String(p[9]);
+      PICKS=JSON.parse(JSON.stringify(D.picks||{}))};
+    await core();
+    // neue Rechenergebnisse der Liga-App (z. B. nach geänderter Aufstellung) ohne Neuladen übernehmen: Ansicht, Woche und Scrollstand bleiben
+    window.fflReloadData=async()=>{await core();compute();OPC=null;APC=null;RGC=null;PSC=null;OWNC=null;TWC=null;PTEAM=null;WPF=null;RNP=null;APPLU=null;
+      try{await loadLazy()}catch(e){}
+      if($('#pop').hidden){const y=scrollY,c=$('#car'),sx=c?c.scrollLeft:0;try{render()}catch(e){console.error(e)}scrollTo(0,y);const c2=$('#car');if(c2)c2.scrollLeft=sx}
+      try{if(LM&&D.next&&D.next.isLive)await liveTick()}catch(e){}};
     compute();window.__ready=true;if(!location.hash||location.hash==='#'||location.hash==='#hub'&&!sessionStorage.getItem('ffl-sess')){state.week=null;FOCUSME=true;try{history.replaceState(null,'',location.pathname+location.search+'#woche')}catch(_){}}try{sessionStorage.setItem('ffl-sess','1')}catch(_){}try{render()}catch(e1){console.error(e1);try{localStorage.removeItem('duell-ui')}catch(_){}const lk=state.look,lg=state.lang,me=state.me;state={week:null,team:null,look:lk,lang:lg,me};try{render()}catch(e2){throw e2}}liveStart();
     // Zusatzdateien erst nach dem ersten Bild (sie werden für Statistiken, Profile, Historie und Waiver gebraucht)
     setTimeout(loadLazy,0);

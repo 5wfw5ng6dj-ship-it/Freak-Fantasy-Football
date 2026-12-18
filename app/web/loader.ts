@@ -57,11 +57,13 @@ if (leagueId) seedLang();
 // ---------- Datendateien aus dem Rechenergebnis beantworten ----------
 let resolveFiles!: (f: Record<string, any>) => void, rejectFiles!: (e: unknown) => void;
 const files = new Promise<Record<string, any>>((res, rej) => { resolveFiles = res; rejectFiles = rej; });
+/** aktuelle Ergebnisdateien; nach einer Neuberechnung im Hintergrund ausgetauscht */
+let filesP = files;
 const nativeFetch = window.fetch.bind(window);
 window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const m = u.match(/^(?:\.\/)?([a-z_]+)\.json(?:\?.*)?$/);
-  if (m && FILES.includes(m[1])) return files.then(async f => { const v = f[m[1]]; return new Response(JSON.stringify(typeof v === 'function' ? await v() : v), { headers: { 'content-type': 'application/json' } }); });
+  if (m && FILES.includes(m[1])) return filesP.then(async f => { const v = f[m[1]]; return new Response(JSON.stringify(typeof v === 'function' ? await v() : v), { headers: { 'content-type': 'application/json' } }); });
   return nativeFetch(input as any, init);
 }) as typeof fetch;
 
@@ -525,10 +527,27 @@ async function run() {
       } catch (e) { console.warn('Berechnung für die Einrichtung fehlgeschlagen:', e); wait.box.remove(); setupDialog(mkCtx(data, false)); }
     }
     if (notice) alertBox(notice);
+    // Nach geänderter Aufstellung (beim Verlassen des Reiters): im Hintergrund-Thread neu rechnen und die Seite ohne Neuladen aktualisieren
+    let refreshGen = 0;
+    const refreshLineups = async () => {
+      const gen = ++refreshGen;
+      try {
+        let st: LocalStore = member ? store : loadStore();
+        if (member) { const pub2 = await cloud!.publicLineups(String(L.season)).catch(() => null); if (pub2) { store.lineups = pub2.lineups; store.ol = pub2.ol; } st = store; }
+        src.setPicks(picksToLegacy(st.ol));
+        const sig2 = leagueSig({ engine: ENGINE, leagueId, league: L, rosters: R0, state: ST0, lineups: st.lineups, ol: st.ol, scoringOverride, duels });
+        const f2 = await computeLeague(src, { lineups: st.lineups, scoringOverride, picks: picksToLegacy(st.ol), duels }, () => {});
+        if (gen !== refreshGen) return;  // inzwischen erneut geändert: die spätere Rechnung gewinnt
+        filesP = Promise.resolve(f2);
+        (window as any).fflAppLineups = { lineups: st.lineups || {}, ol: st.ol || {} };
+        setTimeout(() => void materialize(f2).then(full => putResult(leagueId, { sig: sig2, engine: ENGINE, ts: Date.now(), files: full })), 2500);
+        const re = (window as any).fflReloadData; if (re) await re(); else updateToast();
+      } catch (e) { console.warn('Neuberechnung im Hintergrund fehlgeschlagen:', e); await dropResult(leagueId); updateToast(); }
+    };
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
     const openLineup = async () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
-      const common = { src, data, leagueId, me, meta: await fileOf('live_meta'), onSaved: () => reloadFresh(), asTab: true, onClose: () => markNav(false) };
+      const common = { src, data, leagueId, me, meta: await fileOf('live_meta'), onSaved: () => void refreshLineups(), asTab: true, onClose: () => markNav(false) };
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},

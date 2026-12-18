@@ -92,16 +92,15 @@ export async function openEditor(o: {
   closeEditor();
   const root = document.createElement('div'); root.id = 'ffe'; document.documentElement.appendChild(root);
   if (o.asTab) { root.classList.add('tab'); const h = document.querySelector('header'); root.style.setProperty('--ffe-top', `${h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 0}px`); }
-  const reallyClose = () => { if (!root.isConnected) return; root.remove(); document.body.style.overflow = ''; if (current === close) current = null; window.removeEventListener('beforeunload', onUnload); o.onClose?.(); };
-  // Ungespeicherte Änderungen: vor dem Verlassen fragen (OK = speichern, Abbrechen = verwerfen); beim Schließen des Browsers warnt der Browser
-  let dirty = () => false, saveNow: () => Promise<boolean> = async () => true;
-  const onUnload = (e: BeforeUnloadEvent) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
-  window.addEventListener('beforeunload', onUnload);
+  const reallyClose = () => { if (!root.isConnected) return; root.remove(); document.body.style.overflow = ''; if (current === close) current = null; window.removeEventListener('pagehide', onHide); o.onClose?.(); };
+  // Änderungen werden automatisch gespeichert; beim Verlassen nur noch Ausstehendes abschicken und danach im Hintergrund neu rechnen
+  let dirty = () => false, flush: () => Promise<void> = async () => {}, savedAny = false;
+  const onHide = () => { void flush(); };
+  window.addEventListener('pagehide', onHide);
   const close = () => {
-    if (root.isConnected && dirty() && window.confirm(T('Du hast die Aufstellung geändert. Jetzt speichern?\n\nOK = speichern · Abbrechen = Änderungen verwerfen', 'You changed the lineup. Save now?\n\nOK = save · Cancel = discard changes'))) {
-      void saveNow().then(ok => { if (!ok) reallyClose(); }); return;
-    }
-    reallyClose();
+    if (!root.isConnected) return;
+    const f = flush(); reallyClose();
+    void f.then(() => { if (savedAny) o.onSaved(); });
   };
   current = close;
   document.body.style.overflow = 'hidden';
@@ -147,7 +146,7 @@ export async function openEditor(o: {
     const gone = starters.filter(p => p && p !== '0' && !own.has(p));
     if (gone.length) {
       starters = starters.map((p, i) => { if (!p || p === '0' || own.has(p)) return p; const q = x?.starters?.[i]; return q && q !== '0' && own.has(q) && !starters.includes(q) ? q : '0'; });
-      msg = T(`Nicht mehr in deinem Kader und aus der Aufstellung genommen: ${gone.map(p => P[p]?.full_name || p).join(', ')}. Bitte prüfen und speichern.`, `No longer on your roster and removed from the lineup: ${gone.map(p => P[p]?.full_name || p).join(', ')}. Please check and save.`);
+      msg = T(`Nicht mehr in deinem Kader und aus der Aufstellung genommen: ${gone.map(p => P[p]?.full_name || p).join(', ')}. Bitte prüfen.`, `No longer on your roster and removed from the lineup: ${gone.map(p => P[p]?.full_name || p).join(', ')}. Please check.`);
     }
   };
   init();
@@ -336,24 +335,49 @@ export async function openEditor(o: {
     return `<button class="chip${sel === pid ? ' on' : ''}${lk ? ' lk' : ''}${extraCls}" data-pid="${esc(pid)}"><b>${esc(pos === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</b><small>${esc(pos)} · ${esc(tm || 'FA')}${bye ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}</small>${inj}<span class="pr">${pr == null ? '–' : f1(pr)}</span></button>`;
   }
 
-  /** Speichern (Server oder Browser); true = gespeichert. Danach lädt die App neu (onSaved). */
-  saveNow = async () => {
+  /** Automatisch speichern (Server oder Browser), kurz nach jeder Änderung; keine Neuberechnung währenddessen */
+  let timer: ReturnType<typeof setTimeout> | null = null, inflight: Promise<void> | null = null, saving = false, saveErr = '', hasErr = false;
+  const stText = () => saveErr || (saving || timer ? T('Speichert …', 'Saving …') : hasErr ? T('Nicht gespeichert – erst den Hinweis oben beheben', 'Not saved – fix the issue above first') : T('✓ Änderungen werden automatisch gespeichert', '✓ Changes are saved automatically'));
+  const setSt = () => { const s = root.querySelector('#ffe-st'); if (s) { s.className = 'ast' + (saveErr ? ' bad' : saving || timer ? ' busy' : ''); s.textContent = stText(); } };
+  async function saveOnce(): Promise<void> {
+    if (rid == null || !dirty() || hasErr) return;
+    const snap = JSON.stringify([starters, ol]), st0 = starters.slice(), ol0 = ol;
+    saving = true; setSt();
+    let err: string | null = null, offline = false;
     if (o.cloud) {
-      const b = root.querySelector<HTMLButtonElement>('#ffe-save'); if (b) { b.disabled = true; b.textContent = T('Speichert …', 'Saving …'); }
-      // Netzwerkabbruch (Safari: „Load failed“, sonst „Failed to fetch“) trotz gespeicherter Daten möglich: Speichern ist
-      // wiederholbar (gleiche Woche, gleiche Aufstellung), daher bis zu zweimal nachversuchen
+      // Netzabbruch (Safari: „Load failed“, sonst „Failed to fetch“) trotz gespeicherter Daten möglich: Speichern ist wiederholbar
       const net = (e: string | null) => !!e && /load failed|failed to fetch|networkerror|network request failed|typeerror/i.test(e);
-      let err = await o.cloud.save(week, starters.slice(), ol);
-      for (let k = 0; k < 2 && net(err); k++) { await new Promise(r => setTimeout(r, 700 * (k + 1))); err = await o.cloud.save(week, starters.slice(), ol); }
-      if (net(err)) err = T('Keine Verbindung zum Server. Bitte Netz prüfen und noch einmal speichern.', 'No connection to the server. Please check your network and save again.');
-      if (err) { msg = `${T('Nicht gespeichert', 'Not saved')}: ${err.replace(/(Spieler|Player) (\S+)/, (_m, w, id) => `${w} ${nameOf(id)}`)}`; if (root.isConnected) render(); else window.alert(msg); return false; }
-    } else {
-      const w = String(week), r = String(rid);
-      (o.store.lineups[w] ||= {})[r] = starters.slice();
-      if (ol.kind === 'team' && !ol.team) { if (o.store.ol[w]) delete o.store.ol[w][r]; } else (o.store.ol[w] ||= {})[r] = ol;
-      o.saveStore(o.store);
+      err = await o.cloud.save(week, st0, ol0);
+      for (let k = 0; k < 2 && net(err); k++) { await new Promise(r => setTimeout(r, 700 * (k + 1))); err = await o.cloud.save(week, st0, ol0); }
+      if (net(err)) { offline = true; err = T('keine Verbindung zum Server – wird bei der nächsten Änderung erneut versucht', 'no connection to the server – will retry with the next change'); }
     }
-    base = JSON.stringify([starters, ol]); reallyClose(); o.onSaved(); return true;
+    saving = false;
+    if (err) {
+      saveErr = `${T('Nicht gespeichert', 'Not saved')}: ${err.replace(/(Spieler|Player) (\S+)/, (_m, w, id) => `${w} ${nameOf(id)}`)}`;
+      // vom Server abgelehnt (z. B. gesperrt): zurück auf den zuletzt gespeicherten Stand, damit Anzeige und Liga übereinstimmen
+      if (!offline) { const b = JSON.parse(base); starters = b[0]; ol = b[1]; }
+      if (root.isConnected) render(); else window.alert(saveErr);
+      return;
+    }
+    saveErr = '';
+    const w = String(week), r = String(rid);
+    (o.store.lineups[w] ||= {})[r] = st0.slice();
+    if (ol0.kind === 'team' && !ol0.team) { if (o.store.ol[w]) delete o.store.ol[w][r]; } else (o.store.ol[w] ||= {})[r] = ol0;
+    if (!o.cloud) o.saveStore(o.store);
+    base = snap; savedAny = true;
+    if (dirty()) return saveOnce();  // während des Speicherns weiter geändert
+    setSt();
+  }
+  flush = async () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    while (inflight) await inflight;
+    if (dirty() && !hasErr) { inflight = saveOnce().finally(() => { inflight = null; }); await inflight; }
+  };
+  const queueSave = () => {
+    if (!dirty() || hasErr) { setSt(); return; }
+    if (timer) clearTimeout(timer);
+    saveErr = '';
+    timer = setTimeout(() => { timer = null; void flush(); }, o.cloud ? 500 : 0); setSt();
   };
 
   /** Spielerprofil als Ebene über der Aufstellung; einziger Weg zurück ist „Zurück zur Aufstellung“ (Änderungen bleiben erhalten) */
@@ -477,6 +501,7 @@ export async function openEditor(o: {
     const total = starters.reduce((a, p) => a + (p !== '0' ? proj(p) ?? 0 : 0), 0);
     const errs = validateLineup(starters, slots, roster(), P);
     const olErr = ol.kind === 'players' && ol.players.length ? validateOLPick(ol, P, OLPOS) : [];
+    hasErr = errs.length + olErr.length > 0;
     const olList = olq.trim().length >= 2 ? OLALL.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(olq.trim().toLowerCase())).slice(0, 30) : [];
     const olTeams = Object.entries(OLP).sort((a: any, b: any) => (b[1].fp + b[1].fr) - (a[1].fp + a[1].fr)) as [string, any][];
     root.innerHTML = `<div class="ffe-in">
@@ -498,10 +523,11 @@ export async function openEditor(o: {
         </div>
       </div>
       <div class="err">${esc(trList([...errs, ...olErr]).slice(0, 4).join(' · ') || msg)}</div>
-      <footer><button class="opt" id="ffe-opt" title="${T('Beste Aufstellung nach Duell-Wertung', 'Best lineup under duel scoring')}">${T('Optimal', 'Optimize')}</button><button class="sec" id="ffe-reset" title="${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}">${T('Wie Sleeper', 'From Sleeper')}</button><button id="ffe-save" class="${dirty() ? 'dirty' : ''}"${errs.length || olErr.length ? ' disabled' : ''}>${dirty() ? T('Änderungen speichern', 'Save changes') : T('Gespeichert', 'Saved')}</button></footer>
-      <p class="note">${o.cloud ? T('Gespeichert wird für die ganze Liga. Spieler, deren Spiel begonnen hat, prüft auch der Server.', 'Saved for the whole league. The server also checks players whose game has started.') : T('Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.', 'Saved only in this browser. Sign in to make the lineup count for the whole league.')}</p>
+      <footer><button class="opt" id="ffe-opt" title="${T('Beste Aufstellung nach Duell-Wertung', 'Best lineup under duel scoring')}">${T('Optimal', 'Optimize')}</button><button class="sec" id="ffe-reset" title="${T('Sleeper-Aufstellung übernehmen', 'Use Sleeper lineup')}">${T('Wie Sleeper', 'From Sleeper')}</button></footer><p id="ffe-st" class="ast">${esc(stText())}</p>
+      <p class="note">${o.cloud ? T('Jede Änderung gilt sofort für die ganze Liga. Punkte und Prognosen der Seite werden aktualisiert, sobald du die Aufstellung verlässt.', 'Every change counts for the whole league right away. Points and forecasts on the site update once you leave the lineup.') : T('Gespeichert wird nur in diesem Browser. Mit Anmeldung gilt die Aufstellung für die ganze Liga.', 'Saved only in this browser. Sign in to make the lineup count for the whole league.')}</p>
     </div>`;
     bind();
+    queueSave();
   }
 
   // ---------- Platzieren ----------
@@ -527,8 +553,7 @@ export async function openEditor(o: {
   function bind() {
     root.querySelector('.x')!.addEventListener('click', close);
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
-    root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen (noch nicht gespeichert).', 'Sleeper lineup applied (not saved yet).'); render(); });
-    root.querySelector('#ffe-save')!.addEventListener('click', () => { void saveNow(); });
+    root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen.', 'Sleeper lineup applied.'); render(); });
     root.querySelectorAll<HTMLButtonElement>('[data-olk]').forEach(b => b.addEventListener('click', () => { ol = b.dataset.olk === 'team' ? { kind: 'team', team: '' } : { kind: 'players', players: [] }; render(); }));
     root.querySelector('#ffe-olt')?.addEventListener('change', e => { ol = { kind: 'team', team: (e.target as HTMLSelectElement).value }; render(); });
     // OL-Blöcke auf dem Feld antippen → OL-Auswahl öffnen
@@ -685,9 +710,6 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .lu-ob .lu-dots i.s-pre{background:transparent;border:1.6px solid var(--pc)}
 #ffe .lu-ob .lu-dots i.s-in{background:linear-gradient(90deg,var(--pc) 50%,transparent 50%);border:1.6px solid var(--pc)}
 #ffe .lu-ob .lu-dots i{width:9px;height:9px;border-radius:50%;background:var(--pc);border:1.6px solid var(--pc);box-sizing:border-box}
-#ffe footer #ffe-save{background:var(--k-chip,#e6e9ee)!important;color:var(--k-ink,#14171c)!important}
-#ffe footer #ffe-save.dirty{background:#14171c!important;border-color:#14171c!important;color:#fff!important}
-html[data-mode=dark] #ffe footer #ffe-save.dirty{background:#fff!important;color:#14171c!important}
 @media(min-width:860px){#ffe .grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
 #ffe .fwrap{position:sticky;top:0;z-index:2;align-self:start;background:var(--k-surface2,#f7f8fa);padding-bottom:4px}
 #ffe .fld{width:100%;max-width:520px;max-height:min(520px,56vh);display:block;margin:0 auto;touch-action:pan-y}
@@ -719,8 +741,8 @@ html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);-
 #ffe select,#ffe input{width:100%;font:16px Inter,sans-serif;padding:10px;border:1.5px solid var(--k-line2,#cfd4dc);border-radius:10px;background:var(--k-surface,#fff);-webkit-user-select:text;user-select:text}
 #ffe .chips.ol{margin-top:8px;max-height:220px;overflow:auto}
 #ffe .err{min-height:38px;margin:10px 0 0;color:#b4121f;font-weight:600;font-size:13.5px;line-height:19px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#ffe .ast{margin:8px 0 0;text-align:center;font:600 13px/1.3 Inter,system-ui,sans-serif;color:var(--k-mute,#6b7280)}#ffe .ast.busy{color:var(--k-ink,#14171c)}#ffe .ast.bad{color:#e0142a;font-weight:700}
 #ffe footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-#ffe footer #ffe-save{grid-column:1/-1;font-size:16px!important}
 #ffe footer button{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ffe footer button,#ffe .row2 button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:46px;min-height:0;padding:0 16px;line-height:1.15;box-shadow:none;vertical-align:middle;margin:0}
 #ffe footer button{font:800 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:0;background:#e0142a;color:#fff;cursor:pointer;min-height:44px}#ffe footer .sec{background:var(--k-chip,#e6e9ee);color:var(--k-ink,#0a0a0c)}#ffe footer .opt{background:#0a0a0c;margin-right:auto}

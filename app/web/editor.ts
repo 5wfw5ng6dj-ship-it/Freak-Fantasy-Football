@@ -406,9 +406,16 @@ export async function openEditor(o: {
   const GNAME: Record<string, [string, string]> = { QB: ['QB', 'QB'], RBTE: ['RB + TE', 'RB + TE'], WR: ['WR', 'WR'], DL: ['DL', 'DL'], LB: ['LB', 'LB'], DB: ['DB', 'DB'] };
   function oppCounts() {
     // Zahl je Gruppe und Punkte: beendete Spiele mit echten Punkten (Kennung 'fin'), sonst Prognose
-    const op = oppSide(), c: Record<string, number> = {}, pt: Record<string, number> = {}, fin: Record<string, number> = {};
-    for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) { const g = ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || '']; if (!g) continue; c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); if (q[8] === 'fin') fin[g] = (fin[g] || 0) + 1; }
-    return { c, pt, fin, has: !!op };
+    // Spielstatus je Gegnerspieler über sein NFL-Team (ESPN): post = gespielt, in = läuft, pre = spielt noch
+    const op = oppSide(), c: Record<string, number> = {}, pt: Record<string, number> = {}, fin: Record<string, number> = {}, sts: Record<string, string[]> = {};
+    const ids = new Set<string>(((R as any[]).find(r => r.roster_id === op?.t)?.players || []) as string[]);
+    const teamByName = (n: string) => { for (const id of ids) { const x = P[id]; if (x && (x.full_name === n || `${x.first_name} ${x.last_name}` === n)) return x.team || ''; } for (const id in P) if (P[id]?.full_name === n) return P[id].team || ''; return ''; };
+    for (const q of (op && Array.isArray(op.p) ? op.p : []) as any[]) {
+      const g = ({ QB: 'QB', RBTE: 'RBTE', WR: 'WR', DL: 'DL', LB: 'LB', DB: 'DB' } as Record<string, string>)[q[2]] || GRP[GROUP[q[1]] || '']; if (!g) continue;
+      const st = KICK[teamByName(q[0])]?.st || 'pre';
+      c[g] = (c[g] || 0) + 1; pt[g] = (pt[g] || 0) + (+q[3] || 0); if (st === 'post') fin[g] = (fin[g] || 0) + 1; (sts[g] ||= []).push(st);
+    }
+    return { c, pt, fin, sts, has: !!op };
   }
 
   /** Aufstellungsliste, nach Duellen sortiert: je Duell deine Offense-Spieler und deine IDP-Spieler; rechts die Leiste mit der Zahl der Gegner im Duell */
@@ -424,13 +431,13 @@ export async function openEditor(o: {
         + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b>${esc(nameOf(pid))}</b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}</small>${kt ? `<small class="kt${lk ? ' on' : ''}">${lk ? '🔒 ' : '⏱ '}${esc(kt)}</small>` : ''}`}</span>`
         + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
-    const { c, pt, fin, has } = oppCounts();
+    const { c, pt, fin, sts, has } = oppCounts();
     const bar = (gs: string[]) => {
       if (!has) return '';
       const n = gs.reduce((a, g) => a + (c[g] || 0), 0), nm = gs.map(g => GNAME[g]?.[0] || g).join(' / ');
       const sum = gs.reduce((a, g) => a + (pt[g] || 0), 0), nf = gs.reduce((a, g) => a + (fin[g] || 0), 0);
       const lab = nf === 0 ? T('Prog.', 'proj.') : nf >= n ? T('Pkt.', 'pts') : T('Pkt.+Prog.', 'pts+proj');
-      return `<div class="lu-ob" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Gegner in diesem Duell', 'Opponent in this duel')}"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span><span class="lu-dots">${'<i></i>'.repeat(Math.min(n, 8))}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
+      return `<div class="lu-ob" style="--pc:${PCOL[gs[0] === 'RBTE' ? 'RB' : gs[0]] || '#c9ced6'}" title="${T('Gegner in diesem Duell', 'Opponent in this duel')}"><span class="lu-on">${T('Gegner', 'Opp.')}</span><b>${n}</b><span class="lu-og">${esc(nm)}</span><span class="lu-dots" title="${T('● gespielt · ◐ läuft · ○ spielt noch', '● played · ◐ live · ○ to play')}">${gs.flatMap(g => sts[g] || []).sort((a, b) => ['post', 'in', 'pre'].indexOf(a) - ['post', 'in', 'pre'].indexOf(b)).slice(0, 8).map(st => `<i class="s-${st}"></i>`).join('')}</span>${n ? `<span class="lu-pt"><b>${f1(sum)}</b><small>${lab}</small></span>` : ''}</div>`;
     };
     const idx = (gs: string[]) => slots.map((_, i) => i).filter(i => gs.includes(grpOf(i)));
     // Strich links vom Gegnerkasten: eigene Punkte (erzielt bzw. Prognose) im Verhältnis zum Gegner; voll = du punktest bzw. stoppst ihn
@@ -671,11 +678,13 @@ html[data-mode=dark] #ffe .lrow .lu-inj{color:#ff9b8f}
 #ffe .lu-ob .lu-on{font:700 9.5px system-ui,sans-serif;color:var(--k-mute,#6b7280)}
 #ffe .lu-ob b{font:900 22px/1 system-ui,sans-serif}
 #ffe .lu-ob .lu-og{font:800 10px system-ui,sans-serif}
-#ffe .lu-ob .lu-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:3px;max-width:40px}
+#ffe .lu-ob .lu-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:3px;max-width:46px}
 #ffe .lu-ob .lu-pt{display:flex;flex-direction:column;align-items:center;margin-top:5px;padding-top:5px;border-top:1px solid color-mix(in srgb,var(--pc) 60%,transparent);width:100%}
 #ffe .lu-ob .lu-pt b{font:900 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 #ffe .lu-ob .lu-pt small{font:700 8.5px system-ui,sans-serif;color:var(--k-mute,#6b7280);margin-top:2px}
-#ffe .lu-ob .lu-dots i{width:7px;height:7px;border-radius:50%;background:var(--pc);border:1px solid rgba(20,23,28,.35)}
+#ffe .lu-ob .lu-dots i.s-pre{background:transparent;border:1.6px solid var(--pc)}
+#ffe .lu-ob .lu-dots i.s-in{background:linear-gradient(90deg,var(--pc) 50%,transparent 50%);border:1.6px solid var(--pc)}
+#ffe .lu-ob .lu-dots i{width:9px;height:9px;border-radius:50%;background:var(--pc);border:1.6px solid var(--pc);box-sizing:border-box}
 #ffe footer #ffe-save{background:var(--k-chip,#e6e9ee)!important;color:var(--k-ink,#14171c)!important}
 #ffe footer #ffe-save.dirty{background:#14171c!important;border-color:#14171c!important;color:#fff!important}
 html[data-mode=dark] #ffe footer #ffe-save.dirty{background:#fff!important;color:#14171c!important}

@@ -10,11 +10,9 @@
 <meta property="og:title" content="Freak Fantasy Football">
 <meta property="og:description" content="Your Sleeper IDP league, second scoring: offense and IDP play head-to-head duels.">
 <script>
-/* Weiterleitung: Wer einen Liga-Link (Hash/Parameter) hat oder die Liga-Seite schon kennt, landet direkt dort. ?start zeigt immer die Startseite. */
+/* Weiterleitung nur für alte Lesezeichen der Liga-Seite (mit Abschnitt oder Liga-Parameter). Sonst immer diese Startseite. */
 (function(){var q=location.search,h=location.hash;if(/[?&]start\b/.test(q))return;
- if((h&&h.length>1)||/[?&](liga|rohdaten|w|team)=/.test(q)){location.replace('dynasty.html'+q+h);return}
- try{var ls=localStorage,auth=false;for(var i=0;i<ls.length;i++)if(/^sb-.*-auth-token$/.test(ls.key(i)))auth=true;
-  if(ls.getItem('ffl-root')||(ls.getItem('duell-ui')&&!auth))location.replace('dynasty.html')}catch(e){}
+ if((h&&h.length>1&&!/^#(so-gehts|beispiel|glossar)$/.test(h))||/[?&](liga|rohdaten|w|team)=/.test(q)){location.replace('dynasty.html'+q+h);return}
  try{var l=localStorage.getItem('ffl-lang')||((navigator.language||'').slice(0,2)==='de'?'de':'en');document.documentElement.dataset.l=l;document.documentElement.lang=l}catch(e){}
  try{if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.mode='dark'}catch(e){}})();
 </script>
@@ -192,12 +190,11 @@ footer .w{display:flex;flex-wrap:wrap;gap:8px 18px}
 
 <div class="w cta">
   <h2><span class="de">Bereit für die zweite Saison?</span><span class="en">Ready for a second season?</span></h2>
-  <div class="btns"><a class="btn pri" href="/app/"><span class="de">Liga verbinden</span><span class="en">Connect your league</span></a><a class="btn" href="/dynasty.html"><span class="de">Beispiel-Liga ansehen</span><span class="en">See an example league</span></a></div>
-  <p class="note"><span class="de">Die Beispiel-Liga ist die IDP Dynasty (16 Teams) – eine komplette Saison im Freak-Format.</span><span class="en">The example league is IDP Dynasty (16 teams) – a full season in Freak format.</span></p>
+  <div class="btns"><a class="btn pri" href="/app/"><span class="de">Anmelden oder Liga verbinden</span><span class="en">Sign in or connect your league</span></a></div>
 </div>
 </main>
 
-<footer><div class="w"><span>Freak Fantasy Football</span><a href="/dynasty.html">IDP Dynasty</a><a href="/app/">App</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html"><span class="de">Datenschutz</span><span class="en">Privacy</span></a><span class="en">Not affiliated with Sleeper or the NFL.</span><span class="de">Keine Verbindung zu Sleeper oder der NFL.</span></div></footer>
+<footer><div class="w"><span>Freak Fantasy Football</span><a href="/app/">App</a><a href="/impressum.html">Impressum</a><a href="/datenschutz.html"><span class="de">Datenschutz</span><span class="en">Privacy</span></a><span class="en">Not affiliated with Sleeper or the NFL.</span><span class="de">Keine Verbindung zu Sleeper oder der NFL.</span></div></footer>
 
 <script>
 (function(){

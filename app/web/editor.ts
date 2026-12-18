@@ -123,6 +123,9 @@ export async function openEditor(o: {
     const v = proj(pid); return v == null ? null : { v, act: false };
   };
   const playing = new Set<string>(); for (const g of SCH || []) if (g.week === week) { playing.add(g.home); playing.add(g.away); }
+  // NFL-Gegner der Woche: „vs“ bei Heimspiel, „@“ auswärts
+  const NFLOPP: Record<string, string> = {}; for (const g of (SCH || []) as any[]) if (g.week === week) { NFLOPP[g.home] = `vs ${g.away}`; NFLOPP[g.away] = `@ ${g.home}`; }
+  const matchTxt = (tm: string) => !tm ? 'FA' : NFLOPP[tm] ? `${tm} ${NFLOPP[tm]}` : `${tm} · ${T('Bye', 'Bye')}`;
   // Spielstatus von ESPN (wie die Live-Ansicht der Website); ohne Antwort gibt es keine Sperren
   const started = new Set<string>(), KICK: Record<string, { t: number; st: string }> = {}; let lockInfo = () => T('Sperren: Spielstatus wird geladen …', 'Locks: loading game status …');
   const teams = data.teams as any[];
@@ -533,7 +536,7 @@ export async function openEditor(o: {
       const flex = /FLEX/.test(sl), selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk, kt = empty ? '' : kickTxt(tm);
       return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
         + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g === 'K' || g === 'DEF' ? posOf(pid) : g))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
-        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b><span class="fnm">${esc(nameOf(pid))}</span><span class="snm">${two(nameOf(pid), posOf(pid) === 'DEF')}</span></b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${esc(kt)}</span>` : ''}</small>`}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b><span class="fnm">${esc(nameOf(pid))}</span><span class="snm">${two(nameOf(pid), posOf(pid) === 'DEF')}</span></b><small>${esc(matchTxt(tm))}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${esc(kt)}</span>` : ''}</small>`}</span>`
         + `<span class="pp${pt?.act || KICK[teamOf(pid)]?.st === 'post' ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
     const { c, pt, fin, sts, vr, has } = oppCounts();

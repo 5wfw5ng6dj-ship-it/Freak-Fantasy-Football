@@ -91,6 +91,9 @@ document.addEventListener('click',e=>{
   const tp=e.target.closest('[data-tp]');if(tp&&!inPop){const p=document.getElementById('p-'+tp.dataset.tp);if(p){const h=p.querySelector('.ph');const hb=h&&h.querySelector('b'),hs=h&&h.querySelector('.orig');openPop(`${hs?`<p class="orig" style="margin:0 0 8px">${hs.innerHTML}</p>`:''}<div class="pnl">${p.querySelector('.wbody').outerHTML}</div>`,hb?hb.innerHTML:'',state.look==='vice'?'ann':'sheet');return}}
   if(e.target.closest('[data-back]')){if(history.length>1)history.back();else location.hash='#woche';return}
   const cg=e.target.closest('[data-car]');if(cg){carGo(+cg.dataset.car);return}
+  const so=e.target.closest('[data-sol]');if(so){const c=so.closest('.card.mu'),d=c&&c.querySelectorAll('details.lu')[+so.dataset.sol];if(d)openLineup(c,d);return}
+  const wm=e.target.closest('[data-wmenu]');if(wm){if(WKLP){WKLP=false;return}wkMenu(wm);return}
+  if(!e.target.closest('.wkm'))document.querySelectorAll('.wkm').forEach(x=>x.remove());
   const pb=e.target.closest('.pb');if(pb){const x=pb.closest('li')?.querySelector('.sxw');if(x){x.hidden=!x.hidden;pb.setAttribute('aria-expanded',String(!x.hidden))}return}
   const bt=e.target.closest('.bpt');if(bt){const x=bt.nextElementSibling;if(x){x.hidden=!x.hidden;bt.setAttribute('aria-expanded',String(!x.hidden))}return}
   const kb=e.target.closest('.kb');if(kb){const sec=kb.parentElement,id=kb.dataset.panel,open=kb.getAttribute('aria-expanded')==='true';sec.querySelectorAll('.kb').forEach(b=>{b.setAttribute('aria-expanded','false');const p=document.getElementById('p-'+b.dataset.panel);if(p)p.hidden=true});if(!open){kb.setAttribute('aria-expanded','true');const p=document.getElementById('p-'+id);if(p){p.hidden=false;p.scrollIntoView({block:'nearest',behavior:'smooth'})}}return}
@@ -156,3 +159,11 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
 window.fflSetLang=l=>{LANG=state.lang=l;save();try{localStorage.setItem('ffl-lang',l)}catch(_){}window.dispatchEvent(new Event('ffl-lang'));if(D)render()};
 // Ligadaten für die Liga-App (z. B. Playoff-Paarungen für die Aufstellung)
 window.fflData=()=>D;
+
+// Wochenauswahl unter der roten Wochenzeile im Kasten (Antippen oder Gedrückthalten)
+let WKLP=false,WKLT=null;
+function wkMenu(btn){const open=btn.parentNode.querySelector('.wkm');document.querySelectorAll('.wkm').forEach(x=>x.remove());if(open)return;
+  const m=document.createElement('div');m.className='wkm';m.innerHTML=WNAV.map(x=>`<button data-w="${x.v}" class="${x.v===WCUR?'on':''}">${esc(x.l)}</button>`).join('');btn.parentNode.appendChild(m);
+  const on=m.querySelector('.on');if(on)m.scrollTop=on.offsetTop-m.clientHeight/2}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-wmenu]');if(!b)return;clearTimeout(WKLT);WKLT=setTimeout(()=>{WKLP=true;wkMenu(b)},420)},true);
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(WKLT),true));

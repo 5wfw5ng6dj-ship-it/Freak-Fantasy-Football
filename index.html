@@ -1008,6 +1008,22 @@ button.troster .ar{grid-row:1;grid-column:3;font-size:22px}
 .rgh .rps{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
 #app .card.rgrp table{margin:0}
 h2 .rh2{font-size:.55em;font-weight:700;color:var(--mute);font-style:normal;white-space:nowrap}
+/* Spieltag: rote Wochenzeile im Kasten, Wochenauswahl, Starting-Offense-Link */
+.card.mu .wkn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 6px}
+.card.mu .wkn button,.card.mu .wkn .wka{all:unset;cursor:pointer;color:#e0142a;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card.mu .wkn .wka{font-size:10px}.card.mu .wkn .wka.off{opacity:.25;cursor:default}
+.card.mu .wkm{position:absolute;top:100%;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;min-width:150px;max-height:260px;overflow:auto;padding:4px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.card.mu .wkm button{all:unset;cursor:pointer;color:#e0142a;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;border-radius:6px;text-align:center;white-space:nowrap}
+.card.mu .wkm button.on{background:rgba(224,20,42,.1)}
+.card.mu .solnk{all:unset;cursor:pointer;display:inline-block;margin-top:4px;font:700 12px Inter,system-ui,sans-serif;color:var(--acc,#e0142a);text-decoration:underline;text-underline-offset:3px}
+.card.mu details.lu{display:none!important}
+.car-wrap .carnav{justify-content:center;margin:0 0 8px}
+html .card.mu .wkn button,html .card.mu .wkm button,html .card.mu .solnk{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;min-width:0!important;width:auto!important;height:auto!important;margin:0!important;color:#e0142a!important;transform:none!important}
+html .card.mu .wkn button{padding:4px 6px!important;font:800 12px/1 Inter,system-ui,sans-serif!important;letter-spacing:.06em!important}
+html .card.mu .wkn .wka{font-size:10px!important}
+html .card.mu .wkm button{padding:8px 10px!important;font:800 12px/1 Inter,system-ui,sans-serif!important;letter-spacing:.06em!important;border-radius:6px!important}
+html .card.mu .wkm button.on{background:rgba(224,20,42,.1)!important}
+html .card.mu .solnk{padding:0!important;margin-top:4px!important;font:700 12px Inter,system-ui,sans-serif!important;text-decoration:underline!important;text-underline-offset:3px}
 
 </style>
 </head>
@@ -1728,10 +1744,10 @@ function lineup(X,Y,i){return `<details class="lu"><summary>Starting Lineup</sum
 function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
-  return `<div class="card mu" data-mk="${A.t}-${B.t}">${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
-   <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}</div>
+  return `<div class="card mu" data-mk="${A.t}-${B.t}">${typeof weekNav==='function'?weekNav():''}${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
+   <div class="sb"><div><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(A.o)}</div>${warn(A)}<button class="solnk" data-sol="0">Starting Offense</button></div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
-   <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}</div></div>
+   <div class="t2"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}<div class="orig">${PROG&&!LIVEW()?'proj. ':''}Original ${f1(B.o)}</div>${warn(B)}<button class="solnk" data-sol="1">Starting Offense</button></div></div>
    <div class="drives2">${(FLOWHALF=Math.max(flowHalf(ra,false),flowHalf(rb,true)),FLOWMX=Math.max(flowMax(ra,false),flowMax(rb,true)),'')}${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}${(FLOWHALF=0,FLOWMX=0,'')}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }
 const RSHORT={'Viertelfinale':'VF','Halbfinale':'HF','Finale':'Finale','Achtelfinale':'AF','Quarterfinal':'QF','Semifinal':'SF','Final':'Final','Round of 16':'R16'};
@@ -1759,6 +1775,10 @@ function simOdds(N=20000){
   const o={sd,rem:rem.length,N,mean};ids.forEach(i=>o[i]={po:po[i]/N,ch:ch[i]/N,s1:sd1[i]/N});return o}
 const pctS=x=>x>=.9995?'100 %':x>.995?'>99 %':x<=0?'0 %':x<.005?'<1 %':Math.round(x*100)+' %';
 function vWoche(){if(!D.next&&(state.week==null||state.week==='p')){const cp=(D.fut||[]).find(f=>f.po&&!f.final);if(cp)state.week='q'+cp.week}const fi=futOf(state.week);if(fi>=0){const f=D.fut[fi],rn0=RN;RN=RF[fi];try{return futCtx(f,()=>vWoche0(true))}finally{RN=rn0}}return vWoche0(false)}
+let WNAV=[],WCUR='';
+/** rote Wochenzeile oben im Kasten: ◀ W 15 ▶; Antippen oder Gedrückthalten öffnet die übrigen Wochen */
+function weekNav(){const i=WNAV.findIndex(x=>x.v===WCUR);if(i<0)return '';const pv=WNAV[i-1],nx=WNAV[i+1];
+  return `<div class="wkn">${pv?`<button class="wka" data-w="${pv.v}" aria-label="${L('Vorherige Woche','Previous week')}">◀</button>`:'<span class="wka off">◀</span>'}<button class="wkl" data-wmenu aria-haspopup="true">${esc(WNAV[i].l)}</button>${nx?`<button class="wka" data-w="${nx.v}" aria-label="${L('Nächste Woche','Next week')}">▶</button>`:'<span class="wka off">▶</span>'}</div>`}
 function vWoche0(fut){
   const n=D.weeks.length;
   if(state.week==null)state.week=RN?'p':n;
@@ -1774,10 +1794,10 @@ function vWoche0(fut){
   if(PROG&&D.next&&D.next.isLive&&(w==='p'||fut)){const nl=(D.next.live||[]).length/2,nd=(D.next.done||[]).length/2;var LHEAD=`<h2>${L('Woche','Week')} ${D.next.week}: Live</h2><p class="lead hint">${L(`Stand ${esc(D.next.asof)}, aktualisiert sich jede Minute. Laufende (${nl}) und beendete (${nd}) NFL-Spiele zählen mit ihren echten Stats, noch nicht begonnene mit 0. Klein unter dem Score: Prognose für das Endergebnis, wenn die restlichen Spieler ihre Sleeper-Projektion erreichen. Stops noch nicht gestarteter Teams zählen 0, OL-Boost nach Saisonschnitt.`,`As of ${esc(D.next.asof)}, refreshes every minute. Live (${nl}) and finished (${nd}) NFL games count with their actual stats, games not yet started with 0. Small under the score: projected final score if the remaining players hit their Sleeper projection. Stops of teams not yet playing count 0, OL boost by season average.`)}</p>`}
   const head=PROG?(LANG==='en'?`<h2>Week ${D.next.week}: forecast</h2><p class="lead hint">Calculated from Sleeper projections with the lineups currently set (as of ${esc(D.next.asof)}).${(D.next.done||[]).length?` Games already finished (${esc(D.next.done.join(', '))}) count with their actual stats, marked “Final”.`:''} Team defense stops = season average, because Sleeper does not project them. Note: projections clearly underrate IDP players, especially linebackers (about 13 points per team and week on average), because tackle bonuses are missing. In weeks 1–12 they picked the winner in only 57 % of games.</p>`:`<h2>Woche ${D.next.week}: Prognose</h2><p class="lead hint">Berechnet aus den Sleeper-Projektionen mit den aktuell gesetzten Aufstellungen (Stand ${esc(D.next.asof)}).${(D.next.done||[]).length?` Bereits beendete Spiele (${esc(D.next.done.join(', '))}) zählen mit ihren echten Stats, markiert mit „Endstand“.`:''} Stops der Team-Defense = Saisonschnitt, weil Sleeper sie nicht projiziert. Achtung: Die Projektionen unterschätzen IDP-Spieler deutlich, vor allem Linebacker (im Saisonschnitt rund 13 Punkte pro Team und Woche), weil Tackle-Boni fehlen. In Woche 1–12 lagen sie beim Sieger nur in 57 % der Spiele richtig.</p>`):`<h2>${L('Woche','Week')} ${w}</h2><p class="lead hint">${L('„FG“ = gestoppter Drive, der K-Floor zählt.','“FG” = stopped drive, the K floor counts.')}</p>`;
   const POH=fut&&D.next&&D.next.po?`<h2>${L('Woche','Week')} ${D.next.week} · Playoffs, ${esc(D.next.rnd)}${D.next.final?'':D.next.isLive?': Live':': '+L('Prognose','forecast')}</h2><p class="lead hint">${L(`Die Paarungen folgen der Freak-Tabelle (Setzliste), nicht Sleeper.${D.next.final?'':' Solange eine Runde noch nicht gespielt ist, rückt jeweils der laut Prognose stärkere Gewinner vor – die späteren Paarungen sind also eine Vorschau.'} Die Teams außerhalb der Playoffs spielen Platzierungsspiele.`,`Pairings follow the Freak standings (seeding), not Sleeper.${D.next.final?'':' Until a round is played, the projected stronger winner advances – later pairings are a preview.'} Teams outside the playoffs play placement games.`)}</p>`:'';
-  return `${POH||(typeof LHEAD!=='undefined'&&LHEAD?LHEAD:head)}
-  <div class="legend hint"><span class="lg-ov"><i class="lg-win"></i>${L('Offense überwiegt (über die Mitte nach rechts)','Offense ahead (past the middle to the right)')}</span><span class="lg-ov"><i class="lg-loss"></i>${L('Defense überwiegt (über die Mitte nach links)','Defense ahead (past the middle to the left)')}</span><span><i class="lg-o"></i>${L('Offense-Spieler','Offense players')}</span><span><i class="lg-d"></i>${L('Defense-Spieler','Defense players')}</span><span>${L('Mitte = 50/50 · Segmente = Anteil je Spieler · Balken antippen für Namen','Middle = 50/50 · segments = share per player · tap bar for names')}</span></div>
-  <div class="bar"><div class="wk" id="wk">${D.weeks.map((wk,i)=>!wk.length?'':`<button data-w="${i+1}" class="${i+1===w?'on':''}" aria-pressed="${i+1===w}">${i+1}</button>`).join('')}${NX0?`<button data-w="p" class="prog ${w==='p'?'on':''}" aria-pressed="${w==='p'}">${NX0.week} · ${NX0.isLive?'Live':L('Prognose','Forecast')}</button>`:''}${(D.fut||[]).filter(f=>NX0||f.po).map(f=>`<button data-w="q${f.week}" class="prog ${w==='q'+f.week?'on':''}" aria-pressed="${w==='q'+f.week}" title="${esc(f.po?f.rnd+(f.final?'':' · '+L('Prognose','forecast')):L('Prognose','Forecast'))}">${f.week} · ${f.po?esc(RSHORT[f.rnd]||f.rnd):L('Prognose','Forecast')}</button>`).join('')}</div></div>
-  ${true?`<div class="car-wrap"><div class="carnav"><button data-car="-1" aria-label="${L('Vorheriges Spiel','Previous game')}">◀</button><span class="cardots">${gs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span><button data-car="1" aria-label="${L('Nächstes Spiel','Next game')}">▶</button></div><div class="car" id="car">${gs.length>1?`<div class="slot clone" aria-hidden="true" inert><div class="face">${card(gs[gs.length-1]).replace(/\sid="[^"]*"/g,'')}</div></div>`:''}${gs.map(g=>`<div class="slot"><div class="face">${card(g)}</div></div>`).join('')}${gs.length>1?`<div class="slot clone" aria-hidden="true" inert><div class="face">${card(gs[0]).replace(/\sid="[^"]*"/g,'')}</div></div>`:''}</div></div>`
+  // Wochen für die rote Wochenzeile im Kasten (Pfeile, Gedrückthalten = Auswahl)
+  WNAV=[...D.weeks.map((wk,i)=>wk.length?{v:String(i+1),l:'W '+(i+1)}:null).filter(Boolean),...(NX0?[{v:'p',l:'W '+NX0.week+' · '+(NX0.isLive?'Live':L('Prognose','Forecast'))}]:[]),...(D.fut||[]).filter(f=>NX0||f.po).map(f=>({v:'q'+f.week,l:'W '+f.week+' · '+(f.po?(RSHORT[f.rnd]||f.rnd)+(f.final?'':f.isLive?' · Live':''):L('Prognose','Forecast'))}))];WCUR=String(w);
+  return `
+  ${true?`<div class="car-wrap"><div class="carnav"><span class="cardots">${gs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span></div><div class="car" id="car">${gs.length>1?`<div class="slot clone" aria-hidden="true" inert><div class="face">${card(gs[gs.length-1]).replace(/\sid="[^"]*"/g,'')}</div></div>`:''}${gs.map(g=>`<div class="slot"><div class="face">${card(g)}</div></div>`).join('')}${gs.length>1?`<div class="slot clone" aria-hidden="true" inert><div class="face">${card(gs[0]).replace(/\sid="[^"]*"/g,'')}</div></div>`:''}</div></div>`
   :`<div class="grid car-list" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">${gs.map(card).join('')}</div>`}`;
 }
 function nextLine(t){
@@ -3295,6 +3315,9 @@ document.addEventListener('click',e=>{
   const tp=e.target.closest('[data-tp]');if(tp&&!inPop){const p=document.getElementById('p-'+tp.dataset.tp);if(p){const h=p.querySelector('.ph');const hb=h&&h.querySelector('b'),hs=h&&h.querySelector('.orig');openPop(`${hs?`<p class="orig" style="margin:0 0 8px">${hs.innerHTML}</p>`:''}<div class="pnl">${p.querySelector('.wbody').outerHTML}</div>`,hb?hb.innerHTML:'',state.look==='vice'?'ann':'sheet');return}}
   if(e.target.closest('[data-back]')){if(history.length>1)history.back();else location.hash='#woche';return}
   const cg=e.target.closest('[data-car]');if(cg){carGo(+cg.dataset.car);return}
+  const so=e.target.closest('[data-sol]');if(so){const c=so.closest('.card.mu'),d=c&&c.querySelectorAll('details.lu')[+so.dataset.sol];if(d)openLineup(c,d);return}
+  const wm=e.target.closest('[data-wmenu]');if(wm){if(WKLP){WKLP=false;return}wkMenu(wm);return}
+  if(!e.target.closest('.wkm'))document.querySelectorAll('.wkm').forEach(x=>x.remove());
   const pb=e.target.closest('.pb');if(pb){const x=pb.closest('li')?.querySelector('.sxw');if(x){x.hidden=!x.hidden;pb.setAttribute('aria-expanded',String(!x.hidden))}return}
   const bt=e.target.closest('.bpt');if(bt){const x=bt.nextElementSibling;if(x){x.hidden=!x.hidden;bt.setAttribute('aria-expanded',String(!x.hidden))}return}
   const kb=e.target.closest('.kb');if(kb){const sec=kb.parentElement,id=kb.dataset.panel,open=kb.getAttribute('aria-expanded')==='true';sec.querySelectorAll('.kb').forEach(b=>{b.setAttribute('aria-expanded','false');const p=document.getElementById('p-'+b.dataset.panel);if(p)p.hidden=true});if(!open){kb.setAttribute('aria-expanded','true');const p=document.getElementById('p-'+id);if(p){p.hidden=false;p.scrollIntoView({block:'nearest',behavior:'smooth'})}}return}
@@ -3360,6 +3383,14 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
 window.fflSetLang=l=>{LANG=state.lang=l;save();try{localStorage.setItem('ffl-lang',l)}catch(_){}window.dispatchEvent(new Event('ffl-lang'));if(D)render()};
 // Ligadaten für die Liga-App (z. B. Playoff-Paarungen für die Aufstellung)
 window.fflData=()=>D;
+
+// Wochenauswahl unter der roten Wochenzeile im Kasten (Antippen oder Gedrückthalten)
+let WKLP=false,WKLT=null;
+function wkMenu(btn){const open=btn.parentNode.querySelector('.wkm');document.querySelectorAll('.wkm').forEach(x=>x.remove());if(open)return;
+  const m=document.createElement('div');m.className='wkm';m.innerHTML=WNAV.map(x=>`<button data-w="${x.v}" class="${x.v===WCUR?'on':''}">${esc(x.l)}</button>`).join('');btn.parentNode.appendChild(m);
+  const on=m.querySelector('.on');if(on)m.scrollTop=on.offsetTop-m.clientHeight/2}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-wmenu]');if(!b)return;clearTimeout(WKLT);WKLT=setTimeout(()=>{WKLP=true;wkMenu(b)},420)},true);
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(WKLT),true));
 
 /* ---------- Layout: Hell/Dunkel, zwei Ansichten nebeneinander, eigene Übersicht (Widgets) ---------- */
 

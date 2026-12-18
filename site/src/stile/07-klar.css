@@ -214,3 +214,19 @@ button.troster .ar{grid-row:1;grid-column:3;font-size:22px}
 .rgh .rps{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
 #app .card.rgrp table{margin:0}
 h2 .rh2{font-size:.55em;font-weight:700;color:var(--mute);font-style:normal;white-space:nowrap}
+/* Spieltag: rote Wochenzeile im Kasten, Wochenauswahl, Starting-Offense-Link */
+.card.mu .wkn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin:-4px 0 6px}
+.card.mu .wkn button,.card.mu .wkn .wka{all:unset;cursor:pointer;color:#e0142a;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card.mu .wkn .wka{font-size:10px}.card.mu .wkn .wka.off{opacity:.25;cursor:default}
+.card.mu .wkm{position:absolute;top:100%;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;min-width:150px;max-height:260px;overflow:auto;padding:4px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.card.mu .wkm button{all:unset;cursor:pointer;color:#e0142a;font:800 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:8px 10px;border-radius:6px;text-align:center;white-space:nowrap}
+.card.mu .wkm button.on{background:rgba(224,20,42,.1)}
+.card.mu .solnk{all:unset;cursor:pointer;display:inline-block;margin-top:4px;font:700 12px Inter,system-ui,sans-serif;color:var(--acc,#e0142a);text-decoration:underline;text-underline-offset:3px}
+.card.mu details.lu{display:none!important}
+.car-wrap .carnav{justify-content:center;margin:0 0 8px}
+html .card.mu .wkn button,html .card.mu .wkm button,html .card.mu .solnk{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;min-width:0!important;width:auto!important;height:auto!important;margin:0!important;color:#e0142a!important;transform:none!important}
+html .card.mu .wkn button{padding:4px 6px!important;font:800 12px/1 Inter,system-ui,sans-serif!important;letter-spacing:.06em!important}
+html .card.mu .wkn .wka{font-size:10px!important}
+html .card.mu .wkm button{padding:8px 10px!important;font:800 12px/1 Inter,system-ui,sans-serif!important;letter-spacing:.06em!important;border-radius:6px!important}
+html .card.mu .wkm button.on{background:rgba(224,20,42,.1)!important}
+html .card.mu .solnk{padding:0!important;margin-top:4px!important;font:700 12px Inter,system-ui,sans-serif!important;text-decoration:underline!important;text-underline-offset:3px}

@@ -595,7 +595,8 @@ async function buildLeague(src, opt = {}) {
       const [mw0, stw] = await Promise.all([src.json(`matchups/w${w}`), src.json(`stats/w${w}`)]);
       if (!mw0) break;
       const mw = applyLineups(w, mw0, LU, rp, R, P, log2).slice().sort((a, b) => a.roster_id - b.roster_id);
-      const played = !!stw && mw.some((x) => x.points);
+      const gw = (SCH0 || []).filter((g) => g.week === w), allDone = !gw.length || gw.every((g) => g.status === "complete");
+      const played = !!stw && mw.some((x) => x.points) && allDone;
       if (played) {
         CURW = w;
         po.push({ week: w, done: true, sides: mw.map((x) => sideOf(x, stw, false)) });
@@ -1151,7 +1152,7 @@ function leagueSig(x) {
 }
 
 // src/pipeline.ts
-var ENGINE = true ? "2c8f4d9f253b" : "dev";
+var ENGINE = true ? "d5ed40ad7dec" : "dev";
 var REF2 = "1389959398931070976";
 var ROOT = process.cwd();
 var CACHE = join3(ROOT, ".cache");

@@ -278,6 +278,10 @@ export async function openEditor(o: {
   const oppTeamOf = (op: any) => { const ids = ((R as any[]).find(r => r.roster_id === op.t)?.players || []) as string[];
     return (n: string) => { for (const id of ids) { const x = P[id]; if (x && (x.full_name === n || `${x.first_name} ${x.last_name}` === n)) return x.team || ''; } return ''; }; };
   // aufgeklappte Duelle (Gegnerkasten fährt nach links auf), bleibt über Neuzeichnen erhalten
+  /** Name in zwei Zeilen: Vorname / Nachname (DEF einzeilig) */
+  const two = (n: string, one = false) => { if (one) return `<span>${esc(n)}</span>`; const k = n.indexOf(' '); return k < 0 ? `<span>${esc(n)}</span>` : `<span>${esc(n.slice(0, k))}</span><span>${esc(n.slice(k + 1))}</span>`; };
+  const oppId = (op: any) => { const ids = ((R as any[]).find(r => r.roster_id === op.t)?.players || []) as string[];
+    return (n: string) => ids.find(id => { const x = P[id]; return x && (x.full_name === n || `${x.first_name} ${x.last_name}` === n); }) || ''; };
   const openD = new Set<string>();
   /** Positions-Chip oben antippen: Wie stark ist diese Position beim Gegner grundsätzlich? (nur Gegner-Daten) */
   function oppAnalysis(btn: HTMLElement) {
@@ -293,27 +297,28 @@ export async function openEditor(o: {
     const avg = (a: number[] | undefined) => a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
     const sAvg: Record<number, number> = {}; for (const k in per) sAvg[+k] = avg(per[+k]);
     const mine = per[op.t] || [], hasS = mine.length > 0, last3 = avg(mine.slice(-3));
-    // Kader-Stärke: die N besten Kaderspieler der Position nach Prognose (inkl. Bank), N = übliche Zahl Starter; dazu die Tiefe
-    const N = Math.max(1, list.length), roster: Record<number, number> = {}, depth: Record<number, number> = {};
-    for (const r of R as any[]) { const vals = ((r.players || []) as string[]).filter(id => GF[posOf(id)] === g).map(id => ptsOf(id)?.v || 0).sort((a, b) => b - a);
-      roster[r.roster_id] = vals.slice(0, N).reduce((a, b) => a + b, 0); depth[r.roster_id] = vals.length; }
-    const nR = Object.keys(roster).length, rkR = rankOf(roster, op.t), rkS = hasS ? rankOf(sAvg, op.t) : null, nS = Object.keys(sAvg).length;
-    // Urteil: Saison-Rang und Kader-Rang gemittelt (oberes Viertel stark, unteres schwach)
-    const pc = (rk: number, n: number) => (rk - 1) / Math.max(1, n - 1), score = rkS != null ? (pc(rkS, nS) + pc(rkR, nR)) / 2 : pc(rkR, nR);
+    // Kader: alle Spieler der Position (Prognose dieser Woche), Ø aller und Ø der aktuellen Starter
+    const rosterIds = (((R as any[]).find(r => r.roster_id === op.t)?.players || []) as string[]).filter(id => GF[posOf(id)] === g);
+    const pv = rosterIds.map(id => ptsOf(id)?.v || 0), avgAll = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : 0;
+    const avgSt = list.length ? list.reduce((x, q) => x + (+q[3] || 0), 0) / list.length : 0;
+    // Ligavergleich: Saison-Ø-Rang und Duelle gewonnen/gestoppt (aus der Seite) samt Rang
+    const rkS = hasS ? rankOf(sAvg, op.t) : null, nS = Object.keys(sAvg).length;
+    const PD = (window as any).fflPosDuels?.(g) as { off: boolean; o: Record<number, { w: number; n: number }> } | null;
+    const dw: Record<number, number> = {}; if (PD) for (const k in PD.o) dw[+k] = PD.o[+k].w;
+    const me = PD?.o[op.t], rkD = PD ? rankOf(dw, op.t) : null, nD = Object.keys(dw).length;
+    // Urteil: Saison-Rang und Duell-Rang (oberes Viertel stark, unteres schwach)
+    const pc = (rk: number, n: number) => (rk - 1) / Math.max(1, n - 1), parts = [rkS != null ? pc(rkS, nS) : null, rkD != null ? pc(rkD, nD) : null].filter(x => x != null) as number[];
+    const score = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : .5;
     const verdict = score <= .25 ? [T('stark', 'strong'), 's'] : score >= .75 ? [T('schwach', 'weak'), 'w'] : [T('Durchschnitt', 'average'), 'm'];
-    const tr = mine.length >= 4 ? (last3 > sAvg[op.t] * 1.1 ? '↗' : last3 < sAvg[op.t] * .9 ? '↘' : '→') : '';
-    // letzter aufgestellter Spieler dieser Position, der noch spielt
+    // spätester aufgestellter Spieler dieser Position
     const open = list.map(q => ({ q, k: KICK[team(q[0])] })).filter(x => x.k && x.k.st !== 'post').sort((a, b) => (b.k.st === 'in' ? -1 : b.k.t) - (a.k.st === 'in' ? -1 : a.k.t));
-    const lastTxt = !list.length ? '' : open.length ? `${short(open[0].q[0])} · ${kickTxt(team(open[0].q[0]))}` : T('alle haben schon gespielt', 'all have played');
-    const inj = list.filter(q => q[5]).map(q => `${short(q[0])} (${q[5]})`);
+    const lastTxt = !list.length ? T('niemand aufgestellt', 'nobody starting') : open.length ? `${short(open[0].q[0])} · ${kickTxt(team(open[0].q[0]))}` : T('alle haben schon gespielt', 'all have played');
     const row = (k: string, v: string, s = '') => `<li><span class="n">${k}${s ? `<small>${s}</small>` : ''}</span><b class="act">${v}</b></li>`;
     popAt(btn, 'an:' + g, PCOL[g] || '#c9ced6', `<div class="h"><b>${g}</b> ${esc(nmOf(op.t))}<span class="vd ${verdict[1]}">${verdict[0]}</span></div><ul>
-      ${hasS ? row(T('Saison-Ø pro Woche', 'Season avg per week'), f1(sAvg[op.t]), `${T('Rang', 'Rank')} ${rkS}/${nS} · ${T('Liga-Ø', 'League avg')} ${f1(lgAvg(sAvg))}`) : ''}
-      ${mine.length >= 4 ? row(T('Form (letzte 3 Wochen)', 'Form (last 3 weeks)'), `${tr} ${f1(last3)}`) : ''}
-      ${row(T('Kader-Stärke', 'Roster strength'), f1(roster[op.t] ?? 0), `${T('beste', 'best')} ${N} ${T('nach Prognose', 'by projection')} · ${T('Rang', 'Rank')} ${rkR}/${nR} · ${depth[op.t] ?? 0} ${T('Spieler im Kader', 'on roster')}`)}
-      ${list[0] ? row(T('Stärkster Aufgestellter', 'Top starter'), f1(+list[0][3] || 0), `${short(list[0][0])} · ${team(list[0][0]) || 'FA'}`) : ''}
-      ${lastTxt ? row(T('Spielt als Letzter', 'Plays last'), '', esc(lastTxt)) : ''}
-      </ul>${inj.length ? `<p class="f">${T('Verletzungsstatus', 'Injury status')}: ${esc(inj.join(', '))}</p>` : ''}`);
+      ${row(T('Kader-Stärke', 'Roster strength'), f1(avgSt), `${pv.length} ${T('im Kader', 'on roster')} · Ø ${f1(avgAll)} ${T('alle', 'all')} · Ø ${f1(avgSt)} ${T('Starter', 'starters')}`)}
+      ${row(T('Ligavergleich', 'League comparison'), rkS != null ? `${rkS}/${nS}` : '–', `${T('Ø-Rang', 'Avg rank')} ${rkS != null ? `${rkS}/${nS}` : '–'}${me ? ` · ${me.w}/${me.n} ${PD!.off ? T('Duelle gewonnen', 'duels won') : T('gestoppt', 'stopped')} (${T('Rang', 'rank')} ${rkD}/${nD})` : ''}`)}
+      ${row(T('Spätester Spieler', 'Plays last'), '', esc(lastTxt))}
+      </ul>`);
   }
   function oppSide() {
     for (const g of nxt.games as any[][]) { const i = g.findIndex(sd => sd.t === rid); if (i >= 0) return g[1 - i]; }
@@ -525,7 +530,7 @@ export async function openEditor(o: {
       const flex = /FLEX/.test(sl), selOk = !!sel && !sel.startsWith('ol:') && okFor(sl, sel) && !lk, kt = empty ? '' : kickTxt(tm);
       return `<div class="lrow${selOk ? ' hint' : ''}${lk ? ' lk' : ''}${empty ? ' e' : ''}" style="--pc:${col}" data-slot="${i}" tabindex="0" role="button" aria-label="${esc(LABEL[sl] || sl)}: ${esc(empty ? T('leer', 'empty') : nameOf(pid))}">`
         + `<span class="sb${flex ? ' fx' : ''}"><b>${esc(empty ? (SPOT[sl] || LABEL[sl] || sl) : (g === 'K' || g === 'DEF' ? posOf(pid) : g))}</b>${flex && !empty ? `<small>${esc(SPOT[sl] || 'FLEX')}</small>` : ''}</span>`
-        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b><span class="fnm">${esc(nameOf(pid))}</span><span class="snm">${esc(posOf(pid) === 'DEF' ? nameOf(pid) : short(nameOf(pid)))}</span></b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${esc(kt)}</span>` : ''}</small>`}</span>`
+        + `<span class="pn">${empty ? `<i>${T('Leer · antippen', 'Empty · tap')}</i>` : `<b><span class="fnm">${esc(nameOf(pid))}</span><span class="snm">${two(nameOf(pid), posOf(pid) === 'DEF')}</span></b><small>${esc(pl)} · ${esc(tm || 'FA')}${p.injury_status ? ` · <em class="lu-inj">${esc(p.injury_status)}</em>` : ''}${kt ? ` · <span class="kt${lk ? ' on' : ''}">${esc(kt)}</span>` : ''}</small>`}</span>`
         + `<span class="pp${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : ''}</span></div>`;
     };
     const { c, pt, fin, sts, vr, has } = oppCounts();
@@ -550,11 +555,12 @@ export async function openEditor(o: {
     // Gegner-Spalte (aufgeklappt): Strich mit seinen Punkten in der Mitte, dann seine Spieler gespiegelt (Punkte · Name · Position)
     const oppPanel = (a: number[], gs: string[]) => {
       const op = oppSide(); if (!op || !Array.isArray(op.p)) return '';
-      const team = oppTeamOf(op), ORD = ['QB', 'RB', 'TE', 'WR', 'DL', 'LB', 'DB'];
+      const team = oppTeamOf(op), idOf = oppId(op), ORD = ['QB', 'RB', 'TE', 'WR', 'DL', 'LB', 'DB'];
       const list = (op.p as any[]).filter(q => gs.includes(duelOf(q))).sort((x, y) => ORD.indexOf(fineOf(x)) - ORD.indexOf(fineOf(y)) || (+y[3] || 0) - (+x[3] || 0));
       const me = a.reduce((x, i) => x + (ptsOf(starters[i])?.v || 0), 0), ov = list.reduce((x, q) => x + (+q[3] || 0), 0), fr = me > 0 ? Math.min(1, ov / me) : 1;
       const rows = list.map(q => { const fg = fineOf(q), done = KICK[team(q[0])]?.st === 'post';
-        return `<div class="orow" style="--pc:${PCOL[fg] || '#c9ced6'}"><span class="pp${done ? ' act' : ''}">${f1(+q[3] || 0)}</span><span class="pn"><b>${esc(short(q[0]))}</b></span><span class="sb"><b>${esc(fg)}</b></span></div>`; }).join('');
+        const pid = idOf(q[0]);
+        return `<div class="orow" style="--pc:${PCOL[fg] || '#c9ced6'}"><span class="pp${done ? ' act' : ''}">${f1(+q[3] || 0)}</span><span class="pn"${pid ? ` data-opid="${esc(pid)}"` : ''}><b>${two(q[0])}</b></span><span class="sb"><b>${esc(fg)}</b></span></div>`; }).join('');
       return `<div class="lu-op" role="button" tabindex="0" aria-label="${T('Gegner zuklappen', 'Close opponent')}"><div class="lu-me opm"><small>${f1(ov)}</small><span class="tr"><i style="height:${(fr * 100).toFixed(1)}%"></i></span></div><div class="lst opl">${rows || `<div class="orow e"><span class="pn"><i>${T('niemand', 'nobody')}</i></span></div>`}</div></div>`;
     };
     const blk = (t: string, mine: string[], opp: string[]) => { const a = idx(mine), m = opp.length > 0 && has, k = opp.join(','); return a.length ? `<div class="lu-b"><div class="lu-bt">${t}</div><div class="lu-bw${m ? ' m' : ''}${m && openD.has(k) ? ' open' : ''}" data-duel="${k}"><div class="lst">${a.map(row).join('')}</div>${opp.length ? `<div class="lu-side">${meter(a, opp)}${bar(opp)}</div>` : ''}${m ? oppPanel(a, opp) : ''}</div></div>` : ''; };
@@ -641,6 +647,7 @@ export async function openEditor(o: {
     root.querySelector('#ffe-opt')!.addEventListener('click', () => openOptimizer());
     root.querySelectorAll<HTMLElement>('[data-oppg]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); oppAnalysis(b); }));
     root.querySelectorAll<HTMLElement>('[data-oppbox], .lu-op').forEach(b => b.addEventListener('click', e => { e.stopPropagation();
+      const nm = (e.target as Element)?.closest?.('[data-opid]') as HTMLElement | null; if (nm) { openProfile(nm.dataset.opid!); return; }
       const w = b.closest('.lu-bw') as HTMLElement | null; if (!w) return; const k = w.dataset.duel || ''; const on = !w.classList.contains('open');
       w.classList.toggle('open', on); if (on) openD.add(k); else openD.delete(k); }));
     root.querySelector('#ffe-reset')!.addEventListener('click', () => { const x = (mn || []).find((x: any) => x.roster_id === rid); starters = (x?.starters || slots.map(() => '0')).slice(); msg = T('Sleeper-Aufstellung übernommen.', 'Sleeper lineup applied.'); render(); });
@@ -768,7 +775,7 @@ function injectCss() {
 #ffe .lu-bw.open .lu-side{min-height:0}
 #ffe .lrow{transition:grid-template-columns .35s ease,gap .35s ease,padding .35s ease}
 #ffe .lu-bw.open .lrow{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding-right:8px}
-#ffe .lu-bw.open .lrow .pn small,#ffe .lu-bw.open .lrow .sb small{display:none}#ffe .lrow .snm,#ffe .lu-bw.open .lrow .fnm{display:none}#ffe .lu-bw.open .lrow .snm{display:inline}
+#ffe .lu-bw.open .lrow .pn small,#ffe .lu-bw.open .lrow .sb small{display:none}#ffe .lrow .snm,#ffe .lu-bw.open .lrow .fnm{display:none}#ffe .lu-bw.open .lrow .snm{display:block}
 #ffe .lu-bw.open .lrow .sb{min-height:26px;padding:1px 2px}#ffe .lu-bw.open .lrow .sb b{font-size:10.5px}
 #ffe .lu-bw.open .lrow .pn b,#ffe .orow .pn b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 #ffe .lu-bw.open .lrow .pp,#ffe .orow .pp{font-size:14.5px}
@@ -777,6 +784,14 @@ function injectCss() {
 #ffe .orow .sb{display:flex;align-items:center;justify-content:center;min-height:26px;border-radius:7px;background:var(--pc);color:#14171c}#ffe .orow .sb b{font:900 10.5px system-ui,sans-serif}
 #ffe .orow .pp{font:800 14.5px system-ui,sans-serif;font-style:italic;color:var(--k-mute,#6b7280);font-variant-numeric:tabular-nums}#ffe .orow .pp.act{font-style:normal;color:var(--k-ink,#14171c)}
 #ffe .lu-me.opm .tr i{background:var(--k-mute,#8a919c)}
+#ffe .lu-bw.open .lu-side{gap:0}#ffe .lu-bw.open>.lu-op{margin-left:-6px;gap:0}
+#ffe .lu-bw.open .lu-me{gap:6px;width:22px}#ffe .lu-bw.open .lu-me small{font-size:9px;margin-top:2px}
+#ffe .lu-bw.open .lrow{gap:4px;padding-right:4px}#ffe .orow{gap:4px;padding-left:4px}
+#ffe .lu-bw.open .lrow .snm span,#ffe .orow .pn b span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ffe .lu-bw.open .lrow .pn b,#ffe .orow .pn b{font-size:13px;line-height:1.15}
+#ffe .lu-bw.open .lrow .snm span:first-child,#ffe .orow .pn b span:first-child{font-weight:600;font-size:11.5px;color:var(--k-mute,#6b7280)}
+#ffe .lu-bw.open .lrow .pp.act,#ffe .orow .pp.act{color:color-mix(in srgb,var(--pc) 78%,#000)}
+#ffe .orow .pn[data-opid]{cursor:pointer}#ffe .orow .pn[data-opid] b span:last-child{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px}
 #ffe .lu-bw.m>.lst{align-self:start}
 /* Kasten und Strich: mindestens so hoch wie ihr Inhalt, sonst so hoch wie die Spielerliste daneben */
 #ffe .lu-side{display:flex;gap:4px;align-items:stretch;align-self:stretch;min-height:88px}

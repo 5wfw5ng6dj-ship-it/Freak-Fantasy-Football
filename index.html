@@ -993,6 +993,14 @@ button.troster .ar{grid-row:1;grid-column:3;font-size:22px}
 .rgrp table td{white-space:nowrap}
 .rgrp table td:first-child{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 .rgrp .rinj{display:inline-block;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:2px 4px;border-radius:4px;background:#e0142a;color:#fff;vertical-align:1px;margin:0}
+/* Roster: Positions-Kennzahlen in der Überschrift */
+.rgh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.rgh .rps{margin-left:auto;font:600 12px/1.2 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:0;text-transform:none;color:var(--mute)}
+.rgh .rps b{color:var(--ink,inherit);font-weight:800}
+/* Team: alle Kästen gleich – Überschrift im Kasten */
+.tcard{margin:0 0 10px;padding-top:12px!important}.tcard>h3.sec{margin:0 0 8px}
+.tcard>.dash-hero,.tcard>.card.wv{border:0!important;box-shadow:none!important;background:none!important;padding:0!important;margin:0!important}
+.tcard>h3.sec+h3.sec{display:none}
 
 </style>
 </head>
@@ -1823,9 +1831,9 @@ function vTeam(){
   const hero=typeof vHub==='function'?vHub(id):'';
   return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}
   <button class="troster" data-roster="${id}"><span class="tn">Roster · ${esc(t.name||t.mgr)}</span><span class="rec">${t.W}-${t.L}${t.T?'-'+t.T:''}</span><span class="ar">›</span></button>
-  ${hero?`<div class="tblk">${hero}</div>`:''}
-  ${waiverCard(id)?`<div class="tblk twv">${waiverCard(id)}</div>`:''}
-  <div class="card tblk tduel"><h3 class="sec">${L('Duell-Analyse','Duel analysis')}</h3>
+  ${hero?`<div class="card tcard"><h3 class="sec">${L('Matchup','Matchup')}</h3>${hero}</div>`:''}
+  ${waiverCard(id)?`<div class="card tcard twv">${waiverCard(id)}</div>`:''}
+  <div class="card tcard tduel"><h3 class="sec">${L('Duell-Analyse','Duel analysis')}</h3>
   <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Floor.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
   ${teamViz(t,won,stop,n)}
   ${PAIR.map((p,k)=>weekly(t,k,false,'o'+k)).join('')}${bigplays(t,'o3')}
@@ -1842,6 +1850,17 @@ function posAgg(t){const A={},W={n:0};
     for(const p of S.p){if(p[8]==='ol')continue;const rp=RPOS(p[1]);A[rp]=A[rp]||{v:0,st:0};A[rp].v+=p[3];A[rp].st++}
     if(S.bp!=null){A.DEF=A.DEF||{v:0,st:0};A.DEF.v+=S.bp;A.DEF.st++}});
   return {A,W:W.n}}
+function posAvgStats(id){
+  const ids=Object.keys(T).map(Number),all={};for(const t of ids)all[t]=posAgg(t);
+  const me=all[id];if(!me||!me.W)return null;const pw=(x,g)=>x&&x.W&&x.A[g]?x.A[g].v/x.W:null,out={};
+  for(const g in me.A){const v=pw(me,g),lv=ids.map(t=>pw(all[t],g)).filter(x=>x!=null),la=lv.reduce((s,x)=>s+x,0)/(lv.length||1);out[g]={v,st:me.A[g].v/me.A[g].st,la,rk:1+lv.filter(x=>x>v+1e-9).length,n:lv.length}}
+  return out;
+}
+// Duelle je Position für die Liga-App: gewonnen (Offense) bzw. gestoppt (Defense) je Team
+window.fflPosDuels=g=>{const G={RB:'RBTE',TE:'RBTE',WR:'WR',QB:'QB'}[g],off=!!G;
+  const k=PAIR.findIndex(p=>off?inG(G,p[0]):p[1]&&inG(g,p[1]));if(k<0||(!off&&!PAIR[k][1]))return null;const o={};
+  for(const t of Object.values(T)){const lg=t.log||[];o[t.id]={w:lg.filter(l=>off?l.r.duels[k]&&l.r.duels[k].ex>0:l.ro.duels[k]&&l.ro.duels[k].ex<=0).length,n:lg.length}}
+  return {off,o}};
 function posAvgCard(id){
   const ORD=['QB','RB','WR','TE','K','DL','LB','DB','DEF'],ids=Object.keys(T).map(Number),all={};
   for(const t of ids)all[t]=posAgg(t);
@@ -2132,7 +2151,8 @@ function vRoster(){
   const ages=ros.filter(p=>p[3]),avgAge=ages.reduce((s,p)=>s+p[3],0)/(ages.length||1),totS=ros.filter(p=>p[5]==='S').reduce((s,p)=>s+p[6],0);
   const row=p=>{const st=ST[p[5]]||ST.BN,isD=['DL','LB','DB'].includes(RMAP(p[1])),nmh=p[1]!=='DEF'?`<button class="rlink" data-player="${esc(p[0])}" title="${L('Im Reiter Spieler öffnen','Open in Players tab')}">${esc(p[0])} <span class="ra">↗</span></button>`:esc(p[0]);
     return `<tr class="${p[5]==='S'?'rs':''}"><td>${p[1]==='DEF'?'':jn(p[0],isD||p[1]==='DEF'?'d':'o')}${nmh}${p[8]?` <i class="inj rinj" title="${esc(p[8])}">${esc(p[8]==='Questionable'?'Q':p[8]==='Doubtful'?'D':p[8]==='Out'?'O':p[8]==='IR'?'IR':p[8].slice(0,3))}</i>`:''}${(D.next&&BYE[p[2]]===D.next.week)?' '+BYET:''}</td><td class="hide-s">${esc(p[1])}</td><td>${esc(p[2])}${BYE[p[2]]?` <span class="orig rbye">B${BYE[p[2]]}</span>`:''}</td><td class="r hide-s">${p[3]??'–'}</td><td><span class="rst rst-${st[2]}">${L(st[0],st[1])}</span></td><td class="r"><b>${f1(p[6])}</b></td><td class="r hide-s">${p[7]}</td><td class="r">${p[7]?f1(p[6]/p[7]):'–'}</td></tr>`};
-  const sec=RGRP.filter(([g])=>by[g]).map(([g,l])=>`<div class="card scroll rgrp"><h3 class="sec" style="margin:0 0 6px">${l} <span class="orig">· ${by[g].length}</span></h3><table><thead><tr><th>${L('Spieler','Player')}</th><th class="hide-s">Pos</th><th>NFL</th><th class="r hide-s">${L('Alter','Age')}</th><th>Status</th><th class="r">${L('Pkt.','Pts')}</th><th class="r hide-s">${L('Sp.','GP')}</th><th class="r">Ø</th></tr></thead><tbody>${by[g].sort((a,b)=>(a[5]==='S'?0:1)-(b[5]==='S'?0:1)||b[6]-a[6]).map(row).join('')}</tbody></table></div>`).join('');
+  const PS=posAvgStats(id)||{},psx=g=>{const s=PS[g];return s?`<span class="rps">Ø <b>${f1(s.v)}</b>/${L('Wo','wk')} · ${L('Liga','lg')} ${f1(s.la)} · ${L('Rang','rk')} ${s.rk}/${s.n}</span>`:''};
+  const sec=RGRP.filter(([g])=>by[g]).map(([g,l])=>`<div class="card scroll rgrp"><h3 class="sec rgh" style="margin:0 0 6px">${l} <span class="orig">· ${by[g].length}</span>${psx(g)}</h3><table><thead><tr><th>${L('Spieler','Player')}</th><th class="hide-s">Pos</th><th>NFL</th><th class="r hide-s">${L('Alter','Age')}</th><th>Status</th><th class="r">${L('Pkt.','Pts')}</th><th class="r hide-s">${L('Sp.','GP')}</th><th class="r">Ø</th></tr></thead><tbody>${by[g].sort((a,b)=>(a[5]==='S'?0:1)-(b[5]==='S'?0:1)||b[6]-a[6]).map(row).join('')}</tbody></table></div>`).join('');
   return `<a class="tback" href="#team">◀ ${L('Zurück zum Team','Back to team')}</a>${tnav(id,'team')}<h2>Roster · ${esc(t.mgr)}</h2><p class="lead">${t.name?esc(t.name)+' · ':''}${t.W}-${t.L}${t.T?'-'+t.T:''} · Seed ${t.seed}</p>
   
   ${posAvgCard(id)}<div class="kpis"><div class="card kpi"><div class="v num">${ros.length}</div><div class="k">${L('Spieler im Kader','Players on roster')}</div></div><div class="card kpi"><div class="v num">${f1(avgAge)}</div><div class="k">${L('Ø Alter','Avg age')}</div></div></div>

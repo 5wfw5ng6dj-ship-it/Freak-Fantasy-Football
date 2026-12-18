@@ -199,3 +199,11 @@ button.troster .ar{grid-row:1;grid-column:3;font-size:22px}
 .rgrp table td{white-space:nowrap}
 .rgrp table td:first-child{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 .rgrp .rinj{display:inline-block;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:2px 4px;border-radius:4px;background:#e0142a;color:#fff;vertical-align:1px;margin:0}
+/* Roster: Positions-Kennzahlen in der Überschrift */
+.rgh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.rgh .rps{margin-left:auto;font:600 12px/1.2 Inter,system-ui,sans-serif;font-style:normal;letter-spacing:0;text-transform:none;color:var(--mute)}
+.rgh .rps b{color:var(--ink,inherit);font-weight:800}
+/* Team: alle Kästen gleich – Überschrift im Kasten */
+.tcard{margin:0 0 10px;padding-top:12px!important}.tcard>h3.sec{margin:0 0 8px}
+.tcard>.dash-hero,.tcard>.card.wv{border:0!important;box-shadow:none!important;background:none!important;padding:0!important;margin:0!important}
+.tcard>h3.sec+h3.sec{display:none}

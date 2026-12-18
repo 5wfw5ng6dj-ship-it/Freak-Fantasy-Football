@@ -38,9 +38,9 @@ function vTeam(){
   const hero=typeof vHub==='function'?vHub(id):'';
   return `<div class="rchips tchips">${list.map(x=>`<button data-tteam="${x.id}" class="${x.id===id?'on':''}${x.mgr===ME?' me':''}">${esc(x.mgr)}</button>`).join('')}</div>${tnav(id,'team')}
   <button class="troster" data-roster="${id}"><span class="tn">Roster · ${esc(t.name||t.mgr)}</span><span class="rec">${t.W}-${t.L}${t.T?'-'+t.T:''}</span><span class="ar">›</span></button>
-  ${hero?`<div class="tblk">${hero}</div>`:''}
-  ${waiverCard(id)?`<div class="tblk twv">${waiverCard(id)}</div>`:''}
-  <div class="card tblk tduel"><h3 class="sec">${L('Duell-Analyse','Duel analysis')}</h3>
+  ${hero?`<div class="card tcard"><h3 class="sec">${L('Matchup','Matchup')}</h3>${hero}</div>`:''}
+  ${waiverCard(id)?`<div class="card tcard twv">${waiverCard(id)}</div>`:''}
+  <div class="card tcard tduel"><h3 class="sec">${L('Duell-Analyse','Duel analysis')}</h3>
   <p class="lead hint" style="margin-bottom:10px">${L('Antippen eines Duells zeigt es Woche für Woche. Gestoppt = die gegnerische Offense-Gruppe kam nicht über die eigene IDP-Gruppe hinaus; der Gegner bekam in diesem Duell nur seinen K-Floor.','Tap a duel to see it week by week. Stopped = the opposing offense group did not get past your IDP group; the opponent only got its K floor in that duel.')}</p>
   ${teamViz(t,won,stop,n)}
   ${PAIR.map((p,k)=>weekly(t,k,false,'o'+k)).join('')}${bigplays(t,'o3')}
@@ -57,6 +57,17 @@ function posAgg(t){const A={},W={n:0};
     for(const p of S.p){if(p[8]==='ol')continue;const rp=RPOS(p[1]);A[rp]=A[rp]||{v:0,st:0};A[rp].v+=p[3];A[rp].st++}
     if(S.bp!=null){A.DEF=A.DEF||{v:0,st:0};A.DEF.v+=S.bp;A.DEF.st++}});
   return {A,W:W.n}}
+function posAvgStats(id){
+  const ids=Object.keys(T).map(Number),all={};for(const t of ids)all[t]=posAgg(t);
+  const me=all[id];if(!me||!me.W)return null;const pw=(x,g)=>x&&x.W&&x.A[g]?x.A[g].v/x.W:null,out={};
+  for(const g in me.A){const v=pw(me,g),lv=ids.map(t=>pw(all[t],g)).filter(x=>x!=null),la=lv.reduce((s,x)=>s+x,0)/(lv.length||1);out[g]={v,st:me.A[g].v/me.A[g].st,la,rk:1+lv.filter(x=>x>v+1e-9).length,n:lv.length}}
+  return out;
+}
+// Duelle je Position für die Liga-App: gewonnen (Offense) bzw. gestoppt (Defense) je Team
+window.fflPosDuels=g=>{const G={RB:'RBTE',TE:'RBTE',WR:'WR',QB:'QB'}[g],off=!!G;
+  const k=PAIR.findIndex(p=>off?inG(G,p[0]):p[1]&&inG(g,p[1]));if(k<0||(!off&&!PAIR[k][1]))return null;const o={};
+  for(const t of Object.values(T)){const lg=t.log||[];o[t.id]={w:lg.filter(l=>off?l.r.duels[k]&&l.r.duels[k].ex>0:l.ro.duels[k]&&l.ro.duels[k].ex<=0).length,n:lg.length}}
+  return {off,o}};
 function posAvgCard(id){
   const ORD=['QB','RB','WR','TE','K','DL','LB','DB','DEF'],ids=Object.keys(T).map(Number),all={};
   for(const t of ids)all[t]=posAgg(t);

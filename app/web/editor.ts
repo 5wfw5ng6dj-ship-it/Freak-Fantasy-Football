@@ -306,15 +306,24 @@ export async function openEditor(o: {
     const benchOk = (r.players as string[]).filter(p => !on.has(p) && okFor(slot, p) && !locked(p));
     const swapOk = starters.map((p, i) => [p, i] as [string, number]).filter(([p, i]) => i !== j && p !== '0' && okFor(slot, p) && !locked(p));
     const val = (p: string) => ptsOf(p)?.v ?? -99;
+    // Positionen farbig wie in der Aufstellung; sortiert nach Position (Reihenfolge der Aufstellung), darin nach Punkten
+    const ORD = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DL', 'LB', 'DB'];
+    const grps = (p: string) => { const g = (/^[A-Z]{2,3}$/.test(p) && !P[p] ? ['DEF'] : posList(p).map(x => GROUP[x] || x)).filter((x, k, a) => a.indexOf(x) === k); return g.length ? g : [GROUP[posOf(p)] || posOf(p)]; };
+    const prim = (p: string) => grps(p)[0];
+    const byPos = (a: string, b: string) => { const d = (ORD.indexOf(prim(a)) + 1 || 99) - (ORD.indexOf(prim(b)) + 1 || 99); return d || val(b) - val(a); };
+    const list = <X,>(xs: X[], pidOf: (x: X) => string, row: (x: X) => string) => {
+      const many = new Set(xs.map(x => prim(pidOf(x)))).size > 1; let last = '';
+      return xs.map(x => { const g = prim(pidOf(x)), h = many && g !== last ? `<div class="pkg" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</div>` : ''; last = g; return h + row(x); }).join('');
+    };
     const item = (p: string, note: string, data: string) => {
-      const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status;
-      return `<button class="pk" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${esc(posOf(p))} · ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
+      const pt = ptsOf(p), tm = teamOf(p), inj = P[p]?.injury_status, gs = grps(p);
+      return `<button class="pk" style="--pc:${PCOL[gs[0]] || '#c9ced6'}" ${data}><span><b>${esc(posOf(p) === 'DEF' ? nameOf(p) : short(nameOf(p)))}</b><small>${gs.map(g => `<i class="pkp" style="--pc:${PCOL[g] || '#c9ced6'}">${esc(g)}</i>`).join('')} ${esc(tm || 'FA')}${tm && !playing.has(tm) ? ' · BYE' : kickShort(tm) ? ' · ' + esc(kickShort(tm)) : ''}${note ? ' · ' + esc(note) : ''}</small></span><span class="rt">${inj ? `<i class="inj">${esc(inj)}</i>` : ''}<span class="pr${pt?.act ? ' act' : ''}">${pt ? f1(pt.v) : '–'}</span></span></button>`;
     };
     const sh = document.createElement('div'); sh.className = 'sheet-bg';
     sh.innerHTML = `<div class="sheet" role="dialog" aria-label="${T('Alternativen', 'Alternatives')}"><div class="hd"><h3>${esc(LABEL[slot] || slot)} · ${cur && cur !== '0' ? esc(nameOf(cur)) : T('leer', 'empty')}</h3><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
       ${cur && cur !== '0' ? `<div class="pkcur">${item(cur, T('aktuell', 'current'), 'disabled')}</div>` : ''}
-      <h4>${T('Von der Bank', 'From the bench')}</h4>${benchOk.sort((a, b) => val(b) - val(a)).map(p => item(p, '', `data-pick="${esc(p)}"`)).join('') || `<p class="note">${T('Kein passender Spieler auf der Bank.', 'No eligible player on the bench.')}</p>`}
-      ${swapOk.length ? `<h4>${T('Tauschen mit', 'Swap with')}</h4>${swapOk.sort((a, b) => val(b[0]) - val(a[0])).map(([p, i]) => item(p, `${LABEL[slots[i]] || slots[i]}${cur && cur !== '0' && !okFor(slots[i], cur) ? T(', Platz wird frei', ', slot becomes empty') : ''}`, `data-pick="${esc(p)}" data-from="${i}"`)).join('')}` : ''}
+      <h4>${T('Von der Bank', 'From the bench')}</h4>${list(benchOk.sort(byPos), p => p, p => item(p, '', `data-pick="${esc(p)}"`)) || `<p class="note">${T('Kein passender Spieler auf der Bank.', 'No eligible player on the bench.')}</p>`}
+      ${swapOk.length ? `<h4>${T('Tauschen mit', 'Swap with')}</h4>${list(swapOk.sort((a, b) => byPos(a[0], b[0])), x => x[0], ([p, i]) => item(p, `${LABEL[slots[i]] || slots[i]}${cur && cur !== '0' && !okFor(slots[i], cur) ? T(', Platz wird frei', ', slot becomes empty') : ''}`, `data-pick="${esc(p)}" data-from="${i}"`))}` : ''}
       ${cur && cur !== '0' ? `<button class="pk clr" data-clear="1">${T('Platz leeren', 'Clear slot')}</button>` : ''}</div>`;
     root.appendChild(sh);
     const done = () => { sh.remove(); render(); };
@@ -757,7 +766,8 @@ html[data-mode=dark] #ffe .fld{--pb-bg:#18261f;--pb-grid:rgba(235,245,238,.09);-
 #ffe .sheet h3{margin:0;font:900 italic 18px Inter,sans-serif}#ffe .sheet h4{margin:12px 0 6px;font:800 12px Inter,sans-serif;color:var(--k-mute,#6b7280);text-transform:none}
 #ffe .pk{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:48px;padding:8px 12px;margin-bottom:6px;border-radius:10px;border:1.5px solid #d7dbe2;background:var(--k-surface,#fff);font:inherit;cursor:pointer}
 #ffe .pk small{display:block;font-size:11.5px;color:var(--k-mute,#6b7280)}#ffe .pk .pr{font:900 italic 15px Inter,sans-serif;color:var(--k-mute,#6b7280)}#ffe .pk .pr.act{color:#b3001b;font-style:normal}
-#ffe .pk:hover{border-color:#e0142a}#ffe .pkcur .pk{background:var(--k-surface2,#f3f4f6);cursor:default}#ffe .pk.clr{justify-content:center;color:#b4121f;font-weight:800}
+#ffe .pk{border-left:6px solid var(--pc,#d7dbe2)}#ffe .pk .pkp{display:inline-block;font-style:normal;font-weight:800;font-size:10.5px;line-height:1;padding:3px 5px;margin-right:3px;border-radius:5px;background:var(--pc);color:#14171c;vertical-align:1px}#ffe .pkg{margin:10px 0 4px;padding-left:8px;border-left:4px solid var(--pc);font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;color:var(--k-mute,#6b7280)}
+#ffe .pk:hover{border-top-color:#e0142a;border-right-color:#e0142a;border-bottom-color:#e0142a}#ffe .pkcur .pk{background:var(--k-surface2,#f3f4f6);cursor:default}#ffe .pk.clr{justify-content:center;color:#b4121f;font-weight:800}
 .ffe-ghost{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;margin:-18px 0 0 -40px;padding:8px 12px;border-radius:99px;background:var(--k-chip-on,#0a0a0c);color:var(--k-chip-on-ink,#fff);font:800 13px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){#ffe *{transition:none!important}}`;
   document.head.appendChild(st);

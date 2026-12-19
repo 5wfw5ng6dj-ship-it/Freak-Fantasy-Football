@@ -52,36 +52,6 @@ html.ux3 footer a{display:inline-block;padding:12px 4px}
 html.ux3 #ux3login{width:44px;height:44px;padding:0;border:0;border-radius:22px;background:transparent;color:var(--k-ink,#13161b);cursor:pointer;display:inline-grid;place-items:center}
 html.ux3 #uxbeta{white-space:nowrap;font-size:.647rem!important;padding:2px 6px!important}
 
-/* G7 + G8: Ergebnis-Ebene je Drive (Satz + Balken auf gemeinsamer Nulllinie), Flüsse aufklappbar */
-html.ux3 .drive:not(.ux3all) .flows>.flow:not(.ux3o){display:none}
-.ux3res{display:flex;flex-direction:column;gap:2px;margin:8px 0 6px}
-.card.mu .ux3d,.ux3d{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"l v v" "s s s" "b b b";gap:2px 8px;align-items:baseline;width:100%;min-height:44px;padding:8px 10px;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:inset 0 -1px 0 var(--k-line,#dde0e6)!important;color:var(--k-ink,#13161b)!important;text-align:left!important;cursor:pointer;margin:0!important;font:inherit}
-.card.mu .ux3d:hover,.card.mu .ux3d[aria-expanded=true]{background:var(--k-surface2,#f5f6f8)!important}
-.ux3d .ux3l{grid-area:l;font:600 .7647rem var(--fbody);letter-spacing:.04em;color:var(--k-mute,#5f6672)}
-.ux3d .ux3s{grid-area:s;font:400 .8824rem/1.35 var(--fbody)}
-.ux3d .ux3s b{font-weight:600}
-.ux3d .ux3s em{color:var(--k-mute);font-size:.7647rem}
-.ux3d .ux3v{grid-area:v;justify-self:end;font:800 1rem var(--fnum)}
-.ux3d .ta{color:#c8102e}
-.ux3d .tb{color:var(--k-def,#087a6e)}
-html[data-mode=dark] .ux3d .ta{color:#ff4458}
-.ux3d .ux3b{grid-area:b;position:relative;height:10px;margin-top:4px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--k-line2,#c9cdd5) calc(50% - .5px),var(--k-line2,#c9cdd5) calc(50% + .5px),transparent calc(50% + .5px))}
-.ux3d .ux3b i{position:absolute;top:1px;height:8px;border-radius:3px}
-.ux3d .ux3b i.l{right:50%;background:#e0142a;opacity:.7}
-.ux3d .ux3b i.r{left:50%;background:#13a897;opacity:.8}
-.ux3d.pend{opacity:.85}
-.ux3d.pend .ux3b i{opacity:.35}
-.ux3d[aria-expanded=true] .ux3l::after{content:" ▾"}
-.ux3d[aria-expanded=false] .ux3l::after{content:" ▸"}
-.ux3all-t{align-self:center;min-height:44px;margin-top:2px;padding:0 14px;border:1px solid var(--k-line,#dde0e6);border-radius:22px;background:transparent;color:var(--k-ink);font:600 .7647rem var(--fbody);cursor:pointer}
-
-/* G13 Spielverlauf · G14 Punkte-Brücke */
-.ux3tr,.ux3br{margin:10px 2px 4px}
-.ux3trh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 4px 2px}
-.ux3trh b{font:600 .7647rem var(--fbody);letter-spacing:.04em;text-transform:uppercase;color:var(--k-mute)}
-.ux3trh span{font:400 .7647rem var(--fbody);color:var(--k-ink)}
-.ux3tr svg,.ux3br svg{display:block;width:100%;height:auto}
-.ux3br{padding:10px 8px 6px;border-top:1px solid var(--k-line,#dde0e6)}
 html.ux3 header h1{font-size:1.18rem!important;flex-shrink:1;min-width:0}
 html.ux3 .card.mu .wpl b{left:clamp(64px,var(--wp),calc(100% - 64px))!important}
 .card.mu .ux3d{direction:ltr!important;grid-template-columns:auto minmax(0,1fr) auto!important}
@@ -111,3 +81,32 @@ html.ux3 .orig{color:var(--k-mute)!important}
 html.ux3[data-mode=dark] :is(.hb-b .hb-so,.atk.atk-b .atk-s,.atk:not(.atk-b) .atk-v.on,.lproj.tb){color:#2bc6b2!important}
 html.ux3[data-mode=dark] dd{color:var(--k-mute,#9aa2ae)!important}
 html.ux3 small{font-size:max(11px,.85em)}
+/* N3 Drive-Chart */
+html.ux3{--ux3ta:#c8102e;--ux3tb:#087a6e}
+html.ux3[data-mode=dark]{--ux3ta:#ff5468;--ux3tb:#2bc6b2}
+.ux3fd{margin:6px 0 10px}
+.ux3fd svg{display:block;width:100%;height:auto;overflow:visible}
+.ux3fd .ux3fr{cursor:pointer;outline:none}
+.ux3fd .ux3fr:focus-visible rect:first-child{fill:var(--k-surface2)!important}
+.ux3fd .arr{transform-box:fill-box}
+.ux3fd.ux3anim .arr{animation:ux3grow .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ux3grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.flow.ux3hl{animation:ux3hl 1.2s ease-out}
+@keyframes ux3hl{0%{box-shadow:0 0 0 3px #f2c200}100%{box-shadow:0 0 0 3px transparent}}
+/* N5 Duell-Matrix */
+.dmwrap{overflow-x:auto;margin:6px -4px}
+.dmat{border-collapse:separate;border-spacing:2px;width:100%;font:400 .7647rem var(--fnum)}
+.dmat thead th{font:600 .7647rem var(--fbody);color:var(--k-mute);padding:4px 2px;text-align:center}
+.dmat th.dmt{text-align:left;font-weight:600;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.dmat th.dmt a{display:inline-block;padding:10px 0;color:inherit;text-decoration:none}
+.dmat tr.me th.dmt{color:var(--k-acc)}
+.dmat td{min-width:34px;height:40px;white-space:nowrap;text-align:center;border-radius:6px;cursor:pointer;color:var(--k-ink);background:color-mix(in srgb,#16a34a calc(8% + var(--q,0) * 52%),transparent)}
+.dmat td[data-ux3dm]:hover{outline:2px solid var(--k-line2)}
+.dmat .dmsep{border-left:2px solid var(--k-line,#dde0e6)}
+html[data-mode=dark] .dmat td{background:color-mix(in srgb,#22c55e calc(6% + var(--q,0) * 44%),transparent)}
+.ux3wk{list-style:none;margin:0;padding:0}
+.ux3wk li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--k-line,#dde0e6)}
+.ux3wk li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux3wk .sv{color:var(--k-mute)}
+.ux3wk b.neg{color:var(--ux3ta)}
+.ux3wk li small{grid-column:1/-1;margin-top:-4px;color:var(--k-mute);font-size:.7647rem}

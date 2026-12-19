@@ -171,7 +171,7 @@ function vHub(forTeam){
       <div class="hlead" style="background:${lead}"></div>
       <div class="drows"><div class="drow dhd"><span></span><span class="db">${me0?L('Mein Angriff','My offense'):L('Angriff ','Offense ')+esc(me.mgr)}</span><span></span><span class="dsep"></span><span></span><span class="db r">${me0?L('Gegner-Angriff','Opp. offense'):L('Angriff ','Offense ')+esc(nm(ot))}</span><span></span></div>${rows}
       <div class="drow"><span class="dl">K<span class="kfx">-Floor</span></span><span class="db"></span><span class="dv" style="color:${CM}">${f1(my.floor||0)}</span><span class="dsep"></span><span class="dv" style="color:${CO}">${f1(op.floor||0)}</span><span class="db r"></span><span class="dl r">K<span class="kfx">-Floor</span></span></div>${defLine}</div>
-      ${UX3&&typeof ux3Bridge==='function'?ux3Bridge(my,me.id):''}${lu}
+      ${lu}
       <div class="chips">${odds}${canLu?`<button type="button" class="chip clu" data-openlu="1">${L('Aufstellung ändern','Edit lineup')}</button>`:''}<span class="chip cgo">Matchup ›</span></div></div>`};
   if(me&&gNow)hero=heroOf(gNow,D.next.week,'p',`${L('Woche','Week')} ${D.next.week} · ${D.next.isLive?'Live':L('Prognose','Forecast')}`);
   else if(me&&!RN&&(()=>{const ci=(D.fut||[]).findIndex(f=>f.po&&!f.final);if(ci<0)return false;const f=D.fut[ci],g=(RF[ci]||[]).find(x=>x.A.t===me.id||x.B.t===me.id);if(!g)return false;

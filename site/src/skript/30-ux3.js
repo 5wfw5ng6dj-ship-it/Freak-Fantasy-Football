@@ -1,35 +1,13 @@
 /* ===== Beta II (ux3): Design-Audit Phase 1–3 =====
    Nur in der Beta-II-Variante gebaut (site/build.mjs ux3). Gilt, wenn <html> die Klasse ux3 trägt (Loader unter /beta2/).
-   G7/N6 Ergebnis-Satz · G8/N1 Duell-Balken als Ergebnis-Ebene · G2 Mindestgröße in Grafiken · G6 Trefferflächen
-   G13 Spielverlauf · G14 Punkte-Brücke · G15 Anmelden in der Kopfzeile */
-const UX3OPEN=new Set();
-const ux3Pref=()=>{try{return localStorage.getItem('ffl-ux3-fl')==='1'}catch(_){return false}};
+   G2 Mindestgröße in Grafiken · G6 Trefferflächen · G7 Beschreibung für VoiceOver · G15 Anmelden in der Kopfzeile
+   N3 Drive-Chart auf dem Spielfeld (Spieltag) · N5 Duell-Matrix über die Saison (Statistik) */
 
 // G7 · N6: ein Satz je Duell, aus Sicht des angreifenden Teams
 function ux3Satz(x){const o=x.lo,d=x.ld;
   if(x.direct)return L(`${o} punktet direkt: +${f1(x.val)}`,`${o} scores directly: +${f1(x.val)}`);
   if(!x.fg)return L(`${o} schlägt ${d} um ${f1(x.ex)}`,`${o} beats ${d} by ${f1(x.ex)}`);
   return L(`${d} stoppt ${o}, ${f1(x.O)} : ${f1(x.D)}`,`${d} stops ${o}, ${f1(x.O)} : ${f1(x.D)}`)}
-
-// G8 · N1: Ergebnis-Ebene über den Duell-Flüssen. Balken auf gemeinsamer Nulllinie: links Team A, rechts Team B
-function ux3Duels(r,flip,me,op){const mx=Math.max(1,UX3MX||0,...r.duels.map(x=>Math.abs(x.direct?x.val:x.ex)));
-  const pendOf=x=>FLOWLIVE&&(x.op.concat(x.dp)).some(p=>p.pend);
-  const rows=r.duels.map((x,i)=>{const amt=x.direct?x.val:Math.abs(x.ex),atkWins=x.direct||!x.fg,toLeft=flip?!atkWins:atkWins,w=Math.min(50,amt/mx*50),pe=pendOf(x);
-    const winner=atkWins?x.lo:x.ld;
-    return `<button type="button" class="ux3d${pe?' pend':''}" data-ux3i="${i}" aria-expanded="false" aria-label="${esc(ux3Satz(x)+'. '+L('Duell-Fluss zeigen','Show duel flow'))}">
-      <span class="ux3l">${esc(flip?x.ld:x.lo)} · ${esc(flip?x.lo:x.ld)}</span>
-      <span class="ux3s"><b class="${toLeft?'ta':'tb'}">✓ ${esc(winner)}</b> ${esc(ux3Satz(x).replace(new RegExp('^'+winner.replace(/[+]/g,'\\+')+'\\s*'),''))}${pe?` <em>· ${L('läuft','in play')}</em>`:''}</span>
-      <span class="ux3v ${atkWins?(flip?'tb':'ta'):(flip?'ta':'tb')}">${x.fg?'FG ':'+'}${f1(x.val)}</span>
-      <span class="ux3b"><i class="${toLeft?'l':'r'}" style="width:${w.toFixed(1)}%"></i></span></button>`}).join('');
-  return `<div class="ux3res" role="group" aria-label="${L('Ergebnisse der Duelle','Duel results')}">${rows}<button type="button" class="ux3all-t" data-ux3all="1">${ux3Pref()?L('Duell-Flüsse ausblenden','Hide duel flows'):L('Alle Duell-Flüsse zeigen','Show all duel flows')}</button></div>`}
-
-document.addEventListener('click',e=>{if(!UX3)return;
-  const row=e.target.closest('.ux3d[data-ux3i]');
-  if(row){const dr=row.closest('.drive'),i=+row.dataset.ux3i,f=dr&&dr.querySelectorAll('.flows>.flow')[i];if(!f)return;const card=row.closest('.card.mu'),key=(card&&card.dataset.mk)+'|'+[...dr.parentNode.children].indexOf(dr)+'|'+i;
-    const on=!f.classList.contains('ux3o');f.classList.toggle('ux3o',on);row.setAttribute('aria-expanded',String(on));if(on)UX3OPEN.add(key);else UX3OPEN.delete(key);if(on)requestAnimationFrame(()=>ux3Fix(f));return}
-  const all=e.target.closest('[data-ux3all]');
-  if(all){const on=!ux3Pref();try{localStorage.setItem('ffl-ux3-fl',on?'1':'0')}catch(_){}document.querySelectorAll('.drive').forEach(d=>d.classList.toggle('ux3all',on));document.querySelectorAll('[data-ux3all]').forEach(b=>b.textContent=on?L('Duell-Flüsse ausblenden','Hide duel flows'):L('Alle Duell-Flüsse zeigen','Show all duel flows'));if(on)requestAnimationFrame(()=>ux3Fix(document));return}
-},true);
 
 // G2: Text in Grafiken nie kleiner als 11 px auf dem Bildschirm · G6: Trefferflächen um kleine Grafik-Ziele
 function ux3Fix(root){root=root||document;
@@ -39,35 +17,8 @@ function ux3Fix(root){root=root||document;
   root.querySelectorAll('svg g[data-kb]').forEach(g=>{if(g.querySelector('.ux3hit'))return;const svg=g.ownerSVGElement,m=svg&&svg.getScreenCTM();if(!m||!m.a)return;let b;try{b=g.getBBox()}catch(_){return}
     const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','ux3hit');c.setAttribute('cx',b.x+b.width/2);c.setAttribute('cy',b.y+b.height/2);c.setAttribute('r',(15/m.a).toFixed(1));c.setAttribute('style','fill:transparent;pointer-events:all');g.appendChild(c)})}
 
-// G13: Spielverlauf – Vorsprung nach jedem NFL-Anstoßblock (echte Duell-Wertung zum jeweiligen Zwischenstand)
-const UX3TR={};
-function ux3Trend(g){try{const w=typeof CW==='number'?CW:null;if(!w||typeof awTimeline!=='function'||!g.A||!g.A.p)return '';
-  const tl=awTimeline(w),now=new Date().toISOString(),keys=tl.keys.filter(k=>k&&k<=now);if(keys.length<2)return '';
-  const ck=[w,g.A.t,g.B.t,f1(g.ra.total),f1(g.rb.total),keys.length,tl.exact].join('|');
-  if(!UX3TR[ck]){const done=new Set(),pts=[];for(const k of keys){for(const t in tl.km)if(tl.km[t]&&tl.km[t]<=k)done.add(t);const sc=awPartial(g,w,done);pts.push({k,d:sc[g.A.t]-sc[g.B.t]})}UX3TR[ck]=pts}
-  const pts=UX3TR[ck],n=pts.length,W=340,H=78,x0=14,x1=W-14,yc=34,mx=Math.max(5,...pts.map(p=>Math.abs(p.d))),X=i=>x0+(x1-x0)*i/(n-1),Y=d=>yc-d/mx*24;
-  const CA='#e0142a',CB='#0b7d70';let s=`<line x1="${x0}" x2="${x1}" y1="${yc}" y2="${yc}" style="stroke:var(--line,#dde0e6);stroke-width:1"/>`;
-  s+=`<polyline points="${pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.d).toFixed(1)).join(' ')}" style="fill:none;stroke:var(--mute);stroke-width:1.5"/>`;
-  let lastDay='';pts.forEach((p,i)=>{const c=p.d>0?CA:p.d<0?CB:'#9aa0aa';s+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.d).toFixed(1)}" r="3.5" style="fill:${c}"><title>${esc(awSlotLab(p.k,tl.exact))}: ${p.d>0?esc(nm(g.A.t))+' +'+f1(p.d):p.d<0?esc(nm(g.B.t))+' +'+f1(-p.d):L('gleich','level')}</title></circle>`;
-    const day=new Date(p.k).toLocaleDateString(LOC(),{weekday:'short'});if(day!==lastDay){s+=`<text x="${X(i).toFixed(1)}" y="${H-4}" text-anchor="middle" style="fill:var(--mute);font:600 12px var(--fbody)">${esc(day)}</text>`;lastDay=day}});
-  const last=pts[n-1].d,lead=last>0?nm(g.A.t):last<0?nm(g.B.t):null;
-  const title=lead?L(`${lead} führt mit ${f1(Math.abs(last))}`,`${lead} leads by ${f1(Math.abs(last))}`):L('Gleichstand','Level');
-  return `<div class="ux3tr"><div class="ux3trh"><b>${L('Spielverlauf','Game flow')}</b><span>${esc(title)} · ${L('nach','after')} ${n} ${L('Anstoßblöcken','kickoff windows')}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L('Spielverlauf: ','Game flow: ')+title)}">${s}</svg></div>`}catch(e){console.warn(e);return ''}}
-
-// G14 · N2: Punkte-Brücke – woraus sich der Endstand eines Teams zusammensetzt
-function ux3Bridge(r,tid){if(!r||!r.duels)return '';const steps=r.duels.map(x=>({l:x.lo,v:x.val,fg:x.fg})).concat([{l:'DEF',v:r.bp||0,def:1}]),tot=r.total;
-  const W=340,H=176,base=136,y0=28,n=steps.length+1,bw=Math.min(36,(W-24)/n-8),X=i=>12+i*((W-24)/n)+((W-24)/n-bw)/2,mxv=Math.max(1,tot,steps.reduce((s,x)=>s+Math.max(0,x.v),0)),Y=v=>base-v/mxv*(base-y0);
-  let s=`<line x1="8" x2="${W-8}" y1="${base}" y2="${base}" style="stroke:var(--line,#dde0e6)"/>`,run=0;
-  steps.forEach((st,i)=>{const a=run,b=run+st.v;run=b;const yT=Y(Math.max(a,b)),h=Math.max(1,Math.abs(Y(a)-Y(b)));
-    s+=`<rect x="${X(i).toFixed(1)}" y="${yT.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" style="fill:${st.v<0?'#c0392b':'#16a34a'};opacity:${st.fg?.35:.6}"><title>${esc(st.l)}: ${st.fg?'FG ':''}${f1(st.v)}</title></rect>`;
-    s+=`<text x="${(X(i)+bw/2).toFixed(1)}" y="${(yT-5).toFixed(1)}" text-anchor="middle" style="fill:var(--ink);font:600 12px var(--fnum)">${st.fg?'FG ':''}${f1(st.v)}</text><text x="${(X(i)+bw/2).toFixed(1)}" y="${base+16}" text-anchor="middle" style="fill:var(--mute);font:600 12px var(--fbody)">${esc(st.l)}</text>`});
-  const i=steps.length;s+=`<rect x="${X(i).toFixed(1)}" y="${Y(tot).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base-Y(tot)).toFixed(1)}" rx="2" style="fill:#9aa0aa"/><text x="${(X(i)+bw/2).toFixed(1)}" y="${(Y(tot)-5).toFixed(1)}" text-anchor="middle" style="fill:var(--ink);font:800 13px var(--fnum)">${f1(tot)}</text><text x="${(X(i)+bw/2).toFixed(1)}" y="${base+16}" text-anchor="middle" style="fill:var(--mute);font:600 12px var(--fbody)">${L('Summe','Total')}</text>`;
-  s+=`<text x="12" y="${H-6}" style="fill:var(--mute);font:500 11.5px var(--fbody)">${L('grün = Überschuss, blass = FG je Duell, grau = Summe','green = surplus, pale = FG per duel, grey = total')}</text>`;
-  return `<div class="ux3br"><div class="ux3trh"><b>${L('Punkte-Brücke','Points bridge')}</b><span>${esc(nm(tid))}: ${L('woher die','where the')} ${f1(tot)} ${L('Punkte kommen','points come from')}</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L(`Punkte-Brücke ${nm(tid)}: ${steps.map(x=>x.l+' '+f1(x.v)).join(', ')}, Summe ${f1(tot)}`,`Points bridge ${nm(tid)}: ${steps.map(x=>x.l+' '+f1(x.v)).join(', ')}, total ${f1(tot)}`))}">${s}</svg></div>`}
-
 // nach jedem Zeichnen: offene Flüsse wiederherstellen, Mindestgrößen, Anmelden-Knopf
-function ux3After(){if(!UX3)return;const pref=ux3Pref();
-  document.querySelectorAll('.card.mu').forEach(card=>{const ds=[...card.querySelectorAll('.drives2>.drive')];ds.forEach((dr,j)=>{dr.classList.toggle('ux3all',pref);dr.querySelectorAll('.flows>.flow').forEach((f,i)=>{if(UX3OPEN.has(card.dataset.mk+'|'+j+'|'+i)){f.classList.add('ux3o');const b=dr.querySelector(`.ux3d[data-ux3i="${i}"]`);if(b)b.setAttribute('aria-expanded','true')}})})});
+function ux3After(){if(!UX3)return;
   requestAnimationFrame(()=>ux3Fix(document));
   const h=document.querySelector('header .hrow');if(h&&globalThis.fflLogin&&!document.getElementById('ux3login')){const b=document.createElement('button');b.id='ux3login';b.type='button';b.setAttribute('aria-label',L('Anmelden','Sign in'));b.title=L('Anmelden','Sign in');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';b.addEventListener('click',()=>globalThis.fflLogin());const tools=h.querySelector('.tools');if(tools)tools.prepend(b);else h.appendChild(b)}}
 if(UX3){const _kt=kToggle;kToggle=function(){const r=_kt.apply(this,arguments);setTimeout(()=>ux3Fix(document),60);setTimeout(()=>ux3Fix(document),420);return r};
@@ -79,3 +30,63 @@ if(UX3){const SC=[34,28,22,17,15,13,11],snapDown=px=>SC.find(s=>s<=px+.01)||11;c
 
 // G11: Matrix-Regen gehört zu einem entfernten Look; in Beta II fehlt der Teil, render() ruft ihn weiter auf
 function rainSync(){}
+
+// ===== N3: Drive-Chart – jedes Duell als Drive auf dem Spielfeld =====
+// Länge des Drives = Anteil der Defense-Punkte, den die Offense überwindet (Offense ÷ Defense, höchstens 100 %).
+// Mehr Offense- als Defense-Punkte = Touchdown (der Überschuss zählt). Sonst Stop an dieser Stelle: FG je Duell, wenn der Kicker-Floor > 0 ist, sonst Punt.
+const UX3ANIM=new Set(),UX3FD={};let UX3FN=0;
+const ux3Yd=y=>y<=50?L(`eigene ${y}`,`own ${y}`):L(`gegn. ${100-y}`,`opp ${100-y}`);
+function ux3Field(r,flip,me,op){if(!r||!r.duels||!r.duels.length)return '';
+  const W=360,EZ=36,x0=EZ,x1=W-EZ,YD=(x1-x0)/100,RH=40,top=6,n=r.duels.length,fy=top,fh=n*RH,H=top+fh+40;
+  const CA=flip?'#13a897':'#e0142a',CD=flip?'#e0142a':'#13a897',TA=flip?'var(--ux3tb)':'var(--ux3ta)',TD=flip?'var(--ux3ta)':'var(--ux3tb)';
+  const X=yd=>flip?x1-yd*YD:x0+yd*YD,ezA=flip?[0,x0]:[x1,W],ezO=flip?[x1,W]:[0,x0],mxEx=Math.max(1,UX3MX||0,...r.duels.map(x=>x.direct?x.val:Math.max(0,x.ex))),an=a=>flip?(a==='start'?'end':a==='end'?'start':a):a;
+  const key=[me.t,op.t,typeof CW==='number'?CW:'',flip?1:0].join('|'),anim=!UX3ANIM.has(key);UX3ANIM.add(key);
+  let s=`<rect x="${x0}" y="${fy}" width="${x1-x0}" height="${fh}" style="fill:#1d9e75;fill-opacity:.09"/><rect x="${ezA[0]}" y="${fy}" width="${EZ}" height="${fh}" style="fill:${CD};fill-opacity:.13"/><rect x="${ezO[0]}" y="${fy}" width="${EZ}" height="${fh}" style="fill:${CA};fill-opacity:.07"/>`;
+  for(let y=10;y<100;y+=10)s+=`<line x1="${X(y)}" x2="${X(y)}" y1="${fy}" y2="${fy+fh}" style="stroke:var(--k-line2,#c9cdd5);stroke-width:${y===50?1.4:.8}"/>`;
+  s+=`<line x1="${X(0)}" x2="${X(0)}" y1="${fy}" y2="${fy+fh}" style="stroke:var(--mute);stroke-width:1.2"/><line x1="${X(100)}" x2="${X(100)}" y1="${fy}" y2="${fy+fh}" style="stroke:var(--mute);stroke-width:1.2"/>`;
+  for(let y=10;y<100;y+=10)s+=`<text x="${X(y)}" y="${fy+fh+14}" text-anchor="middle" style="fill:var(--mute);font:600 12px var(--fnum)">${y<=50?y:100-y}</text>`;
+  s+=`<text x="${(ezA[0]+ezA[1])/2}" y="${fy+fh+14}" text-anchor="middle" style="fill:${TD};font:800 12px var(--fbody)">TD</text>`;
+  const rows=r.duels.map((x,i)=>{const td=x.direct||x.ex>0,prog=x.direct?1:x.O<=0?0:x.D<=0?1:Math.min(1,x.O/x.D),reach=td?100:Math.max(0,Math.min(99,Math.round(prog*100)));
+    const y=fy+i*RH+27,lab=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,pe=FLOWLIVE&&(x.op.concat(x.dp)).some(p=>p.pend);
+    const xs=X(0),xe=td?X(100)+(flip?-6:6):X(reach),dir=flip?-1:1,head=`M${xe},${y} l${-dir*9},-7 l0,14 Z`;
+    let g=`<rect x="0" y="${fy+i*RH}" width="${W}" height="${RH}" style="fill:transparent"/>`;
+    if(i)g+=`<line x1="${x0}" x2="${x1}" y1="${fy+i*RH}" y2="${fy+i*RH}" style="stroke:var(--card,#fff);stroke-width:1.5"/>`;
+    // Prognose (live): gestrichelte Verlängerung bis zur erwarteten Stelle
+    let pj='',plab='',pTD=null;const pd=pe&&typeof projDuel==='function'?projDuel(me,op,i):null;if(pd){const ptd=pd.direct||pd.ex>0;pTD=ptd;plab=L('Prog. ','Proj. ')+(ptd?'TD +'+f1(pd.direct?pd.val:pd.ex):pd.val>0?'FG '+f1(pd.val):'Punt');const pp=pd.O<=0?0:pd.D<=0?1:Math.min(1,pd.O/pd.D),pr=ptd?100:Math.round(pp*100);if(Math.abs(X(pr)-xe)>4)pj=`<line x1="${xe}" x2="${X(pr)}" y1="${y}" y2="${y}" style="stroke:${CA};stroke-width:2;stroke-dasharray:3 3;opacity:.6"/>`}
+    g+=pj+(reach===0&&!td?'':`<g class="arr" style="animation-delay:${(i*.14).toFixed(2)}s;transform-origin:${flip?'right':'left'} center"><line x1="${xs}" x2="${xe-dir*8}" y1="${y}" y2="${y}" style="stroke:${CA};stroke-width:8;stroke-linecap:round;opacity:${pe?.55:1}"/><path d="${head}" style="fill:${CA};opacity:${pe?.55:1}"/></g>`);
+    if(td){const bw=4+Math.min(1,(x.direct?x.val:x.ex)/mxEx)*(EZ-8);g+=`<rect x="${flip?X(100)-2-bw:X(100)+2}" y="${y-7}" width="${bw.toFixed(1)}" height="14" rx="3" style="fill:${CA};opacity:.45"/>`}
+    if(!td){g+=`<rect x="${X(reach)+dir*3-2}" y="${y-10}" width="4" height="20" rx="1.5" style="fill:${CD}"/>`;
+      if(x.val>0){const gx=X(100)+(flip?-EZ/2:EZ/2),mx=(X(reach)+gx)/2;g+=`<path d="M${X(reach)+dir*6},${y+5} Q${mx},${y+14} ${gx},${y+6}" style="fill:none;stroke:#f2c200;stroke-width:2;stroke-dasharray:3 3"/><path d="M${gx},${y+12} L${gx},${y+2} M${gx-4},${y+2} L${gx+4},${y+2}" style="stroke:#f2c200;stroke-width:2;stroke-linecap:round"/>`}}
+    const res=x.direct?L(`direkt +${f1(x.val)}`,`direct +${f1(x.val)}`):td?`TD +${f1(x.val)}`:x.val>0?`FG ${f1(x.val)}`:'Punt';
+    g+=`<text x="${X(1)}" y="${y-11}" text-anchor="${an('start')}" style="fill:var(--ink);font:600 12px var(--fbody)">${esc(lab)} <tspan style="fill:var(--mute);font-weight:400">${x.direct?'':f1(x.O)+' : '+f1(x.D)}</tspan></text>`;
+    g+=`<text x="${X(99)}" y="${y-11}" text-anchor="${an('end')}" style="fill:${(pTD!=null?pTD:td)?TA:TD};font:800 12px var(--fnum)">${pe&&plab?plab:res+(pe?' · '+L('läuft','live'):'')}</text>`;
+    const tip=x.direct?ux3Satz(x):td?L(`${lab}: Touchdown, Überschuss ${f1(x.ex)}`,`${lab}: touchdown, surplus ${f1(x.ex)}`):L(`${lab}: gestoppt an der ${ux3Yd(reach)} (${Math.round(prog*100)} % der Defense-Punkte), ${x.val>0?'FG '+f1(x.val):'Punt'}`,`${lab}: stopped at the ${ux3Yd(reach)} (${Math.round(prog*100)} % of defense points), ${x.val>0?'FG '+f1(x.val):'punt'}`);
+    return `<g class="ux3fr" data-ux3fr="${i}" role="button" tabindex="0" aria-label="${esc(tip)}"><title>${esc(tip)}</title>${g}</g>`}).join('');
+  const sum=r.duels.map(x=>{const td=x.direct||x.ex>0;return `${x.lo} ${td?'TD':x.val>0?'FG':'Punt'}`}).join(', ');
+  return `<div class="ux3fd${anim?' ux3anim':''}"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(L('Drive-Chart: ','Drive chart: ')+sum)}">${s}${rows}<text x="${W/2}" y="${H-4}" text-anchor="middle" style="fill:var(--mute);font:400 12px var(--fbody)">${L('Länge = Offense ÷ Defense · TD-Balken = Überschuss','Length = offense ÷ defense · TD bar = surplus')}</text></svg></div>`}
+document.addEventListener('click',e=>{if(!UX3)return;const g=e.target.closest('.ux3fr[data-ux3fr]');if(!g)return;const dr=g.closest('.drive'),f=dr&&dr.querySelectorAll('.flows>.flow')[+g.dataset.ux3fr];if(!f)return;
+  f.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});f.classList.remove('ux3hl');void f.offsetWidth;f.classList.add('ux3hl')});
+
+// ===== N5: Duell-Matrix – jedes Team gegen jede Duell-Art über die Saison =====
+const UX3DM={};let UX3DMN=0;
+function sDmat(){const o=so(),mode=o.dmk==='avg'?'avg':'rate',me=myId();
+  const pairs=PAIR.map((p,k)=>({p,k})).filter(x=>x.p[1]),cols=pairs.map(x=>({lab:x.p[2],k:x.k,def:false})).concat(pairs.map(x=>({lab:x.p[3],k:x.k,def:true})));
+  const teams=Object.values(T).filter(t=>t.log&&t.log.length);if(!teams.length)return `<p class="orig">${L('Noch keine gespielten Wochen.','No weeks played yet.')}</p>`;
+  const cell=(t,c)=>{const lg=t.log.filter(l=>(c.def?l.ro:l.r).duels[c.k]);const n=lg.length;if(!n)return null;const d=l=>(c.def?l.ro:l.r).duels[c.k];
+    const won=lg.filter(l=>c.def?d(l).ex<=0:d(l).ex>0).length,avg=lg.reduce((s,l)=>s+(c.def?Math.max(0,d(l).ex):d(l).val),0)/n;return {n,won,rate:won/n,avg,lg,t,c}};
+  const M=teams.map(t=>({t,cs:cols.map(c=>cell(t,c))})),NW=Math.max(...M.flatMap(m=>m.cs.map(x=>x?x.n:0)));
+  // Farbe je Spalte: dunkler = besser für das Team (Angriff: viele Siege bzw. Punkte, Defense: viele Stops bzw. wenig zugelassen)
+  const good=(x)=>!x?null:mode==='rate'?x.rate:(x.c.def?-x.avg:x.avg);
+  const rng=cols.map((c,j)=>{const v=M.map(m=>good(m.cs[j])).filter(v=>v!=null);return [Math.min(...v),Math.max(...v)]});
+  const score=m=>m.cs.reduce((s,x)=>s+(x?x.rate:0),0);M.sort((a,b)=>score(b)-score(a));
+  const hd=cols.map((c,j)=>`<th class="${j===pairs.length?'dmsep':''}">${esc(c.lab)}</th>`).join('');
+  const rows=M.map(m=>`<tr class="${m.t.id===me?'me':''}"><th class="dmt"><a href="#team" data-team="${m.t.id}" class="tm">${esc(m.t.mgr)}</a></th>${m.cs.map((x,j)=>{if(!x)return `<td class="${j===pairs.length?'dmsep':''}">–</td>`;const [lo,hi]=rng[j],q=hi>lo?(good(x)-lo)/(hi-lo):.5,id='m'+(UX3DMN++);UX3DM[id]=x;
+      const txt=mode==='rate'?(x.n===NW?String(x.won):`${x.won}/${x.n}`):f1(x.avg);return `<td class="${j===pairs.length?'dmsep':''}" data-ux3dm="${id}" style="--q:${q.toFixed(2)}" role="button" tabindex="0" aria-label="${esc(`${m.t.mgr}, ${x.c.def?L('Defense ','defense ')+x.c.lab:L('Angriff ','offense ')+x.c.lab}: ${x.won} ${x.c.def?L('Stops','stops'):L('Siege','wins')} in ${x.n} ${L('Wochen','weeks')}, Ø ${f1(x.avg)}`)}">${txt}</td>`}).join('')}</tr>`).join('');
+  return `<div class="ssels">${sel('dmk',[['rate',L('Siege / Stops','Wins / stops')],['avg',L('Ø Punkte','Avg points')]],L('Wert','Value'))}</div>
+  <div class="dmwrap"><table class="dmat"><thead><tr><th></th><th colspan="${pairs.length}">${L('Angriff gewinnt','Offense wins')}</th><th colspan="${pairs.length}" class="dmsep">${L('Defense stoppt','Defense stops')}</th></tr><tr><th></th>${hd}</tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="orig">${mode==='rate'?L(`Zahl = gewonnene Duelle bzw. Stops in ${NW} Wochen.`,`Number = duels won or stops in ${NW} weeks.`):L('Angriff: Ø Duell-Punkte inkl. FG · Defense: Ø zugelassener Überschuss.','Offense: avg duel points incl. FG · Defense: avg surplus allowed.')} ${L('Dunkler = besser fürs Team. Zelle antippen für die Wochen.','Darker = better for the team. Tap a cell for the weeks.')}</p>`}
+document.addEventListener('click',e=>{if(!UX3)return;const td=e.target.closest('[data-ux3dm]');if(!td)return;e.preventDefault();e.stopPropagation();const x=UX3DM[td.dataset.ux3dm];if(!x)return;
+  const li=x.lg.map(l=>{const d=(x.c.def?l.ro:l.r).duels[x.c.k],ok=x.c.def?d.ex<=0:d.ex>0;return `<li><span>${L('Wo.','Wk')} ${l.w}</span><span class="sv" style="white-space:nowrap">${f1(d.O)} : ${f1(d.D)}</span><b class="${ok?'':'neg'}" style="white-space:nowrap">${ok?'✓':'✗'} ${x.c.def?(ok?L('Stop','stop'):'+'+f1(d.ex)):(d.fg?'FG ':'+')+f1(d.val)}</b><small>${L('gegen','vs')} ${esc((T[l.op]||{}).mgr||nm(l.op))}</small></li>`}).join('');
+  openPop(`<ul class="ux3wk">${li}</ul>`,`${x.t.mgr} · ${x.c.def?L('Defense ','Defense ')+x.c.lab:L('Angriff ','Offense ')+x.c.lab}`)},true);
+if(UX3){SPAGES.push(['dmat',()=>L('Duell-Matrix','Duel matrix')]);SFN.dmat=sDmat;
+  SDESC.dmat=[`Jedes Team gegen jede Duell-Art über die ganze Saison. Links, wie oft der eigene Angriff sein Duell gewinnt (QB gegen DL usw.), rechts, wie oft die eigene Defense stoppt.`,`Die Matrix zeigt Stärken und Löcher eines Kaders auf einen Blick: ein Team mit vielen Siegen, aber einer hellen DL-Spalte gewinnt trotz schwacher Pass-Defense.`,`Grundlage: Duell-Scoring aller gespielten Wochen. Gewonnen = Überschuss größer als 0, Stop = gegnerischer Überschuss höchstens 0. Färbung je Spalte vom schwächsten zum stärksten Team.`,`Every team against every duel type over the whole season. Left: how often the team's offense wins its duel (QB vs DL etc.), right: how often its defense gets the stop.`,`The matrix shows a roster's strengths and holes at a glance: a team with many wins but a pale DL column wins despite a weak pass defense.`,`Basis: duel scoring of all played weeks. Won = surplus above 0, stop = opponent's surplus at most 0. Shading per column from the weakest to the strongest team.`]}

@@ -1077,6 +1077,35 @@ html .card.mu .sb.hbox{background:linear-gradient(90deg,rgba(224,20,42,.2) 0%,rg
 html .card.mu .wkn button{font-size:13.5px!important;padding:4px 8px!important}
 html .card.mu .wkn .wka{font-size:11.5px!important}
 .card.mu .wkn{margin-bottom:-9px!important}
+/* Detailansicht im Angriffs-Abschnitt */
+.card.mu .drive.ddon>*:not(.atk):not(.ddet){display:none!important}
+.card.mu .ddet{position:relative;margin:6px 0 2px;touch-action:pan-y;-webkit-user-select:none;user-select:none;transition:opacity .15s}
+.card.mu .ddet.out{opacity:0}
+.card.mu .ddet .ddhd{position:absolute;top:4px;left:0;right:0;text-align:center;pointer-events:none;z-index:2}
+.card.mu .ddet .ddsvg{position:absolute;inset:0;display:block;overflow:visible}
+.card.mu .ddet .ddlabs{position:absolute;inset:0;pointer-events:none}
+.card.mu .ddet .ddl{position:absolute;transform:translateY(-50%);font:600 12.5px/1.2 var(--fbody,Inter);color:var(--ink);pointer-events:auto}
+.card.mu .ddet .ddl.r{text-align:right}
+.card.mu .ddet .ddl[data-ddp]{cursor:pointer}
+.card.mu .ddet .ddl b{font-weight:800}
+.card.mu .ddet .ddl .v{font:800 13px var(--fnum,Inter);margin-left:4px}
+.card.mu .ddet .ddl .v.neg{color:#c0392b}
+.card.mu .ddet .ddl small{display:block;margin-top:2px;font:600 10.5px/1.25 var(--fbody,Inter);color:var(--mute)}
+.card.mu .ddet .ddl.pe{opacity:.6;font-style:italic}
+html .card.mu .ddet .ddx,html .card.mu .ddet .ddch{position:absolute;top:2px;z-index:3;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important;cursor:pointer}
+html .card.mu .ddet .ddx{width:32px!important;height:32px!important;padding:0!important;font:400 26px/1 var(--fbody,Inter)!important;color:var(--ink)!important}
+html .card.mu .ddet .ddx.r{right:0}html .card.mu .ddet .ddx.l{left:0}
+html .card.mu .ddet .ddch{padding:6px 4px!important;font:800 11px var(--fbody,Inter)!important;letter-spacing:.04em;text-transform:uppercase;color:#e0142a!important;text-decoration:underline;text-underline-offset:3px}
+html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
+.card.mu .ddet .ddload{position:absolute;top:34px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);margin:0;z-index:2}
+.card.mu .ddsvg.anim .ddseg,.card.mu .ddsvg.anim text{animation:ddslide .4s cubic-bezier(.2,.8,.2,1)}
+.card.mu .ddsvg.anim .ddrib,.card.mu .ddlabs.anim{animation:ddfade .4s ease .22s both}
+@keyframes ddslide{from{transform:translateX(var(--ddx))}to{transform:none}}
+@keyframes ddfade{from{opacity:0}to{opacity:1}}
+.card.mu .flow [data-db]{touch-action:pan-y}
+.card.mu .ddet .ddhd{top:34px!important}
+.card.mu .ddet .ddl small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ln,2);overflow:hidden}
+.card.mu .ddet .ddload{top:64px!important}
 
 </style>
 </head>
@@ -1486,7 +1515,7 @@ function olDet(side){
 let BKD={},BKDN=0;
 let TWC=null;const tw=(t,sz)=>{if(!TWC){TWC=document.createElement('canvas').getContext('2d')}TWC.font='600 '+(sz||10.5)+'px '+(getComputedStyle(document.documentElement).getPropertyValue('--fbody')||'sans-serif');return TWC.measureText(t).width};
 /* halbe Breite eines Drive-Diagramms (aus den Namensbreiten); beide Drives eines Spiels nutzen das Maximum, damit sie gleich groß sind */
-let FLOWHALF=0,FLOWMX=0;
+let FLOWHALF=0,FLOWMX=0;const FLOWD={};
 /* größte Säule (Offense- oder Defense-Summe) eines Drives, für einen gemeinsamen Maßstab */
 function flowMax(r,flip){const pv=p=>FLOWLIVE&&p.pend?(p.pj!=null?p.pj:p[3]):p[3],sum=ps=>ps.reduce((s,p)=>s+Math.max(0,pv(p)),0);return Math.max(1,...r.duels.map(x=>Math.max(sum(flip?x.dp:x.op),sum(flip?x.op:x.dp))))}
 function flowHalf(r,flip){const nmL=o=>o[8]==='ol'?o[0]:short(o[0]),DW=FLOWLIVE?16:0;let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}return Math.max(180-(115-lw-3),(245+rw+3)-180,110)}
@@ -1508,11 +1537,11 @@ function flowHTML(r,flip){
       const st=FLOWLIVE&&!o.pe&&(o.p[8]==='fin'||o.p[8]==='ol')?((o.p[8]==='ol'?!o.p.olfin:o.p[9]==='live')?'#18b64a':'#e0142a'):null,nw=st?tw(nmL(o.p),12):0,dx=anchorEnd?x0-nw-6:x0+nw+6,dot=st?`<circle cx="${dx}" cy="${yy-8}" r="3" style="fill:${st}"${st==='#18b64a'?' class="lvdot"':''}/>`:'';
       return dot+`<text x="${x0}" y="${yy-4}" ${an} style="fill:${cN};font:600 12px var(--fbody)${it}">${esc(nmL(o.p))}</text><text x="${x0}" y="${yy+10}" ${an} style="fill:${cV};font:800 12px var(--fnum)${it}">${f1(pv(o.p))}</text>`};
     let accP=bb-bl,accA=bb-Ls.pos*k;
-    const hitP=(o,x0,w,off)=>{const kk='b'+(BKN++);BKP[kk]=o.p;return `<rect data-fbkp="${kk}" x="${x0}" y="${off+o.y}" width="${w}" height="${Math.max(o.h,25)+1}" style="fill:transparent;cursor:pointer"/>`};
-    la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);s+=hitP(o,vx,122-vx,offL);
+    const hitP=(o,x0,w,off,sd)=>{const kk='b'+(BKN++);BKP[kk]=o.p;return `<rect data-fbkp="${kk}" data-ps="${sd}" x="${x0}" y="${off+o.y}" width="${w}" height="${Math.max(o.h,25)+1}" style="fill:transparent;cursor:pointer"/>`};
+    la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);s+=hitP(o,vx,122-vx,offL,'L');
       if(o.h>0){const c=o.pe?PGL:CL;s+=`<rect x="118" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(122,ny,ny+o.h,162,accP,accP+o.h,PGL,PO);accP+=o.h}else{s+=rib(122,ny,ny+o.h,162,accA,accA+o.h,CL);accA+=o.h}}});
     let acrP=bb-br,acrA=bb-Rs.pos*k;
-    ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR);
+    ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR,'R');
       if(o.h>0){const c=o.pe?PGR:CR;s+=`<rect x="238" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(198,acrP,acrP+o.h,238,ny,ny+o.h,PGR,PO);acrP+=o.h}else{s+=rib(198,acrA,acrA+o.h,238,ny,ny+o.h,CR);acrA+=o.h}}});
     const bar=(x0,sd,tot,c,op)=>{const yT=bb-tot,ha=sd.pos*k,hp=sd.pend*k;let o='';
       if(ha>0)o+=`<rect x="${x0}" y="${yT+hp}" width="16" height="${ha}" rx="1.5" style="fill:${c};opacity:${op}"/>`;
@@ -1520,6 +1549,8 @@ function flowHTML(r,flip){
       if(ha<=0&&hp<=0)o+=`<rect x="${x0}" y="${bb-1}" width="16" height="1" style="fill:${c}"/>`;
       const neg=(sd.pos-Math.max(0,sd.net))*k;if(neg>.5)o+=`<rect x="${x0+.5}" y="${yT+hp+.5}" width="15" height="${Math.max(0,neg-1)}" style="fill:${DK?'#0a0a0c':'#fff'};opacity:.8;stroke:${c};stroke-dasharray:2 1.5;stroke-width:.8"/>`;return o};
     s+=bar(162,Ls,bl,CL,winL?1:.45)+bar(182,Rs,br,CR,winL?.45:1);
+    // Detailansicht: Trefferflächen der beiden Balken (Antippen oder zur Gegenseite wischen)
+    s+=`<rect data-db="L" x="150" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/><rect data-db="R" x="180" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/>`;
     {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,12)+24;s+=`<rect x="${180-dw/2}" y="-4" width="${dw}" height="19" rx="9.5" style="fill:#0a0a0c"/><text x="180" y="10" text-anchor="middle" style="fill:#fff;font:800 12px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
     const SL=FLOWLIVE?Ls.net:(flip?x.D:x.O),SR=FLOWLIVE?Rs.net:(flip?x.O:x.D);
     s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 10px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 10px var(--fnum)">${f1(SR)}</text>`;
@@ -1527,7 +1558,8 @@ function flowHTML(r,flip){
     const rc=atkL?CL:CRt,dy=FLOWLIVE&&(Ls.pend||Rs.pend)?8:0;
     s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · K-Floor','stopped · K floor'):L('Überschuss','surplus')}</text>`;
     const id='f'+(BKDN++);BKD[id]={h:`<div class="bk">${breakdown(x,flip)}</div>`,t:`${flip?x.ld:x.lo} vs ${flip?x.lo:x.ld}`};
-    return `<button class="flow" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
+    const it=sd=>sd.q.concat(sd.a).map(p=>({p,v:pv(p),pe:isPend(p)}));FLOWD[id]={lab:`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,L:{items:it(Ls),tot:Ls.pos+Ls.pend},R:{items:it(Rs),tot:Rs.pos+Rs.pend}};
+    return `<button class="flow" data-fid="${id}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
 
 let FLOWLIVE=false;
 function markPend(nx){const sides=(nx.games||[]).flat(),st=sides.some(sd=>(sd.p||[]).some(p=>p[8]==='fin'&&p[3]!==0));nx.started=st;
@@ -1667,7 +1699,7 @@ function kickList(me,r,kst,op){const ks0=(me.pe||me.p).filter(p=>p[2]==='K'),si=
 function projDuel(me,op,i){if(!FLOWLIVE||!RNP||!D.next||!D.next.isLive)return null;const q=rnpOf(me.t,op.t);if(!q)return null;const r2=q.A.t===me.t?q.ra:q.rb;return r2&&r2.duels?r2.duels[i]:null}
 function kName(me){const k=(me.pe||me.p||[]).filter(p=>p[2]==='K');if(!k.length)return 'Kicker';const w=String(k[0][0]).split(' ').filter(x=>!/^(Jr\.?|Sr\.?|II|III|IV|V)$/i.test(x));return w.length>1?w.slice(1).join(' '):w[0]}
 const TCOL={silver:['#e0142a','#13a897'],grid:['#ff3b5c','#3d8bff'],vice:['#ff4fa3','#ffd36b']};
-const TSTMAX=30;
+const TSTMAX=30;const TSTD={};
 function tstBar(op,flip){const bx=op.bx||{},it=BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:bx[k],v:bx[k]*v})).filter(x=>x.v>0),tot=it.reduce((s,x)=>s+x.v,0),dp=defPend(op);
   const col=dp?'#9aa0aa':(TCOL[state.look]||TCOL.silver)[flip?0:1],pct=Math.max(tot>0?6:0,Math.min(100,tot/TSTMAX*100)),fromL=!!flip;
   const ab=t=>t.replace(/Interception/,'INT').replace(/Fumble Recovery/,'FR').replace(/Forced Fumble/,'FF').replace(/Geblockter Kick|Blocked kick/,'Block').replace(/Defense-Touchdown|Defensive touchdown/,'D-TD').replace(/Special-Teams-Touchdown|Special teams touchdown/,'ST-TD');
@@ -1677,9 +1709,9 @@ function tstBar(op,flip){const bx=op.bx||{},it=BPL.filter(([k])=>bx[k]).map(([k,
   return {html:`<div class="tst ${fromL?'fl':'fr'}${dp?' pend':''}">${fromL?bar+arr:arr+bar}</div>`,tot,col,dp}}
 function tstRow(op,flip){let t=tstBar(op,flip);
   // DEF noch nicht gestartet: projizierte Big Plays aus der Hochrechnung (grau), statt 0
-  if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
+  if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,side:ps,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
   const lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
-  if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
+  if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return `<button class="flow tstw" data-tid="${id}" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
 let KPN=0;
@@ -2735,6 +2767,14 @@ function zSet(sv,a,b,c,d){const [x0,x1,y0,y1]=sv.dataset.dom.split(',').map(Numb
   let w=Math.min(x1-x0,Math.max((x1-x0)/kmax,b-a)),h=Math.min(y1-y0,Math.max((y1-y0)/kmax,d-c));const cx=(a+b)/2,cy=(c+d)/2;
   a=cx-w/2;c=cy-h/2;a=Math.max(x0,Math.min(x1-w,a));c=Math.max(y0,Math.min(y1-h,c));sv._z={a,b:a+w,c,d:c+h};zApply(sv)}
 
+/** Chronologische Einzelpunkte für die Detailansicht: Spieler (espnEvents) oder DEF-Big-Plays (bpEvents). Frühestes Play zuerst. */
+async function chronoItems(p,w){
+  if(p&&p._bp){const T=p._bp.def,plays=await espnPlays(T,w);return bpEvents(plays,T)}
+  const n=p[0],pi=PINFO[n]||{},lm=(typeof LM!=='undefined'&&LM&&LM.players)?Object.values(LM.players).find(x=>x[0]===n):null,tm=pi.tm||(lm&&lm[2])||(OPP[n]||{}).t;
+  const SC=(D.scoring||(typeof LM!=='undefined'&&LM&&LM.SC))||{},g=p[2],SK=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QB=Object.assign({},SK,{pass_sack:0,pass_inc:0,pass_int:-2});
+  const sc=g==='QB'?QB:(g==='RBTE'||g==='WR')?SK:SC;if(!tm)throw new Error('team');
+  const plays=await espnPlays(tm,w);return espnEvents(plays,n,g,p[1],tm,sc)}
+
 /* ---------- Allgemeiner Zoom für alle Diagramme (Pinch, Mausrad, Doppelklick, Verschieben) ---------- */
 function gzInit(root){(root||document).querySelectorAll('svg.chart:not(.zsc):not([data-gz]),svg.field:not([data-gz])').forEach(sv=>{const vb0=(sv.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);if(vb0.length!==4||!(vb0[2]>0))return;sv.dataset.gz=1;
   const B={x:vb0[0],y:vb0[1],w:vb0[2],h:vb0[3]};let Z={...B};
@@ -3280,6 +3320,7 @@ function focusCard(mk,open){
   return el;
 }
 function afterRender(){
+  if(typeof ddRestore==='function')setTimeout(ddRestore,0);
   if(!RESTORE&&FOCUSME&&location.hash==='#woche'){const id=Object.values(T).find(t=>t.mgr===ME)?.id;const c=id==null?null:[...document.querySelectorAll('.card.mu[data-mk]')].find(c=>c.dataset.mk.split('-').includes(String(id)));if(c){FOCUSME=false;RESTORE={mk:c.dataset.mk,flash:true,me:true}}}
   if(!RESTORE)return;const r=RESTORE;RESTORE=null;
   const el=focusCard(r.mk,r.open);
@@ -3339,6 +3380,7 @@ function render(){if(!window.__ready)return;CW=null;
   const q=$('#psq');if(q&&state.psq){q.value=state.psq;$('#psres').innerHTML=hitList(state.psq)}
 }
 document.addEventListener('click',e=>{
+  if(typeof ddClick==='function'&&ddClick(e))return;
   const lk=e.target.closest('.looks [data-look]');if(lk){state.look=lk.dataset.look;render();try{document.fonts.ready.then(()=>fitNames())}catch(_){}setTimeout(fitNames,400);return}
   if(e.target.closest('.pop-x')){if(POPSTACK.length){const o=POPSTACK.pop(),pp=$('#pop');pp.className=o.c;POPSRC=o.src;pp.querySelector('.pop-t').innerHTML=o.t;pp.querySelector('.pop-body').innerHTML=o.b;pp.querySelector('.pop-scroll').scrollTop=0}else closePop();return}
   if(state.look!=='grid'){const sm=e.target.closest('summary');if(sm&&sm.closest('.card.mu details.lu')){e.preventDefault();openLineup(sm.closest('.card.mu'),sm.closest('details'));return}}
@@ -3590,6 +3632,142 @@ function wkFocus(){document.querySelectorAll('.wk').forEach(w=>{const o=w.queryS
 
 /* Spielerprofil als HTML für die Aufstellungs-App (Ebene über der Aufstellung, ohne Suche und Zurück-Leiste) */
 window.fflPlayerHtml=name=>{const o=state.player;try{state.player=name;return vSpieler()}catch(e){console.error(e);return ''}finally{state.player=o}};
+
+// Detailansicht im Angriffs-Abschnitt (an Ort und Stelle, Bildschirmhöhe, ohne Pop-up)
+//  a: Balken antippen (oder zur Gegenseite wischen) → Balken fährt an die gegenüberliegende Seite, daneben nur der
+//     Balken des Gegners; Flüsse zu den Spielern weit auseinander, je Spieler alle punktenden Stats; Anteile im Balken.
+//  b: Spieler antippen (in der Übersicht oder in a) → Balken = Punkte des Spielers, Flüsse zu seinen Einzel-Stats,
+//     oben gegenüber „Chronologisch“. Zurück: vom Balken zur Bildschirmmitte wischen (b → a → Übersicht), × schließt.
+//  Gilt für die Duelle, den Kicker und Turnover & ST. Farbe bleibt die des Teams (links rot, rechts türkis).
+let DDET=null;
+const DDC={L:'#e0142a',R:'#13a897'};
+const ddStats=p=>(p&&p[7]||[]).filter(x=>x[2]).map(x=>`${x[1]!=null?cnt(x[1])+' ':''}${slab(x[0])}`).join(' · ');
+const ddWeek=()=>typeof CW==='number'?CW:(D.next&&D.next.week);
+
+function ddCard(mk){return [...document.querySelectorAll('.car .slot:not(.clone) .card.mu, .car-list .card.mu')].find(c=>c.dataset.mk===mk)||null}
+
+/** Daten für die Ansicht: Titel, Teamfarbe, Seite des Balkens (edge), Einträge, Gegenbalken */
+function ddData(card,st){
+  const drive=card.querySelectorAll('.drives2>.drive')[st.di];if(!drive)return null;
+  if(st.kind==='flow'){
+    const el=drive.querySelectorAll('.flow[data-fid]')[st.i],F=el&&FLOWD[el.dataset.fid];if(!F)return null;
+    const own=F[st.side],opp=F[st.side==='L'?'R':'L'],col=DDC[st.side],edge=st.side==='L'?'R':'L';
+    if(st.mode==='b'){const e=own.items.find(x=>x.p[0]===st.pn);if(!e)return null;return ddPlayer(e.p,e.v,e.pe,col,edge,st)}
+    return {title:F.lab,col,edge,pct:true,total:own.tot,counter:{v:opp.tot,col:DDC[st.side==='L'?'R':'L']},
+      items:own.items.map(e=>({key:e.p[0],name:e.p[8]==='ol'?e.p[0]:short(e.p[0]),v:e.v,pe:e.pe,sub:e.pe?L('noch nicht gespielt · Projektion','not played yet · projection'):ddStats(e.p),pl:true}))};
+  }
+  if(st.kind==='kick'){
+    const el=drive.querySelector('.kfgw[data-kfg]'),o=el&&KFG[el.dataset.kfg];if(!o)return null;
+    const k=((o.me.pe||o.me.p)||[]).find(p=>p[2]==='K'),side=o.flip?'R':'L',col=DDC[side],edge=side==='L'?'R':'L';
+    const d=ddPlayer(k||['Kicker','K','K',o.r.K||0,'K','',1,[]],o.r.K||0,!!o.pp,col,edge,st);
+    d.title=`Kicker · ${kName(o.me)}`;d.counter={v:o.op.st||0,col:DDC[side==='L'?'R':'L'],lab:L('Stops','Stops')};return d;
+  }
+  if(st.kind==='tst'){
+    const el=drive.querySelector('.tstw[data-tid]'),o=el&&TSTD[el.dataset.tid];if(!o)return null;
+    const sd=o.side,bx=sd.bx||{},side=o.flip?'L':'R',col=DDC[side],edge=side==='L'?'R':'L',pe=typeof defPend==='function'&&defPend(sd);
+    const items=BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({key:k,name:bl(l),v:bx[k]*v,pe,sub:`${cnt(bx[k])}×`})).filter(x=>x.v>0);
+    if(st.chrono&&st.chi)return {title:`Turnover & ST · ${sd.def||'–'}`,col,edge,chrono:true,total:st.chi.reduce((s,x)=>s+Math.max(0,x.v),0),items:st.chi.map((x,i)=>({key:'c'+i,name:x.l,v:x.v,sub:x.c||''}))};
+    return {title:`Turnover & ST · ${sd.def||'–'}`,col,edge,chrono:true,chp:{_bp:{def:sd.def}},total:items.reduce((s,x)=>s+x.v,0),items};
+  }
+  return null;
+}
+/** Ansicht b: Spieler-Balken mit Einzel-Stats (oder chronologisch) */
+function ddPlayer(p,v,pe,col,edge,st){
+  const base={title:`${short(p[0])} · ${f1(v)}`,col,edge,chrono:!pe,chp:p,total:Math.max(0,v)};
+  if(st.chrono&&st.chi)return {...base,items:st.chi.map((x,i)=>({key:'c'+i,name:x.l,v:x.v,sub:x.c||''}))};
+  const it=(p[7]||[]).filter(x=>x[2]).map((x,i)=>({key:'s'+i,name:slab(x[0]),v:x[2],sub:x[1]!=null?cnt(x[1])+'×':''}));
+  return {...base,items:it.length?it:[{key:'pj',name:pe?L('Projektion','Projection'):L('Keine Stats','No stats'),v:Math.max(0,v),pe,sub:pe?L('Spiel noch nicht begonnen','Game not started'):''}]};
+}
+
+function ddHeight(drive){const h=document.querySelector('header'),hb=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0,a=drive.querySelector('.atk');
+  return Math.max(380,Math.round((window.innerHeight||800)-hb-(a?a.offsetHeight:30)-26))}
+
+/** Zeichnen: Balken am Rand (edge), Gegenbalken ganz außen, Flüsse zu den Einträgen über die ganze Höhe */
+function ddDraw(d,W,H,anim){
+  const top=74,bot=10,BH=H-top-bot,m=4,eR=d.edge==='R',cw=d.counter?12:0,gp=d.counter?6:0,bw=26;
+  const xC=eR?W-m-cw:m,xB=eR?xC-gp-bw:m+cw+gp;
+  const pos=d.items.filter(x=>x.v>0),tot=pos.reduce((s,x)=>s+x.v,0)||0,mx=Math.max(tot,d.counter?d.counter.v:0)||1;
+  const bh=BH*tot/mx,ch=d.counter?BH*Math.max(0,d.counter.v)/mx:0,yb=top+BH;
+  const n=Math.max(1,d.items.length),slot=BH/n,labW=Math.round((W-bw-cw-gp-2*m)*.52),lx0=eR?m:W-m-labW,lx1=eR?m+labW:W-m-labW,bx0=eR?xB:xB+bw;
+  let s='',lab='',y=yb-bh;
+  d.items.forEach((x,i)=>{const yc=top+(i+.5)*slot,h=x.v>0?bh*x.v/tot:0,c=d.col,op=x.pe?.35:1;
+    if(h>0){const a=Math.max(2,Math.min(h,slot*.7)),xa=eR?lx1+4:lx1-4,mxp=(xa+bx0)/2;
+      s+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${y} ${bx0},${y} L${bx0},${y+h} C${mxp},${y+h} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="fill:${c};opacity:${x.pe?.14:.26}"/>`;
+      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="fill:${c};opacity:${op}"/>`;
+      if(d.pct&&h>=14)s+=`<text x="${xB+bw/2}" y="${y+h/2+3.5}" text-anchor="middle" style="fill:#fff;font:800 10px var(--fnum);pointer-events:none">${Math.round(x.v/(tot||1)*100)}%</text>`;
+      y+=h}
+    const neg=x.v<0;
+    lab+=`<div class="ddl${eR?' r':''}${x.pe?' pe':''}" style="top:${yc}px;left:${lx0}px;width:${labW}px;--ln:${Math.max(1,Math.floor((slot-22)/13))}"${x.pl&&!x.pe?` data-ddp="${esc(x.key)}"`:x.pl?` data-ddp="${esc(x.key)}"`:''}><b>${esc(x.name)}</b> <span class="v${neg?' neg':''}">${f1(x.v)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:''}</div>`});
+  if(d.counter&&ch>0)s+=`<rect x="${xC}" y="${yb-ch}" width="${cw}" height="${ch}" rx="2" style="fill:${d.counter.col};opacity:.85"/><text x="${xC+cw/2}" y="${yb-ch-5}" text-anchor="middle" style="fill:${d.counter.col};font:800 10px var(--fnum)">${f1(d.counter.v)}</text>`;
+  s+=`<text x="${xB+bw/2}" y="${yb-bh-6}" text-anchor="middle" style="fill:${d.col};font:900 13px var(--fnum)">${f1(tot)}</text>`;
+  s+=`<rect data-ddbar="1" x="${eR?xB-14:0}" y="${top-10}" width="${bw+cw+gp+m+14}" height="${BH+20}" style="fill:transparent"/>`;
+  const sh=eR?-(W*.42):W*.42;
+  return `<svg class="ddsvg${anim?' anim':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="--ddx:${sh}px">${s}</svg><div class="ddlabs${anim?' anim':''}">${lab}</div>`;
+}
+
+function ddRender(card,st,anim){
+  const drive=card&&card.querySelectorAll('.drives2>.drive')[st.di];if(!drive){DDET=null;return}
+  const d=ddData(card,st);if(!d){ddClose();return}
+  drive.classList.add('ddon');let box=drive.querySelector(':scope>.ddet');
+  if(!box){box=document.createElement('div');box.className='ddet';drive.appendChild(box)}
+  const H=ddHeight(drive);box.style.height=H+'px';const W=box.clientWidth||drive.clientWidth-16;
+  const eR=d.edge==='R',cr=d.chrono?`<button class="ddch ${eR?'l':'r'}" data-ddch="1">${st.chrono?L('Nach Stat','By stat'):L('Chronologisch','Chronological')}</button>`:'';
+  box.innerHTML=`<div class="ddhd"><span class="tsp">${esc(d.title)}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${ddDraw(d,W,H,anim)}`;
+}
+function ddOpen(card,st){
+  const was=DDET;DDET=st;const drive=card.querySelectorAll('.drives2>.drive')[st.di];
+  // andere Ansicht im selben Kasten schließen
+  card.querySelectorAll('.drives2>.drive.ddon').forEach(dv=>{if(dv!==drive){dv.classList.remove('ddon');dv.querySelector(':scope>.ddet')?.remove()}});
+  ddRender(card,st,!was||was.mode!==st.mode||was.i!==st.i||was.kind!==st.kind);
+  // Abschnitt bündig unter die Kopfzeile scrollen, damit die Bildschirmhöhe genutzt wird
+  if(drive){const h=document.querySelector('header'),hb=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0;
+    window.scrollTo({top:Math.max(0,drive.getBoundingClientRect().top+scrollY-hb-4),behavior:'smooth'})}
+}
+function ddClose(){if(!DDET)return;const card=ddCard(DDET.mk);DDET=null;
+  if(card)card.querySelectorAll('.drives2>.drive.ddon').forEach(dv=>{const b=dv.querySelector(':scope>.ddet');if(b){b.classList.add('out');setTimeout(()=>{b.remove();dv.classList.remove('ddon')},170)}else dv.classList.remove('ddon')})}
+function ddBack(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null;return}
+  if(DDET.mode==='b'&&DDET.from==='a'){ddOpen(card,{...DDET,mode:'a',pn:null,chrono:false,chi:null,from:null});return}
+  ddClose()}
+function ddRestore(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null;return}ddRender(card,DDET,false)}
+
+async function ddChrono(){const st=DDET;if(!st)return;const card=ddCard(st.mk);if(!card)return;
+  if(st.chrono){DDET={...st,chrono:false,chi:null,err:null};ddRender(card,DDET,false);return}
+  const d=ddData(card,{...st,chrono:false});if(!d||!d.chp)return;
+  DDET={...st,load:true,err:null};ddRender(card,DDET,false);
+  try{const ev=await chronoItems(d.chp,ddWeek());if(DDET!==null&&DDET.mk===st.mk){DDET={...st,chrono:true,chi:ev.slice().reverse(),load:false,err:ev.length?null:L('Keine punkterelevanten Plays bei ESPN gefunden.','No scoring plays found at ESPN.')};if(!ev.length)DDET.chrono=false;ddRender(card,DDET,false)}}
+  catch(e){DDET={...st,load:false,err:L('ESPN-Daten sind gerade nicht abrufbar.','ESPN data is not available right now.')};ddRender(card,DDET,false)}}
+
+/** Klicks im Spieltag: true = erledigt (dann kein Pop-up) */
+function ddClick(e){
+  if(state.look!=='silver')return false;
+  const box=e.target.closest('.ddet');
+  if(box){if(e.target.closest('[data-ddx]')){ddClose();return true}
+    if(e.target.closest('[data-ddch]')){ddChrono();return true}
+    const it=e.target.closest('[data-ddp]');if(it&&DDET&&DDET.mode==='a'&&DDET.kind==='flow'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,mode:'b',pn:it.dataset.ddp,from:'a',chrono:false,chi:null});return true}
+    return true}
+  const card=e.target.closest('.card.mu');if(!card||DDSWIPED){DDSWIPED=false;return !!card&&!!e.target.closest('.flow,.kfgw')}
+  const drive=e.target.closest('.drives2>.drive');if(!drive)return false;const di=[...drive.parentNode.children].indexOf(drive);
+  const fl=e.target.closest('.flow[data-fid]');
+  if(fl){const i=[...drive.querySelectorAll('.flow[data-fid]')].indexOf(fl),ps=e.target.closest('[data-ps]'),db=e.target.closest('[data-db]');
+    if(ps){const p=BKP[ps.dataset.fbkp];if(p){ddOpen(card,{mk:card.dataset.mk,di,kind:'flow',i,side:ps.dataset.ps,mode:'b',pn:p[0],from:null});return true}}
+    const r=fl.getBoundingClientRect(),side=db?db.dataset.db:(e.clientX<r.left+r.width/2?'L':'R');
+    ddOpen(card,{mk:card.dataset.mk,di,kind:'flow',i,side,mode:'a'});return true}
+  if(e.target.closest('.kfgw[data-kfg]')){ddOpen(card,{mk:card.dataset.mk,di,kind:'kick',i:0,mode:'b'});return true}
+  if(e.target.closest('.tstw[data-tid]')){ddOpen(card,{mk:card.dataset.mk,di,kind:'tst',i:0,mode:'b'});return true}
+  return false}
+
+// Wischen: Balken in der Übersicht zur Gegenseite → a; in der Detailansicht vom Balken zur Mitte → zurück
+let DDSW=null,DDSWIPED=false;
+document.addEventListener('pointerdown',e=>{if(state.look!=='silver'||!e.target.closest)return;
+  const db=e.target.closest('.flow [data-db]'),bar=e.target.closest('.ddet [data-ddbar]');
+  if(db||bar)DDSW={x:e.clientX,y:e.clientY,db:db?db.dataset.db:null,bar:!!bar,el:e.target};else DDSW=null},true);
+document.addEventListener('pointermove',e=>{if(!DDSW)return;const dx=e.clientX-DDSW.x,dy=e.clientY-DDSW.y;if(Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(dy)>14){DDSW=null;return}
+  if(Math.abs(dx)<46)return;const s=DDSW;DDSW=null;DDSWIPED=true;setTimeout(()=>DDSWIPED=false,450);
+  if(s.db){if((s.db==='L'&&dx>0)||(s.db==='R'&&dx<0)){const fl=s.el.closest('.flow[data-fid]'),card=fl&&fl.closest('.card.mu'),drive=fl&&fl.closest('.drives2>.drive');if(!card||!drive)return;
+      ddOpen(card,{mk:card.dataset.mk,di:[...drive.parentNode.children].indexOf(drive),kind:'flow',i:[...drive.querySelectorAll('.flow[data-fid]')].indexOf(fl),side:s.db,mode:'a'})}return}
+  if(s.bar&&DDET){const card=ddCard(DDET.mk),d=card&&ddData(card,DDET);if(d&&((d.edge==='R'&&dx<0)||(d.edge==='L'&&dx>0)))ddBack()}},true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{DDSW=null},true));
+window.addEventListener('resize',()=>{if(DDET)ddRestore()});
 
 </script>
 </body>

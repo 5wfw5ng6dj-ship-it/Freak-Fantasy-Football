@@ -8,7 +8,7 @@ const uxNm=s=>UX2&&s.length>11?s.slice(0,10)+'…':s;
 /* größte Säule (Offense- oder Defense-Summe) eines Drives, für einen gemeinsamen Maßstab */
 function flowMax(r,flip){const pv=p=>FLOWLIVE&&p.pend?(p.pj!=null?p.pj:p[3]):p[3],sum=ps=>ps.reduce((s,p)=>s+Math.max(0,pv(p)),0);return Math.max(1,...r.duels.map(x=>Math.max(sum(flip?x.dp:x.op),sum(flip?x.op:x.dp))))}
 function flowHalf(r,flip){const nmL=o=>o[8]==='ol'?o[0]:uxNm(short(o[0])),DW=FLOWLIVE?16:0;let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}return Math.max(180-(115-lw-3),(245+rw+3)-180,110)}
-function flowHTML(r,flip){
+function flowHTML(r,flip,me,op){const PW=UX3&&me&&op?ux3PW(r,flip,op):0;
   const isPend=p=>FLOWLIVE&&!!p.pend,pv=p=>isPend(p)?(p.pj!=null?p.pj:p[3]):p[3],nmL=o=>o[8]==='ol'?o[0]:uxNm(short(o[0]));
   const half=Math.max(flowHalf(r,flip),FLOWHALF||0),vx=180-half,vw=2*half;
   const split=ps=>{const a=ps.filter(p=>!isPend(p)).sort((x,y)=>y[3]-x[3]),q=ps.filter(isPend).sort((x,y)=>pv(y)-pv(x));
@@ -16,10 +16,10 @@ function flowHTML(r,flip){
   const prep=r.duels.map(x=>({x,Ls:split(flip?x.dp:x.op),Rs:split(flip?x.op:x.dp)}));
   const mx=Math.max(1,FLOWMX||0,...prep.map(o=>Math.max(o.Ls.pos+o.Ls.pend,o.Rs.pos+o.Rs.pend))),k=100/mx,CL='#e0142a',CR='#13a897',CRt='#0b7d70',CG='#b4b8c1',DK=document.documentElement.dataset.mode==='dark',PGL=DK?CL:CG,PGR=DK?CR:CG,PO=DK?.22:.4,PR=DK?.4:1;
   const tH=sd=>sd.a.concat(sd.q).reduce((y,p)=>y+Math.max(Math.max(0,pv(p))*k,25)+1,0),COL=Math.max(20,...prep.map(({Ls,Rs})=>Math.max(tH(Ls),tH(Rs),(Ls.pos+Ls.pend)*k,(Rs.pos+Rs.pend)*k)));
-  return `<div class="flows">${prep.map(({x,Ls,Rs})=>{
+  return `<div class="flows">${prep.map(({x,Ls,Rs},di)=>{
     const lay=sd=>{let y=0;return sd.q.concat(sd.a).map(p=>{const pe=isPend(p),h=Math.max(0,pv(p))*k,sl=Math.max(h,25)+1,o={p,pe,h,y,yc:y+sl/2};y+=sl;return o}).concat([{tot:y}])};
     const la=lay(Ls),ra=lay(Rs),lt=la.pop().tot,rt=ra.pop().tot,bl=(Ls.pos+Ls.pend)*k,br=(Rs.pos+Rs.pend)*k;
-    const top=16,colH=Math.max(lt,rt,bl,br,20),H=top+colH+50,mid=top+colH/2,bTop=top+colH-Math.max(bl,br),bb=bTop+Math.max(bl,br);
+    const top=16,colH=Math.max(lt,rt,bl,br,20),H=top+colH+(UX3?36:50),mid=top+colH/2,bTop=top+colH-Math.max(bl,br),bb=bTop+Math.max(bl,br);
     const offL=top+(colH-lt),offR=top+(colH-rt),atkL=!flip,winL=atkL?!x.fg:x.fg;let s='';
     const rib=(x0,y0a,y0b,x1,y1a,y1b,c,op)=>{const m=(x0+x1)/2;return `<path d="M${x0},${y0a} C${m},${y0a} ${m},${y1a} ${x1},${y1a} L${x1},${y1b} C${m},${y1b} ${m},${y0b} ${x0},${y0b} Z" style="fill:${c};opacity:${op||.28}"/>`};
     const txt=(o,x0,anchorEnd,yy)=>{const neg=!o.pe&&o.p[3]<0,cN=o.pe||neg?'var(--mute)':'var(--ink)',cV=o.pe?'var(--mute)':neg?'#c0392b':'var(--ink)',it=o.pe?';font-style:italic':'',an=anchorEnd?'text-anchor="end"':'';
@@ -32,23 +32,24 @@ function flowHTML(r,flip){
     let acrP=bb-br,acrA=bb-Rs.pos*k;
     ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR,'R');
       if(o.h>0){const c=o.pe?PGR:CR;s+=`<rect x="238" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(198,acrP,acrP+o.h,238,ny,ny+o.h,PGR,PO);acrP+=o.h}else{s+=rib(198,acrA,acrA+o.h,238,ny,ny+o.h,CR);acrA+=o.h}}});
-    const bar=(x0,sd,tot,c,op)=>{const yT=bb-tot,ha=sd.pos*k,hp=sd.pend*k;let o='';
-      if(ha>0)o+=`<rect x="${x0}" y="${yT+hp}" width="16" height="${ha}" rx="1.5" style="fill:${c};opacity:${op}"/>`;
-      if(hp>0)o+=`<rect x="${x0}" y="${yT}" width="16" height="${hp}" rx="1.5" style="fill:${DK?c:CG};opacity:${DK?.32:.75}"/>`;
-      if(ha<=0&&hp<=0)o+=`<rect x="${x0}" y="${bb-1}" width="16" height="1" style="fill:${c}"/>`;
+    const bar=(x0,sd,tot,c,op,mk)=>{const MK=UX3&&mk?` data-ux3m="${mk}"`:'';const yT=bb-tot,ha=sd.pos*k,hp=sd.pend*k;let o='';
+      if(ha>0)o+=`<rect${MK} x="${x0}" y="${yT+hp}" width="16" height="${ha}" rx="1.5" style="fill:${c};opacity:${op}"/>`;
+      if(hp>0)o+=`<rect${MK} x="${x0}" y="${yT}" width="16" height="${hp}" rx="1.5" style="fill:${DK?c:CG};opacity:${DK?.32:.75}"/>`;
+      if(ha<=0&&hp<=0)o+=`<rect${MK} x="${x0}" y="${bb-1}" width="16" height="1" style="fill:${c}"/>`;
       const neg=(sd.pos-Math.max(0,sd.net))*k;if(neg>.5)o+=`<rect x="${x0+.5}" y="${yT+hp+.5}" width="15" height="${Math.max(0,neg-1)}" style="fill:${DK?'#0a0a0c':'#fff'};opacity:.8;stroke:${c};stroke-dasharray:2 1.5;stroke-width:.8"/>`;return o};
-    s+=bar(162,Ls,bl,CL,winL?1:.45)+bar(182,Rs,br,CR,winL?.45:1);
+    s+=bar(162,Ls,bl,CL,winL?1:.45,atkL?'A':'D')+bar(182,Rs,br,CR,winL?.45:1,atkL?'D':'A');
     // Detailansicht: Trefferflächen der beiden Balken (Antippen oder zur Gegenseite wischen)
     s+=`<rect data-db="L" x="150" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/><rect data-db="R" x="180" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/>`;
-    {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,12)+24;s+=`<rect x="${180-dw/2}" y="-4" width="${dw}" height="19" rx="9.5" style="fill:#0a0a0c"/><text x="180" y="10" text-anchor="middle" style="fill:#fff;font:800 12px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
+    {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`+(UX3&&PW?' ▴':''),dw=tw(dl,12)+24;s+=`<rect x="${180-dw/2}" y="-4" width="${dw}" height="19" rx="9.5" style="fill:#0a0a0c"/><text x="180" y="10" text-anchor="middle" style="fill:#fff;font:800 12px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`+(UX3&&PW?`<rect data-ux3c="1" x="${180-dw/2-14}" y="-4" width="${dw+28}" height="27" style="fill:transparent;cursor:pointer"><title>${L('Einklappen','Collapse')}</title></rect>`:'')}
     const SL=FLOWLIVE?Ls.net:(flip?x.D:x.O),SR=FLOWLIVE?Rs.net:(flip?x.O:x.D);
     s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 ${UX2?12:10}px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 ${UX2?12:10}px var(--fnum)">${f1(SR)}</text>`;
     if(FLOWLIVE&&(Ls.pend||Rs.pend))s+=`<text x="176" y="${bb+21}" text-anchor="end" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Ls.pend?'+'+f1(Ls.pend):''}</text><text x="184" y="${bb+21}" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Rs.pend?'+'+f1(Rs.pend):''}</text>`;
     const rc=atkL?CL:CRt,dy=FLOWLIVE&&(Ls.pend||Rs.pend)?8:0;
-    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 ${UX2?11:9}px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · FG je Duell','stopped · FG per duel'):L('Überschuss','surplus')}</text>`;
+    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text>${UX3?'':`<text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 ${UX2?11:9}px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · FG je Duell','stopped · FG per duel'):L('Überschuss','surplus')}</text>`}`;
     const id='f'+(BKDN++);BKD[id]={h:`<div class="bk">${breakdown(x,flip)}</div>`,t:`${flip?x.ld:x.lo} vs ${flip?x.lo:x.ld}`};
     const it=sd=>sd.q.concat(sd.a).map(p=>({p,v:pv(p),pe:isPend(p)}));FLOWD[id]={lab:`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,L:{items:it(Ls),tot:Ls.pos+Ls.pend},R:{items:it(Rs),tot:Rs.pos+Rs.pend}};
-    return `<button class="flow" data-fid="${id}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
+    const fb=`<button class="flow" data-fid="${id}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`;
+    if(!(UX3&&PW))return fb;const ck3=ux3Key(me,di);return `<div class="ux3fw${UX3COL.has(ck3)?' col':''}" data-ux3k="${esc(ck3)}">${fb}${ux3Row(x,flip,me,op,di,PW)}</div>`}).join('')}</div>`}
 
 let FLOWLIVE=false;
 function markPend(nx){const sides=(nx.games||[]).flat(),st=sides.some(sd=>(sd.p||[]).some(p=>p[8]==='fin'&&p[3]!==0));nx.started=st;

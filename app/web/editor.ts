@@ -313,11 +313,15 @@ export async function openEditor(o: {
     const sv = list.map(q => RA.find(x => x.n === q[0])?.ppg).filter(v => v != null) as number[], avgSt = sv.length ? sv.reduce((a, b) => a + b, 0) / sv.length : 0;
     // Ligavergleich: Saison-Ø-Rang und Duelle gewonnen/gestoppt (aus der Seite) samt Rang
     const rkS = hasS ? rankOf(sAvg, op.t) : null, nS = Object.keys(sAvg).length;
-    const PD = (window as any).fflPosDuels?.(g) as { off: boolean; o: Record<number, { w: number; n: number }> } | null;
+    const PD = (window as any).fflPosDuels?.(g) as { off: boolean; o: Record<number, { w: number; n: number; m?: number | null; l3?: boolean[] }> } | null;
     const dw: Record<number, number> = {}; if (PD) for (const k in PD.o) dw[+k] = PD.o[+k].w;
     const me = PD?.o[op.t], rkD = PD ? rankOf(dw, op.t) : null, nD = Object.keys(dw).length;
+    // Beta II: Ø-Vorsprung im Duell (aus der Duell-Matrix) als dritter Baustein der Stärke
+    const UX3 = document.documentElement.classList.contains('ux3'), dm: Record<number, number> = {};
+    if (UX3 && PD) for (const k in PD.o) if (PD.o[+k].m != null) dm[+k] = PD.o[+k].m as number;
+    const rkM = UX3 && me?.m != null ? rankOf(dm, op.t) : null, nM = Object.keys(dm).length;
     // Urteil: Saison-Rang und Duell-Rang (oberes Viertel stark, unteres schwach)
-    const pc = (rk: number, n: number) => (rk - 1) / Math.max(1, n - 1), parts = [rkS != null ? pc(rkS, nS) : null, rkD != null ? pc(rkD, nD) : null].filter(x => x != null) as number[];
+    const pc = (rk: number, n: number) => (rk - 1) / Math.max(1, n - 1), parts = [rkS != null ? pc(rkS, nS) : null, rkD != null ? pc(rkD, nD) : null, rkM != null ? pc(rkM, nM) : null].filter(x => x != null) as number[];
     const score = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : .5;
     const verdict = score <= .25 ? [T('stark', 'strong'), 's'] : score >= .75 ? [T('schwach', 'weak'), 'w'] : [T('Durchschnitt', 'average'), 'm'];
     // spätester aufgestellter Spieler dieser Position
@@ -327,6 +331,7 @@ export async function openEditor(o: {
     popAt(btn, 'an:' + g, PCOL[g] || '#c9ced6', `<div class="h"><b>${g}</b> ${esc(nmOf(op.t))}<span class="vd ${verdict[1]}">${verdict[0]}</span></div><ul>
       ${row(T('Kader-Stärke', 'Roster strength'), f1(avgSt), `${RA.length} ${T('im Kader', 'on roster')} · Ø ${f1(avgAll)} ${T('alle', 'all')} · Ø ${f1(avgSt)} ${T('Starter', 'starters')} (${T('Saison, pro Spiel', 'season, per game')})`)}
       ${row(T('Ligavergleich', 'League comparison'), rkS != null ? `${rkS}/${nS}` : '–', `${T('Ø-Rang', 'Avg rank')} ${rkS != null ? `${rkS}/${nS}` : '–'}${me ? ` · ${me.w}/${me.n} ${PD!.off ? T('Duelle gewonnen', 'duels won') : T('gestoppt', 'stopped')} (${T('Rang', 'rank')} ${rkD}/${nD})` : ''}`)}
+      ${rkM != null && me?.m != null ? row(T('Duell-Matrix', 'Duel matrix'), `${me.m >= 0 ? '+' : ''}${f1(me.m)}`, `${PD!.off ? T('Ø Vorsprung im Duell', 'avg duel margin') : T('Ø Stop-Vorsprung', 'avg stop margin')} · ${T('Rang', 'rank')} ${rkM}/${nM}${me.l3?.length ? ` · ${T('zuletzt', 'last')} ${me.l3.map(b => b ? '✓' : '✗').join('')}` : ''}`) : ''}
       ${row(T('Spätester Spieler', 'Plays last'), '', esc(lastTxt))}
       </ul>`, false, true);
   }

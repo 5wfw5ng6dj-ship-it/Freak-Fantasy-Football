@@ -66,7 +66,7 @@ function posAvgStats(id){
 // Duelle je Position für die Liga-App: gewonnen (Offense) bzw. gestoppt (Defense) je Team
 window.fflPosDuels=g=>{const G={RB:'RBTE',TE:'RBTE',WR:'WR',QB:'QB'}[g],off=!!G;
   const k=PAIR.findIndex(p=>off?inG(G,p[0]):p[1]&&inG(g,p[1]));if(k<0||(!off&&!PAIR[k][1]))return null;const o={};
-  for(const t of Object.values(T)){const lg=t.log||[];o[t.id]={w:lg.filter(l=>off?l.r.duels[k]&&l.r.duels[k].ex>0:l.ro.duels[k]&&l.ro.duels[k].ex<=0).length,n:lg.length}}
+  for(const t of Object.values(T)){const lg=t.log||[],mv=l=>{const d=off?l.r.duels[k]:l.ro.duels[k];return d?(off?d.ex:-d.ex):null},ms=lg.map(mv).filter(v=>v!=null);o[t.id]={w:lg.filter(l=>off?l.r.duels[k]&&l.r.duels[k].ex>0:l.ro.duels[k]&&l.ro.duels[k].ex<=0).length,n:lg.length,m:ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:null,l3:ms.slice(-3).map(v=>off?v>0:v>=0)}}
   return {off,o}};
 function posAvgCard(id){
   const ORD=['QB','RB','WR','TE','K','DL','LB','DB','DEF'],ids=Object.keys(T).map(Number),all={};

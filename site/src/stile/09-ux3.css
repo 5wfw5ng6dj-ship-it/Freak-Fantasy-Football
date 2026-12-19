@@ -1,31 +1,13 @@
 /* ===== Beta II (ux3): neue Grafiken zum Testen =====
    Nur in der Beta-II-Variante gebaut. Sonst gilt das Design der Live-App. */
-/* N3 Drive-Chart */
+/* N3 Drive-Zeilen: Fluss einzeln einklappbar */
 html.ux3{--ux3ta:#c8102e;--ux3tb:#087a6e}
 html.ux3[data-mode=dark]{--ux3ta:#ff5468;--ux3tb:#2bc6b2}
-.ux3fd{margin:6px 0 10px}
-.ux3fd svg{display:block;width:100%;height:auto;overflow:visible}
-.ux3fd .ux3fr{cursor:pointer;outline:none}
-.ux3fd .ux3fr:focus-visible rect:first-child{fill:var(--k-surface2)!important}
-.ux3fd .arr{transform-box:fill-box}
-.ux3fd.ux3anim .arr{animation:ux3grow .8s cubic-bezier(.2,.8,.2,1) both}
-@keyframes ux3grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.flow.ux3hl{animation:ux3hl 1.2s ease-out}
-@keyframes ux3hl{0%{box-shadow:0 0 0 3px #f2c200}100%{box-shadow:0 0 0 3px transparent}}
-/* N5 Duell-Matrix */
-.dmwrap{overflow-x:auto;margin:6px -4px}
-.dmat{border-collapse:separate;border-spacing:2px;width:100%;font:400 12px var(--fnum)}
-.dmat thead th{font:600 12px var(--fbody);color:var(--k-mute);padding:4px 2px;text-align:center}
-.dmat th.dmt{text-align:left;font-weight:600;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
-.dmat th.dmt a{display:inline-block;padding:10px 0;color:inherit;text-decoration:none}
-.dmat tr.me th.dmt{color:var(--k-acc)}
-.dmat td{min-width:34px;height:40px;white-space:nowrap;text-align:center;border-radius:6px;cursor:pointer;color:var(--k-ink);background:color-mix(in srgb,#16a34a calc(8% + var(--q,0) * 52%),transparent)}
-.dmat td[data-ux3dm]:hover{outline:2px solid var(--k-line2)}
-.dmat .dmsep{border-left:2px solid var(--k-line,#dde0e6)}
-html[data-mode=dark] .dmat td{background:color-mix(in srgb,#22c55e calc(6% + var(--q,0) * 44%),transparent)}
-.ux3wk{list-style:none;margin:0;padding:0}
-.ux3wk li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--k-line,#dde0e6)}
-.ux3wk li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ux3wk .sv{color:var(--k-mute)}
-.ux3wk b.neg{color:var(--ux3ta)}
-.ux3wk li small{grid-column:1/-1;margin-top:-4px;color:var(--k-mute);font-size:12px}
+.ux3fw{position:relative}
+.ux3fw>.ux3row{display:none}
+.ux3fw.col>.flow{display:none!important}
+.ux3fw.col>.ux3row{display:block}
+.ux3row{margin:3px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ux3row svg,.kcw.ux3k svg{display:block;width:100%;height:auto;overflow:visible}
+.ux3row:focus-visible{outline:2px solid var(--k-line2);outline-offset:2px;border-radius:6px}
+html.ux3 .card.mu .kcw.ux3k{display:block!important;width:100%!important;margin:3px 0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;min-height:0!important}

@@ -45,6 +45,7 @@ function kickW(me,op,r,flip,kst,pp,anim){
   const ocol=(TCOL[state.look]||TCOL.silver)[flip?0:1],st=op.st||0;
   let svg;if(ex){const [g,xG]=kGoal(dat,K,st,col,ocol,pend,id,op,!flip);svg=g+kExp(dat,col,pend,K,kst,op,ocol,st,id,false,xG)}else svg=kComp(dat,col,pend,K,kst,op,!flip,ocol,st,id,false);
   const fresh=KEV[key]&&!(FLOWLIVE&&Date.now()-(KEVT[key]||0)>60000);
+  if(UX3&&!ex)return `<button class="kfgw kcw ux3k${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}>${ux3KRow(dat,col,pend,K,st,op,flip,r,me)}</button>`;
   return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${uxGl('fgd',L('FG je Duell','FG per duel'))}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):`<i class="ktap">${L('Tippen für mehr','Tap for more')}</i>`}</span></button>`}
 
 /** Seitenbalken: Segment je Kick/PAT (Fehlschüsse als ausgeraubter Teil oben), daneben der Stops-Pfeil, der an der
@@ -131,7 +132,11 @@ function kGoal(dat,K,st,col,ocol,ghost,uid,op,fromL){
   const c=ghost?'#9aa0aa':col,oc=ghost?'#9aa0aa':ocol,R=kParts(dat,K,st,op),W=360,neg=R.res<0,bh=12,yK=14,yS=yK+bh+4;
   const over=Math.max(0,-R.res),s=(350-30)/Math.max(.1,R.gross+over),x0=30+over*s,xN=x0+R.net*s,xR=x0+R.res*s,xG=Math.max(x0,xR),xe=xN-st*s;
   const two=op&&(op.pu!=null||op.fd!=null),dn=op&&op.def?op.def+' ':'',l1=`${dn}−${kNum(st)} Stops`,l2=two?`P ${cnt(op.pu||0)} · 4th ${cnt(op.fd||0)}`:'',one=two?`${l1} · ${l2}`:l1;
-  const fits=one.length*4.7<=Math.max(st*s,0)+16,yT=yS+bh+8.5,H=fits||!two?yT+8:yT+18;
+  const fits=one.length*4.7<=Math.max(st*s,0)+16,yT=yS+bh+8.5;
+  // Beta II: Stops-Text hinter dem Pfeil, sonst darunter ein-/zweizeilig rechtsbündig, sonst linksbündig rechts vom Tor, sonst einzeilig über das Tor
+  let KM=null;if(UX3&&st>0){const wt=t=>tw(t,8.5)*1.1,FR=356,pd=4,w1=wt(one),w2=Math.max(wt(l1),two?wt(l2):0);
+    KM=xN+pd+w1<=FR?'b':xN-w1>=xG+pd?'r1':two&&xN-w2>=xG+pd?'r2':xG+pd+w1<=FR?'l1':two&&xG+pd+w2<=FR?'l2':'o'}
+  const H=KM?(KM==='b'?yS+bh+6:KM==='r2'||KM==='l2'?yT+18:yT+8):fits||!two?yT+8:yT+18;
   let o=`<line x1="${x0}" y1="12" x2="${x0}" y2="${yS+bh+2}" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:2 2"/>${neg||xG<64?'':T(x0-4,10,'0','end')}`;
   const segs=kRow(R.P,x0,yK,bh,s,1,c);
   o+=`<defs><clipPath id="kva${uid}"><rect x="0" y="0" width="${xG}" height="${yS}"/></clipPath><clipPath id="kvb${uid}"><rect x="${xG}" y="0" width="${Math.max(0,xN-xG)}" height="${yS}"/></clipPath></defs><clipPath id="kvk${uid}"><path d="M${x0},${yK} L${xN-Math.min(8,R.net*s*.5)},${yK} L${xN},${yK+bh/2} L${xN-Math.min(8,R.net*s*.5)},${yK+bh} L${x0},${yK+bh} Z"/></clipPath><g clip-path="url(#kvk${uid})"><g clip-path="url(#kva${uid})">${segs}</g><g clip-path="url(#kvb${uid})" style="opacity:.3">${segs}</g></g>`;
@@ -140,7 +145,7 @@ function kGoal(dat,K,st,col,ocol,ghost,uid,op,fromL){
   if(st>0){const ah=Math.min(8,st*s*.5),ym=yS+bh/2;let sep='',x=xN;R.U.forEach((u,i)=>{x-=u.v*s;if(i<R.U.length-1)sep+=`<line x1="${x}" y1="${yS}" x2="${x}" y2="${yS+bh}" style="stroke:var(--card,#fff);stroke-width:1.3"/>`});
     o+=`<defs><clipPath id="kvs${uid}"><path d="M${xN},${yS} L${xN},${yS+bh} L${xe+ah},${yS+bh} L${xe},${ym} L${xe+ah},${yS} Z"/></clipPath></defs><g clip-path="url(#kvs${uid})">${kRow(R.U,xN,yS,bh,s,-1,oc)}${sep}</g>`;
     // Beschriftung rechtsbündig mit dem Pfeil, immer in der Farbe der stoppenden DEF
-    const tc=ocol;o+=fits||!two?T(xN,yT,one,'end',tc,800,8.5):T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5)}
+    const tc=ocol;if(KM){const lx=xG+4;o+=KM==='b'?T(xN+4,yS+bh-2.5,one,'start',tc,800,8.5):KM==='r1'||KM==='o'?T(xN,yT,one,'end',tc,800,8.5):KM==='r2'?T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5):KM==='l1'?T(lx,yT,one,'start',tc,800,8.5):T(lx,yT,l1,'start',tc,800,8.5)+T(lx,yT+10,l2,'start',tc,700,8.5)}else o+=fits||!two?T(xN,yT,one,'end',tc,800,8.5):T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5)}
   o+=T(xN,10,`K ${f1(K)}`,'end',c,900,10);
   const sl=f1(R.res);o+=neg?T(xG-12,11,sl,'end','#c0392b',900,11):xG<64?T(xG+12,11,sl,'start',c,900,11):T(xG-6,yS+bh-1,sl,'end',c,900,11);
   o+=`<path d="M${xG},${H} L${xG},22 M${xG-8},22 L${xG+8},22 M${xG-8},22 L${xG-8},4 M${xG+8},22 L${xG+8},4" style="fill:none;stroke:#f2c200;stroke-width:2.6;stroke-linecap:round"/>`;

@@ -54,7 +54,7 @@ function uxNavInit(){if(!UX2||document.getElementById('uxnav'))return;
     if(a.dataset.ux==='mehr'){e.preventDefault();uxMore();return}
     if(a.dataset.ux==='aufstellen'){e.preventDefault();const t=document.getElementById('navlu');if(t&&!window.fflLogin){const was=!!document.querySelector('#navlu.on');t.click();setTimeout(uxNavMark,50);if(!was)uxPush('lu',()=>{const w=document.querySelector('#nav a[data-v="woche"]');if(w)w.click()})}else uxLoginCard();return}
     // über die (versteckte) alte Leiste navigieren: schließt den Aufstellungs-Editor auch bei gleicher Adresse
-    uxMoreClose();const o=document.querySelector(`#nav a[data-v="${a.dataset.ux}"]`);if(o){e.preventDefault();o.click()}});
+    uxMoreClose('nav');const o=document.querySelector(`#nav a[data-v="${a.dataset.ux}"]`);if(o){e.preventDefault();o.click()}});
   window.addEventListener('hashchange',()=>setTimeout(uxNavMark,0));
   window.addEventListener('ffl-lang',()=>{n.innerHTML=uxNavHTML();uxNavMark();uxLuDot()});
   // Aufstellen-Reiter des Loaders: aktiv-Markierung übernehmen
@@ -79,10 +79,12 @@ function uxMore(){if(document.getElementById('uxmore')){uxMoreClose();return}
     ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
   document.body.appendChild(s);requestAnimationFrame(()=>s.classList.add('on'));uxPush('more',()=>uxMoreClose(true));
   s.addEventListener('click',e=>{if(e.target.closest('.uxm-bg')){uxMoreClose();return}
-    if(e.target.closest('[data-uxset]')){uxMoreClose();setTimeout(()=>openSettings(),60);return}
-    if(e.target.closest('[data-uxbeta]')){uxMoreClose();setTimeout(uxBetaInfo,60);return}
-    if(e.target.closest('a.it'))uxMoreClose()})}
-function uxMoreClose(fromBack){const s=document.getElementById('uxmore');if(!s)return;s.remove();if(!fromBack)uxDrop('more')}
+    if(e.target.closest('[data-uxset]')){uxMoreClose('nav');openSettings();return}
+    if(e.target.closest('[data-uxbeta]')){uxMoreClose('nav');uxBetaInfo();return}
+    if(e.target.closest('a.it'))uxMoreClose('nav')})}
+// mode: true = durch „Zurück“ geschlossen · 'nav' = es wird gleich weiternavigiert (Eintrag nur vergessen, kein history.go,
+// sonst würde der Rücksprung die neue Seite gleich wieder verlassen) · leer = in der Oberfläche geschlossen
+function uxMoreClose(mode){const s=document.getElementById('uxmore');if(!s)return;s.remove();if(mode==='nav'){if(UXH.length&&UXH.at(-1).kind==='more')UXH.pop()}else if(!mode)uxDrop('more')}
 
 // ===== R3: Gast tippt auf „Aufstellen“ =====
 function uxLoginCard(){openPop(`<p>${L('Hier stellst du dein Team für den Spieltag auf. Dafür musst du angemeldet und in dieser Liga einem Team zugeordnet sein.','This is where you set your lineup. You need to be signed in and assigned to a team in this league.')}</p><p><button class="uxbtn" data-uxlogin="1">${L('Anmelden','Sign in')}</button></p>`,L('Aufstellen','Lineup'))}

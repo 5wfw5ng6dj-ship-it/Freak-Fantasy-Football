@@ -341,5 +341,6 @@ html .card.mu .ddet .ddch{top:5px;padding:5px 11px!important;border-radius:999px
 .kcw .kvar{display:block;margin:4px 0 0!important}.kcw .kvar+.kx{margin-top:0!important}
 .kcw .kfd{display:block;font:italic 600 11px var(--fbody,Inter);color:var(--mute);margin:-2px 0 0}
 html .card.mu .kfl,html .card.mu .tsr{font-size:var(--dfs,18px)!important;line-height:1.15!important}
-.card.mu .ddet .ddhint{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:italic 300 12px var(--fbody,Inter);color:var(--mute);pointer-events:none;animation:ddhint 2.6s ease forwards}
+.card.mu .ddet .ddhint{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:italic 300 12px var(--fbody,Inter);color:var(--mute);pointer-events:none}
 @keyframes ddhint{0%{opacity:0}10%{opacity:1}77%{opacity:1}100%{opacity:0}}
+.kcw .ktap{display:block;text-align:right;font:italic 300 11px var(--fbody,Inter);color:var(--mute);padding-right:6px}

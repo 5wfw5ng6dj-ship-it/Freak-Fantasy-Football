@@ -45,7 +45,7 @@ function kickW(me,op,r,flip,kst,pp,anim){
   const ocol=(TCOL[state.look]||TCOL.silver)[flip?0:1],st=op.st||0;
   let svg;if(ex){const [g,xG]=kGoal(dat,K,st,col,ocol,pend,id,op,!flip);svg=g+kExp(dat,col,pend,K,kst,op,ocol,st,id,false,xG)}else svg=kComp(dat,col,pend,K,kst,op,!flip,ocol,st,id,false);
   const fresh=KEV[key]&&!(FLOWLIVE&&Date.now()-(KEVT[key]||0)>60000);
-  return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${L('FG je Duell','FG per duel')}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):''}</span></button>`}
+  return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${L('FG je Duell','FG per duel')}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):`<i class="ktap">${L('Tippen für mehr','Tap for more')}</i>`}</span></button>`}
 
 /** Seitenbalken: Segment je Kick/PAT (Fehlschüsse als ausgeraubter Teil oben), daneben der Stops-Pfeil, der an der
  *  Oberkante der K-Punkte ansetzt und nach unten zurückzeigt; der überdeckte Teil der K-Punkte ist blasser. */
@@ -134,7 +134,7 @@ function kGoal(dat,K,st,col,ocol,ghost,uid,op,fromL){
   const fits=one.length*4.7<=Math.max(st*s,0)+16,yT=yS+bh+8.5,H=fits||!two?yT+8:yT+18;
   let o=`<line x1="${x0}" y1="12" x2="${x0}" y2="${yS+bh+2}" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:2 2"/>${neg||xG<64?'':T(x0-4,10,'0','end')}`;
   const segs=kRow(R.P,x0,yK,bh,s,1,c);
-  o+=`<defs><clipPath id="kva${uid}"><rect x="0" y="0" width="${xG}" height="${yS}"/></clipPath><clipPath id="kvb${uid}"><rect x="${xG}" y="0" width="${Math.max(0,xN-xG)}" height="${yS}"/></clipPath></defs><g clip-path="url(#kva${uid})">${segs}</g><g clip-path="url(#kvb${uid})" style="opacity:.3">${segs}</g>`;
+  o+=`<defs><clipPath id="kva${uid}"><rect x="0" y="0" width="${xG}" height="${yS}"/></clipPath><clipPath id="kvb${uid}"><rect x="${xG}" y="0" width="${Math.max(0,xN-xG)}" height="${yS}"/></clipPath></defs><clipPath id="kvk${uid}"><path d="M${x0},${yK} L${xN-Math.min(8,R.net*s*.5)},${yK} L${xN},${yK+bh/2} L${xN-Math.min(8,R.net*s*.5)},${yK+bh} L${x0},${yK+bh} Z"/></clipPath><g clip-path="url(#kvk${uid})"><g clip-path="url(#kva${uid})">${segs}</g><g clip-path="url(#kvb${uid})" style="opacity:.3">${segs}</g></g>`;
   let xn=xN;R.N.forEach(u=>{const w=u.v*s;o+=`<g data-kb="${esc(u.info)}"><rect x="${xn+.5}" y="${yK+.5}" width="${Math.max(.5,w-1)}" height="${bh-1}" rx="1.5" style="fill:${c};fill-opacity:.08;stroke:${c};stroke-dasharray:2.5 2"/></g>`;xn+=w});
   // Stops-Pfeil in Segmenten, gleich hoch wie der K-Balken
   if(st>0){const ah=Math.min(8,st*s*.5),ym=yS+bh/2;let sep='',x=xN;R.U.forEach((u,i)=>{x-=u.v*s;if(i<R.U.length-1)sep+=`<line x1="${x}" y1="${yS}" x2="${x}" y2="${yS+bh}" style="stroke:var(--card,#fff);stroke-width:1.3"/>`});

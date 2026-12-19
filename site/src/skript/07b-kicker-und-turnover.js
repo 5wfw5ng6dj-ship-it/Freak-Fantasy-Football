@@ -34,7 +34,7 @@ new MutationObserver(()=>{clearTimeout(kfgChrono._t);kfgChrono._t=setTimeout(kfg
 function kfgProj(me,op,r,flip,kst){const ks=(me.p||[]).filter(p=>p[2]==='K'),pend=FLOWLIVE&&(ks.some(p=>p.pend)||(typeof defPend==='function'&&defPend(op)));
   if(pend&&RNP){const q=rnpOf(me.t,op.t);if(q){const mA=q.A.t===me.t,m2=mA?q.A:q.B,o2=mA?q.B:q.A,r2=mA?q.ra:q.rb;if(r2)return kfgRow(m2,o2,r2,flip,stf(o2.st),undefined,true)}}
   return kfgRow(me,op,r,flip,kst)}
-function kfgRow(me,op,r,flip,kst,ord,pp){const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=!!pp||ks.some(p=>FLOWLIVE&&p.pend);
+function kfgRow(me,op,r,flip,kst,ord,pp){if(state.look==='silver'&&!ord)return kickW(me,op,r,flip,kst,pp);const ks=(me.pe||me.p||[]).filter(p=>p[2]==='K'),K=r.K||0,st=op.st||0,rest=K-st,fromL=!flip,pend=!!pp||ks.some(p=>FLOWLIVE&&p.pend);
   const col=pend?'#9aa0aa':(TCOL[state.look]||TCOL.silver)[flip?1:0],gold='#f2c200',ink=state.look==='silver'?'#0a0a0c':'#fff',mute=state.look==='silver'?'#6b7080':'rgba(255,255,255,.65)',txt=state.look==='vice'?'#160a22':'#fff';
   const W=360,G=118,CB=26,k=5.2,X=x=>fromL?x:W-x;
   // Segmente: jedes FG einzeln, PATs zusammen

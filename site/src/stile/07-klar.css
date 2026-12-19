@@ -330,3 +330,11 @@ html .card.mu .ddet .ddbk{position:absolute;top:2px;z-index:3;width:32px!importa
 html .card.mu .ddet .ddbk.r{right:34px}html .card.mu .ddet .ddbk.l{left:34px}
 html .card.mu .ddet .ddch{top:5px;padding:5px 11px!important;border-radius:999px!important;background:var(--c)!important;color:#fff!important;text-decoration:none!important;font:800 11px var(--fbody,Inter)!important;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.25)!important}
 .card.mu .ddet .ddhd .ddpl{pointer-events:auto;cursor:pointer}
+.kcw .kinfo{display:block;min-height:0;font:700 11px var(--fbody,Inter);color:var(--mute);margin-top:2px}
+.kcw.kex .kinfo{min-height:15px}
+.kcw svg [data-kb]{cursor:pointer}.kcw svg [data-kb].on circle{stroke:var(--ink)!important;stroke-width:2!important;stroke-dasharray:none!important}
+.kcw.kanim .kx{transform-origin:50% 0;animation:krot .42s cubic-bezier(.2,.8,.2,1)}
+.kcw.kanim .kx .kti{transform-box:fill-box;transform-origin:0 50%;animation:kslide .45s cubic-bezier(.2,.8,.2,1) .28s both}
+.kcw.kclose .kx{transform-origin:50% 0;animation:krot .26s ease-in reverse forwards}
+@keyframes krot{from{transform:perspective(700px) rotateX(-90deg);opacity:.15}}
+@keyframes kslide{from{transform:scaleX(.04);opacity:0}}

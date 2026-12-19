@@ -52,7 +52,7 @@ function ddHeight(drive){const h=document.querySelector('header'),hb=h&&/sticky|
  *  Höhe je Eintrag nach Platzbedarf (Kopfzeile + Stat-Liste); reicht die Bildschirmhöhe nicht, wird erst enger
  *  gesetzt, dann einzeilig, und erst zuletzt wird der Kasten höher (Scrollen nur, wenn unvermeidbar). */
 function ddDraw(d,W,H0,anim){
-  const top=74,bot=10,m=4,eR=d.edge==='R',cw=d.counter?12:0,gp=d.counter?6:0,bw=26,n=Math.max(1,d.items.length);
+  const top=74,bot=10,m=1,eR=d.edge==='R',bw=26,cw=d.counter?bw:0,gp=d.counter?5:0,n=Math.max(1,d.items.length);
   const nl=x=>x.list?x.list.length:(x.sub?1:0);
   const need=(hd,lh,pd,one)=>d.items.reduce((s,x)=>s+(one?hd:hd+nl(x)*lh)+pd,0);
   let BH=H0-top-bot,cfg={hd:18,lh:14,pd:8,cls:''};
@@ -127,6 +127,7 @@ async function ddChrono(){const st=DDET;if(!st)return;const card=ddCard(st.mk);i
 /** Klicks im Spieltag: true = erledigt (dann kein Pop-up) */
 function ddClick(e){
   if(state.look!=='silver')return false;
+  const kc=e.target.closest('.kcw[data-kc]');if(kc){kToggle(kc,e.target.closest('[data-kb]'));return true}
   const box=e.target.closest('.ddet');if(box&&e.target.closest('[data-player]')){if(DDET)DDET.ret=1;return false}
   if(box){if(e.target.closest('[data-ddx]')){ddClose();return true}
     if(e.target.closest('[data-ddch]')){ddChrono();return true}

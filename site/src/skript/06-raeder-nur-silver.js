@@ -2,7 +2,7 @@
 let BKD={},BKDN=0;
 let TWC=null;const tw=(t,sz)=>{if(!TWC){TWC=document.createElement('canvas').getContext('2d')}TWC.font='600 '+(sz||10.5)+'px '+(getComputedStyle(document.documentElement).getPropertyValue('--fbody')||'sans-serif');return TWC.measureText(t).width};
 /* halbe Breite eines Drive-Diagramms (aus den Namensbreiten); beide Drives eines Spiels nutzen das Maximum, damit sie gleich groß sind */
-let FLOWHALF=0,FLOWMX=0;
+let FLOWHALF=0,FLOWMX=0;const FLOWD={};
 /* größte Säule (Offense- oder Defense-Summe) eines Drives, für einen gemeinsamen Maßstab */
 function flowMax(r,flip){const pv=p=>FLOWLIVE&&p.pend?(p.pj!=null?p.pj:p[3]):p[3],sum=ps=>ps.reduce((s,p)=>s+Math.max(0,pv(p)),0);return Math.max(1,...r.duels.map(x=>Math.max(sum(flip?x.dp:x.op),sum(flip?x.op:x.dp))))}
 function flowHalf(r,flip){const nmL=o=>o[8]==='ol'?o[0]:short(o[0]),DW=FLOWLIVE?16:0;let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}return Math.max(180-(115-lw-3),(245+rw+3)-180,110)}
@@ -24,11 +24,11 @@ function flowHTML(r,flip){
       const st=FLOWLIVE&&!o.pe&&(o.p[8]==='fin'||o.p[8]==='ol')?((o.p[8]==='ol'?!o.p.olfin:o.p[9]==='live')?'#18b64a':'#e0142a'):null,nw=st?tw(nmL(o.p),12):0,dx=anchorEnd?x0-nw-6:x0+nw+6,dot=st?`<circle cx="${dx}" cy="${yy-8}" r="3" style="fill:${st}"${st==='#18b64a'?' class="lvdot"':''}/>`:'';
       return dot+`<text x="${x0}" y="${yy-4}" ${an} style="fill:${cN};font:600 12px var(--fbody)${it}">${esc(nmL(o.p))}</text><text x="${x0}" y="${yy+10}" ${an} style="fill:${cV};font:800 12px var(--fnum)${it}">${f1(pv(o.p))}</text>`};
     let accP=bb-bl,accA=bb-Ls.pos*k;
-    const hitP=(o,x0,w,off)=>{const kk='b'+(BKN++);BKP[kk]=o.p;return `<rect data-fbkp="${kk}" x="${x0}" y="${off+o.y}" width="${w}" height="${Math.max(o.h,25)+1}" style="fill:transparent;cursor:pointer"/>`};
-    la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);s+=hitP(o,vx,122-vx,offL);
+    const hitP=(o,x0,w,off,sd)=>{const kk='b'+(BKN++);BKP[kk]=o.p;return `<rect data-fbkp="${kk}" data-ps="${sd}" x="${x0}" y="${off+o.y}" width="${w}" height="${Math.max(o.h,25)+1}" style="fill:transparent;cursor:pointer"/>`};
+    la.forEach(o=>{const yy=offL+o.yc+3.5,ny=offL+o.yc-o.h/2;s+=txt(o,115,1,offL+o.yc);s+=hitP(o,vx,122-vx,offL,'L');
       if(o.h>0){const c=o.pe?PGL:CL;s+=`<rect x="118" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(122,ny,ny+o.h,162,accP,accP+o.h,PGL,PO);accP+=o.h}else{s+=rib(122,ny,ny+o.h,162,accA,accA+o.h,CL);accA+=o.h}}});
     let acrP=bb-br,acrA=bb-Rs.pos*k;
-    ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR);
+    ra.forEach(o=>{const yy=offR+o.yc+3.5,ny=offR+o.yc-o.h/2;s+=txt(o,245,0,offR+o.yc);s+=hitP(o,238,vx+vw-238,offR,'R');
       if(o.h>0){const c=o.pe?PGR:CR;s+=`<rect x="238" y="${ny}" width="4" height="${o.h}" style="fill:${c};opacity:${o.pe?PR:1}"/>`;if(o.pe){s+=rib(198,acrP,acrP+o.h,238,ny,ny+o.h,PGR,PO);acrP+=o.h}else{s+=rib(198,acrA,acrA+o.h,238,ny,ny+o.h,CR);acrA+=o.h}}});
     const bar=(x0,sd,tot,c,op)=>{const yT=bb-tot,ha=sd.pos*k,hp=sd.pend*k;let o='';
       if(ha>0)o+=`<rect x="${x0}" y="${yT+hp}" width="16" height="${ha}" rx="1.5" style="fill:${c};opacity:${op}"/>`;
@@ -36,6 +36,8 @@ function flowHTML(r,flip){
       if(ha<=0&&hp<=0)o+=`<rect x="${x0}" y="${bb-1}" width="16" height="1" style="fill:${c}"/>`;
       const neg=(sd.pos-Math.max(0,sd.net))*k;if(neg>.5)o+=`<rect x="${x0+.5}" y="${yT+hp+.5}" width="15" height="${Math.max(0,neg-1)}" style="fill:${DK?'#0a0a0c':'#fff'};opacity:.8;stroke:${c};stroke-dasharray:2 1.5;stroke-width:.8"/>`;return o};
     s+=bar(162,Ls,bl,CL,winL?1:.45)+bar(182,Rs,br,CR,winL?.45:1);
+    // Detailansicht: Trefferflächen der beiden Balken (Antippen oder zur Gegenseite wischen)
+    s+=`<rect data-db="L" x="150" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/><rect data-db="R" x="180" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/>`;
     {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,12)+24;s+=`<rect x="${180-dw/2}" y="-4" width="${dw}" height="19" rx="9.5" style="fill:#0a0a0c"/><text x="180" y="10" text-anchor="middle" style="fill:#fff;font:800 12px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
     const SL=FLOWLIVE?Ls.net:(flip?x.D:x.O),SR=FLOWLIVE?Rs.net:(flip?x.O:x.D);
     s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 10px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 10px var(--fnum)">${f1(SR)}</text>`;
@@ -43,7 +45,8 @@ function flowHTML(r,flip){
     const rc=atkL?CL:CRt,dy=FLOWLIVE&&(Ls.pend||Rs.pend)?8:0;
     s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · K-Floor','stopped · K floor'):L('Überschuss','surplus')}</text>`;
     const id='f'+(BKDN++);BKD[id]={h:`<div class="bk">${breakdown(x,flip)}</div>`,t:`${flip?x.ld:x.lo} vs ${flip?x.lo:x.ld}`};
-    return `<button class="flow" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
+    const it=sd=>sd.q.concat(sd.a).map(p=>({p,v:pv(p),pe:isPend(p)}));FLOWD[id]={lab:`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,L:{items:it(Ls),tot:Ls.pos+Ls.pend},R:{items:it(Rs),tot:Rs.pos+Rs.pend}};
+    return `<button class="flow" data-fid="${id}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
 
 let FLOWLIVE=false;
 function markPend(nx){const sides=(nx.games||[]).flat(),st=sides.some(sd=>(sd.p||[]).some(p=>p[8]==='fin'&&p[3]!==0));nx.started=st;

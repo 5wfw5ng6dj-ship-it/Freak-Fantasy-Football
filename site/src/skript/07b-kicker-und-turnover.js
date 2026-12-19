@@ -6,7 +6,7 @@ function kickList(me,r,kst,op){const ks0=(me.pe||me.p).filter(p=>p[2]==='K'),si=
 function projDuel(me,op,i){if(!FLOWLIVE||!RNP||!D.next||!D.next.isLive)return null;const q=rnpOf(me.t,op.t);if(!q)return null;const r2=q.A.t===me.t?q.ra:q.rb;return r2&&r2.duels?r2.duels[i]:null}
 function kName(me){const k=(me.pe||me.p||[]).filter(p=>p[2]==='K');if(!k.length)return 'Kicker';const w=String(k[0][0]).split(' ').filter(x=>!/^(Jr\.?|Sr\.?|II|III|IV|V)$/i.test(x));return w.length>1?w.slice(1).join(' '):w[0]}
 const TCOL={silver:['#e0142a','#13a897'],grid:['#ff3b5c','#3d8bff'],vice:['#ff4fa3','#ffd36b']};
-const TSTMAX=30;
+const TSTMAX=30;const TSTD={};
 function tstBar(op,flip){const bx=op.bx||{},it=BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:bl(l),c:bx[k],v:bx[k]*v})).filter(x=>x.v>0),tot=it.reduce((s,x)=>s+x.v,0),dp=defPend(op);
   const col=dp?'#9aa0aa':(TCOL[state.look]||TCOL.silver)[flip?0:1],pct=Math.max(tot>0?6:0,Math.min(100,tot/TSTMAX*100)),fromL=!!flip;
   const ab=t=>t.replace(/Interception/,'INT').replace(/Fumble Recovery/,'FR').replace(/Forced Fumble/,'FF').replace(/Geblockter Kick|Blocked kick/,'Block').replace(/Defense-Touchdown|Defensive touchdown/,'D-TD').replace(/Special-Teams-Touchdown|Special teams touchdown/,'ST-TD');
@@ -16,9 +16,9 @@ function tstBar(op,flip){const bx=op.bx||{},it=BPL.filter(([k])=>bx[k]).map(([k,
   return {html:`<div class="tst ${fromL?'fl':'fr'}${dp?' pend':''}">${fromL?bar+arr:arr+bar}</div>`,tot,col,dp}}
 function tstRow(op,flip){let t=tstBar(op,flip);
   // DEF noch nicht gestartet: projizierte Big Plays aus der Hochrechnung (grau), statt 0
-  if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
+  if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,side:ps,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
   const lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
-  if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};return `<button class="flow tstw" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
+  if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return `<button class="flow tstw" data-tid="${id}" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
 let KPN=0;

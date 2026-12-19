@@ -105,3 +105,11 @@ function zApply(sv){const [x0,x1,y0,y1,mx,my]=sv.dataset.dom.split(',').map(Numb
 function zSet(sv,a,b,c,d){const [x0,x1,y0,y1]=sv.dataset.dom.split(',').map(Number);const kmax=25;
   let w=Math.min(x1-x0,Math.max((x1-x0)/kmax,b-a)),h=Math.min(y1-y0,Math.max((y1-y0)/kmax,d-c));const cx=(a+b)/2,cy=(c+d)/2;
   a=cx-w/2;c=cy-h/2;a=Math.max(x0,Math.min(x1-w,a));c=Math.max(y0,Math.min(y1-h,c));sv._z={a,b:a+w,c,d:c+h};zApply(sv)}
+
+/** Chronologische Einzelpunkte für die Detailansicht: Spieler (espnEvents) oder DEF-Big-Plays (bpEvents). Frühestes Play zuerst. */
+async function chronoItems(p,w){
+  if(p&&p._bp){const T=p._bp.def,plays=await espnPlays(T,w);return bpEvents(plays,T)}
+  const n=p[0],pi=PINFO[n]||{},lm=(typeof LM!=='undefined'&&LM&&LM.players)?Object.values(LM.players).find(x=>x[0]===n):null,tm=pi.tm||(lm&&lm[2])||(OPP[n]||{}).t;
+  const SC=(D.scoring||(typeof LM!=='undefined'&&LM&&LM.SC))||{},g=p[2],SK=Object.assign({},SC,{fum:0,rush_fd:.5,rec_fd:.5,pass_fd:0}),QB=Object.assign({},SK,{pass_sack:0,pass_inc:0,pass_int:-2});
+  const sc=g==='QB'?QB:(g==='RBTE'||g==='WR')?SK:SC;if(!tm)throw new Error('team');
+  const plays=await espnPlays(tm,w);return espnEvents(plays,n,g,p[1],tm,sc)}

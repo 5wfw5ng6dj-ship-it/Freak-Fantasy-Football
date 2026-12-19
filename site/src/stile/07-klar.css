@@ -280,3 +280,32 @@ html .card.mu .sb.hbox{background:linear-gradient(90deg,rgba(224,20,42,.2) 0%,rg
 html .card.mu .wkn button{font-size:13.5px!important;padding:4px 8px!important}
 html .card.mu .wkn .wka{font-size:11.5px!important}
 .card.mu .wkn{margin-bottom:-9px!important}
+/* Detailansicht im Angriffs-Abschnitt */
+.card.mu .drive.ddon>*:not(.atk):not(.ddet){display:none!important}
+.card.mu .ddet{position:relative;margin:6px 0 2px;touch-action:pan-y;-webkit-user-select:none;user-select:none;transition:opacity .15s}
+.card.mu .ddet.out{opacity:0}
+.card.mu .ddet .ddhd{position:absolute;top:4px;left:0;right:0;text-align:center;pointer-events:none;z-index:2}
+.card.mu .ddet .ddsvg{position:absolute;inset:0;display:block;overflow:visible}
+.card.mu .ddet .ddlabs{position:absolute;inset:0;pointer-events:none}
+.card.mu .ddet .ddl{position:absolute;transform:translateY(-50%);font:600 12.5px/1.2 var(--fbody,Inter);color:var(--ink);pointer-events:auto}
+.card.mu .ddet .ddl.r{text-align:right}
+.card.mu .ddet .ddl[data-ddp]{cursor:pointer}
+.card.mu .ddet .ddl b{font-weight:800}
+.card.mu .ddet .ddl .v{font:800 13px var(--fnum,Inter);margin-left:4px}
+.card.mu .ddet .ddl .v.neg{color:#c0392b}
+.card.mu .ddet .ddl small{display:block;margin-top:2px;font:600 10.5px/1.25 var(--fbody,Inter);color:var(--mute)}
+.card.mu .ddet .ddl.pe{opacity:.6;font-style:italic}
+html .card.mu .ddet .ddx,html .card.mu .ddet .ddch{position:absolute;top:2px;z-index:3;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important;cursor:pointer}
+html .card.mu .ddet .ddx{width:32px!important;height:32px!important;padding:0!important;font:400 26px/1 var(--fbody,Inter)!important;color:var(--ink)!important}
+html .card.mu .ddet .ddx.r{right:0}html .card.mu .ddet .ddx.l{left:0}
+html .card.mu .ddet .ddch{padding:6px 4px!important;font:800 11px var(--fbody,Inter)!important;letter-spacing:.04em;text-transform:uppercase;color:#e0142a!important;text-decoration:underline;text-underline-offset:3px}
+html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
+.card.mu .ddet .ddload{position:absolute;top:34px;left:0;right:0;text-align:center;font-size:12px;color:var(--mute);margin:0;z-index:2}
+.card.mu .ddsvg.anim .ddseg,.card.mu .ddsvg.anim text{animation:ddslide .4s cubic-bezier(.2,.8,.2,1)}
+.card.mu .ddsvg.anim .ddrib,.card.mu .ddlabs.anim{animation:ddfade .4s ease .22s both}
+@keyframes ddslide{from{transform:translateX(var(--ddx))}to{transform:none}}
+@keyframes ddfade{from{opacity:0}to{opacity:1}}
+.card.mu .flow [data-db]{touch-action:pan-y}
+.card.mu .ddet .ddhd{top:34px!important}
+.card.mu .ddet .ddl small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ln,2);overflow:hidden}
+.card.mu .ddet .ddload{top:64px!important}

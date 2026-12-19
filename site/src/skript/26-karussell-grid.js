@@ -38,6 +38,7 @@ function render(){if(!window.__ready)return;CW=null;
   const q=$('#psq');if(q&&state.psq){q.value=state.psq;$('#psres').innerHTML=hitList(state.psq)}
 }
 document.addEventListener('click',e=>{
+  if(typeof ddClick==='function'&&ddClick(e))return;
   const lk=e.target.closest('.looks [data-look]');if(lk){state.look=lk.dataset.look;render();try{document.fonts.ready.then(()=>fitNames())}catch(_){}setTimeout(fitNames,400);return}
   if(e.target.closest('.pop-x')){if(POPSTACK.length){const o=POPSTACK.pop(),pp=$('#pop');pp.className=o.c;POPSRC=o.src;pp.querySelector('.pop-t').innerHTML=o.t;pp.querySelector('.pop-body').innerHTML=o.b;pp.querySelector('.pop-scroll').scrollTop=0}else closePop();return}
   if(state.look!=='grid'){const sm=e.target.closest('summary');if(sm&&sm.closest('.card.mu details.lu')){e.preventDefault();openLineup(sm.closest('.card.mu'),sm.closest('details'));return}}

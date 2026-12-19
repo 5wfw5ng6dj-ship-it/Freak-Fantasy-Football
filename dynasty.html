@@ -1144,6 +1144,101 @@ html .card.mu .wpl i{position:absolute;left:0;right:0;top:7px;height:2px;border-
 html .card.mu .wpl b{position:absolute;top:0;left:clamp(22px,var(--wp),calc(100% - 22px));transform:translateX(-50%);padding:0 5px;background:var(--card,#fff);font:800 10px/16px var(--fnum,Inter);letter-spacing:.02em;color:var(--ink);white-space:nowrap}
 html .card.mu .wpl b em{font-style:normal;font-weight:700;color:var(--mute);margin-left:2px}
 
+/* ---------- UX-Umbau (Beta): gilt nur mit html.ux2 ---------- */
+/* R1 untere Navigation; die obere Reiterleiste entfällt */
+html.ux2 #nav{display:none!important}
+html.ux2 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+#uxnav{display:none}
+html.ux2 #uxnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:99980;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.06)}
+html.ux2 #uxnav .uxn{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px!important;margin:0!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:var(--mute)!important;text-decoration:none!important;font:700 11px/1.15 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.ux2 #uxnav .uxn span{white-space:nowrap}
+html.ux2 #uxnav .uxn.on{color:var(--acc,#e0142a)!important;background:color-mix(in srgb,var(--acc,#e0142a) 10%,transparent)!important}
+html.ux2 #uxnav .uxdot{position:absolute;top:7px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e0142a;box-shadow:0 0 0 2px var(--card)}
+html.ux2 #uxnav .uxdot[hidden]{display:none}
+/* „Mehr“-Blatt */
+#uxmore{position:fixed;inset:0;z-index:99995}
+#uxmore .uxm-bg{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+#uxmore .uxm-sheet{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:8px 12px calc(84px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease}
+#uxmore.on .uxm-bg{opacity:1}#uxmore.on .uxm-sheet{transform:none}
+#uxmore .uxm-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+#uxmore .grp{background:var(--card);border-radius:14px;margin:0 0 10px;overflow:hidden}
+#uxmore .it{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:10px 16px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;text-decoration:none!important;text-align:left;font:400 15px Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+#uxmore .grp .it:last-child{border-bottom:0!important}
+#uxmore .it .tx{display:flex;flex-direction:column;gap:2px}#uxmore .it b{font-weight:700}#uxmore .it small{color:var(--mute);font-size:12.5px}
+#uxmore .chev{color:var(--mute);font-size:20px}
+/* Beta-Kennzeichen */
+html.ux2 #uxbeta{display:inline-flex;align-items:center;margin-left:8px;padding:2px 7px;border-radius:999px;background:#e0142a;color:#fff!important;font:800 10.5px/1.4 Inter,system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;vertical-align:middle}
+html.ux2 .hrow{align-items:center}
+/* R3 kompakte Gast-Zeile über der Navigation */
+html.ux2 #ffl-act{bottom:calc(70px + env(safe-area-inset-bottom))!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:6px 6px 6px 14px!important;border-radius:14px!important;background:var(--card)!important;color:var(--ink)!important;box-shadow:0 4px 18px rgba(0,0,0,.14)!important;pointer-events:auto!important}
+html.ux2 #ffl-act .gt{flex:1;font:600 13px/1.3 Inter,system-ui,sans-serif!important;color:var(--ink)!important;background:none!important;padding:0!important;box-shadow:none!important;text-align:left!important}
+html.ux2 #ffl-act button{width:auto!important;min-height:36px!important;padding:6px 14px!important;margin:0!important;border-radius:999px!important;font:700 13px Inter,system-ui,sans-serif!important}
+html.ux2 #ffl-act button.x{min-width:36px!important;padding:0!important;background:none!important;color:var(--mute)!important;border:0!important;box-shadow:none!important;font-size:20px!important}
+html.ux2 body.ffl-actpad{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+/* R8 Matchup-Leiste statt Punkte */
+html.ux2 .cardots{display:none!important}
+#uxms{display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#uxms::-webkit-scrollbar{display:none}
+#uxms .uxm{flex:0 0 auto;display:grid!important;grid-template-columns:auto;justify-items:center;gap:0;min-width:92px;max-width:120px;min-height:48px;padding:5px 10px!important;margin:0!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--card)!important;box-shadow:none!important;color:var(--ink)!important;font:600 11.5px/1.25 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+#uxms .uxm b{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#uxms .uxm i{font-style:normal;color:var(--mute);font-size:11px}
+#uxms .uxm.me{border-color:#e0142a!important}
+#uxms .uxm.on{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+#uxms .uxm.on i{color:var(--card);opacity:.8}
+/* R8 Woche per Tipp: Beschriftung als Knopf erkennbar */
+html.ux2 .wkl::after{content:" ▾";font-size:.8em}
+/* R7 Glossar */
+.uxgl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.uxglr a{font-weight:700}
+.uxbtn{min-height:44px;padding:10px 22px;border-radius:999px;border:0;background:#e0142a;color:#fff;font:700 15px Inter,system-ui,sans-serif}
+/* R6 Spielzustände im Kopf-Kasten */
+html.ux2 .card.mu .hbox .ux-lab{font:italic 600 12px Inter,system-ui,sans-serif;color:var(--mute);margin-top:-2px}
+html.ux2 .card.mu .hbox .ux-res{display:inline-block;margin-top:2px;padding:2px 10px;border-radius:999px;font:800 11.5px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+html.ux2 .card.mu .hbox .ux-res.w{background:rgba(19,168,151,.16);color:#0b7d6f}
+html.ux2 .card.mu .hbox .ux-res.l{background:rgba(120,120,120,.14);color:var(--mute)}
+html.ux2 .card.mu .hbox .ux-res.t{background:rgba(120,120,120,.14);color:var(--ink)}
+html.ux2 .card.mu .hbox .ux-st{font:800 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+html.ux2 .card.mu .hbox .ux-st.live{color:#e0142a}
+html.ux2 .card.mu .hbox .ux-st.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e0142a;margin-right:5px;vertical-align:1px;animation:uxpulse 1.6s infinite}
+@keyframes uxpulse{50%{opacity:.25}}
+/* R5 Tap-Ziele mindestens 44 px */
+html.ux2 .tbl td a,html.ux2 table a{display:inline-block;min-height:32px;line-height:32px}
+html.ux2 .tbl tr[data-uxrow],html.ux2 table tr[data-uxrow]{cursor:pointer}
+html.ux2 .wka,html.ux2 .wkl{min-height:40px!important;min-width:40px}
+html.ux2 .hb .hb-so{display:inline-block;padding:6px 0}
+/* R4 Lesbarkeit: kleinste Texte anheben */
+html.ux2 .card.mu .hbox .hb-inj{font-size:12px}
+html.ux2 .lproj{font-size:12.5px!important}
+html.ux2 .wpl b{font-size:11px!important}
+/* R16 lange Namen zweizeilig statt abgeschnitten */
+html.ux2 button.troster .tn{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.2}
+/* R9 Statistik-Liste */
+html.ux2 .uxlist{background:var(--card);border-radius:14px;overflow:hidden;margin:8px 0 16px}
+html.ux2 .uxli{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+html.ux2 .uxli:last-child{border-bottom:0}
+html.ux2 .uxli .n{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg);font:800 12px Inter,system-ui,sans-serif;color:var(--mute)}
+html.ux2 .uxli .tx{flex:1;display:flex;flex-direction:column;gap:2px}html.ux2 .uxli b{font:700 15px Inter,system-ui,sans-serif}html.ux2 .uxli small{color:var(--mute);font-size:12.5px;line-height:1.35}
+html.ux2 .uxli .chev{color:var(--mute);font-size:20px}
+html.ux2 .uxstnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font:700 13px Inter,system-ui,sans-serif;color:var(--mute)}
+html.ux2 .uxback{display:inline-flex;align-items:center;min-height:40px;font:700 14px Inter,system-ui,sans-serif;color:var(--ink);text-decoration:none}
+html.ux2 .stabs,html.ux2 .rdots{display:none!important}
+html.ux2 .snav{justify-content:space-between}
+html.ux2 .uxpl{width:100%;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;text-align:left;font:inherit!important;text-transform:none!important;letter-spacing:0!important;margin:0!important}
+html.ux2 .uxpl .n{flex:0 0 34px!important;border-radius:8px!important;font-size:11px!important}
+html.ux2 .uxpl .v{font:800 14px Inter,system-ui,sans-serif;color:var(--ink)}
+html.ux2 .uxleg{margin:-4px 4px 16px;font:500 12.5px/1.5 Inter,system-ui,sans-serif;color:var(--mute)}
+html.ux2 .dgrid tbody tr{cursor:pointer}
+html.ux2 .dgrid tbody td{padding-top:10px!important;padding-bottom:10px!important}
+/* R12 Platzhalter */
+.uxsk{padding:8px 0}.uxsk i,.uxsk-card>div{display:block;border-radius:12px;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 40%,transparent) 50%,var(--line) 100%);background-size:200% 100%;animation:uxsk 1.3s linear infinite}
+.uxsk-strip{display:flex;gap:6px;margin:0 0 10px}.uxsk-strip i{width:100px;height:46px}
+.uxsk-card{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.uxsk-wk{height:22px;width:50%;margin:0 auto}.uxsk-hb{height:150px}.uxsk-ln{height:8px}.uxsk-dr{height:220px}
+.uxsk-t{text-align:center;color:var(--mute);font:600 13px Inter,system-ui,sans-serif;margin:14px 0}
+@keyframes uxsk{to{background-position:-200% 0}}
+html.ux2 .card.mu .wkn .wka,html.ux2 .card.mu .wkn .wkl{min-height:40px!important;min-width:40px!important;display:inline-flex!important;align-items:center;justify-content:center}
+html.ux2 #uxbeta{min-height:28px;padding:4px 10px}
+
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -1248,6 +1343,9 @@ html .card.mu .wpl b em{font-style:normal;font-weight:700;color:var(--mute);marg
 <path d="M60 74c2 14 14 20 24 18" stroke="#160a22" stroke-width="2.6" fill="none"/><circle cx="85" cy="91.5" r="3.4" fill="#29e6d0" stroke="#160a22" stroke-width="1.4"/>
 </g></g><rect x="0" y="160" width="160" height="30" rx="5" fill="#160a22"/><rect x="0" y="160" width="160" height="5" fill="url(#dkB)"/><text x="80" y="183" text-anchor="middle" fill="#ffd36b" font-family="Anton,Impact,sans-serif" font-size="15" letter-spacing="1">ROB · PLAY-BY-PLAY</text></svg></div></div>
 <script>
+// Neue Bedienung aus dem UX-Audit: UX2 setzt der Loader der App (immer an); BETA = Testumgebung unter /beta/, speichert nichts
+var UX2=document.documentElement.classList.contains("ux2")||/[?&]ux2=1/.test(location.search);if(UX2)document.documentElement.classList.add("ux2");
+var BETA=document.documentElement.classList.contains("ffl-beta");
 var STW={pu:.5,fd:1};
 function normK(s){if(!s||!s.fgm)return s;const o=Object.assign({},s);if(o.fgm_yds_over_30==null)o.fgm_yds_over_30=4.5*(o.fgm_30_39||0)+14.5*(o.fgm_40_49||0)+24*(o.fgm_50p||0);if(o.fgmiss_50p&&!o.fgmiss_50_59&&!o.fgmiss_60p)o.fgmiss_50_59=o.fgmiss_50p;return o}
 function normPrj(P){if(!P||P.__n)return P;const o={};for(const k in P)o[k]=normK(P[k]);Object.defineProperty(o,'__n',{value:1});return o}
@@ -1552,11 +1650,13 @@ let BKD={},BKDN=0;
 let TWC=null;const tw=(t,sz)=>{if(!TWC){TWC=document.createElement('canvas').getContext('2d')}TWC.font='600 '+(sz||10.5)+'px '+(getComputedStyle(document.documentElement).getPropertyValue('--fbody')||'sans-serif');return TWC.measureText(t).width};
 /* halbe Breite eines Drive-Diagramms (aus den Namensbreiten); beide Drives eines Spiels nutzen das Maximum, damit sie gleich groß sind */
 let FLOWHALF=0,FLOWMX=0;const FLOWD={};
+// Beta (R4): lange Namen kürzen statt das ganze Diagramm zu verkleinern
+const uxNm=s=>UX2&&s.length>11?s.slice(0,10)+'…':s;
 /* größte Säule (Offense- oder Defense-Summe) eines Drives, für einen gemeinsamen Maßstab */
 function flowMax(r,flip){const pv=p=>FLOWLIVE&&p.pend?(p.pj!=null?p.pj:p[3]):p[3],sum=ps=>ps.reduce((s,p)=>s+Math.max(0,pv(p)),0);return Math.max(1,...r.duels.map(x=>Math.max(sum(flip?x.dp:x.op),sum(flip?x.op:x.dp))))}
-function flowHalf(r,flip){const nmL=o=>o[8]==='ol'?o[0]:short(o[0]),DW=FLOWLIVE?16:0;let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}return Math.max(180-(115-lw-3),(245+rw+3)-180,110)}
+function flowHalf(r,flip){const nmL=o=>o[8]==='ol'?o[0]:uxNm(short(o[0])),DW=FLOWLIVE?16:0;let lw=0,rw=0;for(const x of r.duels){for(const p of (flip?x.dp:x.op))lw=Math.max(lw,tw(nmL(p),12)+DW);for(const p of (flip?x.op:x.dp))rw=Math.max(rw,tw(nmL(p),12)+DW)}return Math.max(180-(115-lw-3),(245+rw+3)-180,110)}
 function flowHTML(r,flip){
-  const isPend=p=>FLOWLIVE&&!!p.pend,pv=p=>isPend(p)?(p.pj!=null?p.pj:p[3]):p[3],nmL=o=>o[8]==='ol'?o[0]:short(o[0]);
+  const isPend=p=>FLOWLIVE&&!!p.pend,pv=p=>isPend(p)?(p.pj!=null?p.pj:p[3]):p[3],nmL=o=>o[8]==='ol'?o[0]:uxNm(short(o[0]));
   const half=Math.max(flowHalf(r,flip),FLOWHALF||0),vx=180-half,vw=2*half;
   const split=ps=>{const a=ps.filter(p=>!isPend(p)).sort((x,y)=>y[3]-x[3]),q=ps.filter(isPend).sort((x,y)=>pv(y)-pv(x));
     return {a,q,pos:a.reduce((s,p)=>s+Math.max(0,p[3]),0),net:a.reduce((s,p)=>s+p[3],0),pend:q.reduce((s,p)=>s+Math.max(0,pv(p)),0)}};
@@ -1589,10 +1689,10 @@ function flowHTML(r,flip){
     s+=`<rect data-db="L" x="150" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/><rect data-db="R" x="180" y="${top-6}" width="30" height="${colH+12}" style="fill:transparent;cursor:pointer"/>`;
     {const dl=`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,dw=tw(dl,12)+24;s+=`<rect x="${180-dw/2}" y="-4" width="${dw}" height="19" rx="9.5" style="fill:#0a0a0c"/><text x="180" y="10" text-anchor="middle" style="fill:#fff;font:800 12px var(--fbody);letter-spacing:.06em">${esc(dl)}</text>`}
     const SL=FLOWLIVE?Ls.net:(flip?x.D:x.O),SR=FLOWLIVE?Rs.net:(flip?x.O:x.D);
-    s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 10px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 10px var(--fnum)">${f1(SR)}</text>`;
+    s+=`<text x="176" y="${bb+11}" text-anchor="end" style="fill:${CL};font:800 ${UX2?12:10}px var(--fnum)">${f1(SL)}</text><text x="184" y="${bb+11}" style="fill:${CRt};font:800 ${UX2?12:10}px var(--fnum)">${f1(SR)}</text>`;
     if(FLOWLIVE&&(Ls.pend||Rs.pend))s+=`<text x="176" y="${bb+21}" text-anchor="end" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Ls.pend?'+'+f1(Ls.pend):''}</text><text x="184" y="${bb+21}" style="fill:var(--mute);font:italic 700 8.5px var(--fnum)">${Rs.pend?'+'+f1(Rs.pend):''}</text>`;
     const rc=atkL?CL:CRt,dy=FLOWLIVE&&(Ls.pend||Rs.pend)?8:0;
-    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · FG je Duell','stopped · FG per duel'):L('Überschuss','surplus')}</text>`;
+    s+=`<text x="180" y="${bb+30+dy}" text-anchor="middle" style="fill:${rc};font:900 19px var(--fnum)">${x.fg?'FG ':'+'}${f1(x.val)}</text><text x="180" y="${bb+43+dy}" text-anchor="middle" style="fill:var(--mute);font:700 ${UX2?11:9}px var(--fbody)">${x.direct?L('punktet direkt','scores directly'):x.fg?L('gestoppt · FG je Duell','stopped · FG per duel'):L('Überschuss','surplus')}</text>`;
     const id='f'+(BKDN++);BKD[id]={h:`<div class="bk">${breakdown(x,flip)}</div>`,t:`${flip?x.ld:x.lo} vs ${flip?x.lo:x.ld}`};
     const it=sd=>sd.q.concat(sd.a).map(p=>({p,v:pv(p),pe:isPend(p)}));FLOWD[id]={lab:`${flip?x.ld:x.lo} · ${flip?x.lo:x.ld}`,L:{items:it(Ls),tot:Ls.pos+Ls.pend},R:{items:it(Rs),tot:Rs.pos+Rs.pend}};
     return `<button class="flow" data-fid="${id}" data-bkd="${id}" title="${L('Antippen für Details','Tap for details')}"><svg viewBox="${vx} -4 ${vw} ${H+dy+4}" class="chart">${s}</svg></button>`}).join('')}</div>`}
@@ -1876,20 +1976,28 @@ function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.
 // Verlauf im Kopf bleibt fest bei 50/50; die Siegchance zeigt die schmale Linie darunter
 function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
-  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a} <em>W%</em></b></div>`}
+  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a} <em>${uxGl('wp','W%')}</em></b></div>`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};
   for(const p of side.p){const k=A[p[5]]||(!p[6]?'–':null);if(k)c[k]=(c[k]||0)+1}
   const ks=Object.keys(c);return ks.length?`<div class="hb-inj" title="${esc(side.p.filter(p=>A[p[5]]||!p[6]).map(p=>p[0]+' ('+(p[5]||L('keine Projektion','no projection'))+')').join(', '))}">${ks.map(k=>`<span>${c[k]}<i>${k}</i></span>`).join('')}</div>`:''}
 function lineup(X,Y,i){return `<details class="lu"><summary>Starting Lineup</summary>${state.look!=='vice'?`<div class="fields">${i?fieldHTML(X,Y,{swap:1}):fieldHTML(X,Y)}</div>`:`<div class="pl">${plist(X)}</div>`}</details>`}
+// R6 (Beta): je Spielzustand eine eigene Hauptzahl – vor Anpfiff Prognose, live Stand + Prognose, danach Ergebnis
+function hbState(){if(!PROG)return 'final';if(LIVEW()&&D.next&&D.next.started)return 'live';return 'pre'}
+function hbScore(g,i){const st=hbState(),r=i?g.rb:g.ra,o=i?g.ra:g.rb,mt=i?g.B.t:g.A.t,ot=i?g.A.t:g.B.t;
+  if(st==='pre'){let v=r.total,w=o.total;const q=LIVEW()&&typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){v=rnpTot(q,mt);w=rnpTot(q,ot)}
+    return `<div class="score ux-pre${v>w?' win':''}">${f1(v)}</div><div class="ux-lab">${L('Prognose','Projected')}</div>`}
+  if(st==='live')return `<div class="score ${r.total>o.total?'win':''}">${f1(r.total)}</div>${liveProjLine(g,i)}`;
+  const c=g.w===-1?'t':g.w===i?'w':'l';return `<div class="score ${g.w===i?'win':''}">${f1(r.total)}</div><span class="ux-res ${c}">${c==='t'?L('Unentschieden','Tie'):c==='w'?L('Sieg','Win'):L('Niederlage','Loss')}</span>`}
+function hbVs(g){const st=hbState();return `<span class="vs vsb">VS</span><span class="ux-st ${st}">${st==='pre'?L('Vor Anpfiff','Pre-game'):st==='live'?'Live':L('Endstand','Final')}</span>${st==='final'&&g.tie?`<div class="orig">${uxGl('tie','Tiebreak Offense')}</div>`:''}`}
 function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
   return `<div class="card mu" data-mk="${A.t}-${B.t}" style="${gradVars(g)}">${typeof weekNav==='function'?weekNav():''}${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
-   <div class="sb hbox"><div class="hb hb-a" data-sol="0" role="button" tabindex="0"><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}${injAb(A)}<span class="hb-so">Starting Offense ›</span></div>
-   <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
-   <div class="hb hb-b" data-sol="1" role="button" tabindex="0"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}${injAb(B)}<span class="hb-so">‹ Starting Offense</span></div></div>${winLine(g)}
+   <div class="sb hbox"><div class="hb hb-a" data-sol="0" role="button" tabindex="0"><div class="tm">${esc(nm(A.t))}</div>${UX2?hbScore(g,0):`<div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}`}${injAb(A)}<span class="hb-so">Starting Offense ›</span></div>
+   <div class="vsc">${UX2?hbVs(g):state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${!UX2&&g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
+   <div class="hb hb-b" data-sol="1" role="button" tabindex="0"><div class="tm">${esc(nm(B.t))}</div>${UX2?hbScore(g,1):`<div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}`}${injAb(B)}<span class="hb-so">‹ Starting Offense</span></div></div>${winLine(g)}
    <div class="drives2">${(FLOWHALF=Math.max(flowHalf(ra,false),flowHalf(rb,true)),FLOWMX=Math.max(flowMax(ra,false),flowMax(rb,true)),'')}${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}${(FLOWHALF=0,FLOWMX=0,'')}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }
 // Kicker-Chart im Spieltag (silver): kompakter Feldstreifen (Distanz) mit PATs; Antippen klappt ihn 90° nach unten auf
@@ -1939,7 +2047,7 @@ function kickW(me,op,r,flip,kst,pp,anim){
   const ocol=(TCOL[state.look]||TCOL.silver)[flip?0:1],st=op.st||0;
   let svg;if(ex){const [g,xG]=kGoal(dat,K,st,col,ocol,pend,id,op,!flip);svg=g+kExp(dat,col,pend,K,kst,op,ocol,st,id,false,xG)}else svg=kComp(dat,col,pend,K,kst,op,!flip,ocol,st,id,false);
   const fresh=KEV[key]&&!(FLOWLIVE&&Date.now()-(KEVT[key]||0)>60000);
-  return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${L('FG je Duell','FG per duel')}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):`<i class="ktap">${L('Tippen für mehr','Tap for more')}</i>`}</span></button>`}
+  return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${uxGl('fgd',L('FG je Duell','FG per duel'))}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):`<i class="ktap">${L('Tippen für mehr','Tap for more')}</i>`}</span></button>`}
 
 /** Seitenbalken: Segment je Kick/PAT (Fehlschüsse als ausgeraubter Teil oben), daneben der Stops-Pfeil, der an der
  *  Oberkante der K-Punkte ansetzt und nach unten zurückzeigt; der überdeckte Teil der K-Punkte ist blasser. */
@@ -1970,15 +2078,15 @@ function kComp(dat,col,ghost,K,kst,op,fromL,ocol,st,uid,side){
   const W=360,X=x=>fromL?x:W-x,xg=side?246:338,yd=d=>xg-Math.min(66,d)*(side?3.45:4.75),y0=16,y1=52,yc=34;
   let o=`<rect x="${Math.min(X(yd(66)),X(xg))}" y="${y0}" width="${xg-yd(66)}" height="${y1-y0}" rx="4" style="fill:#1d9e75;fill-opacity:.09;stroke:#1d9e75;stroke-opacity:.3"/>`;
   {const a=X(yd(66)),b=X(yd(30));o+=`<rect x="${Math.min(a,b)}" y="${y0}" width="${Math.abs(b-a)}" height="${y1-y0}" style="fill:${col};fill-opacity:.07"/><line x1="${b}" y1="${y0}" x2="${b}" y2="${y1}" style="stroke:${col};stroke-dasharray:3 2"/>`}
-  for(let d=10;d<=60;d+=10){const x=X(yd(d));o+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" style="stroke:var(--mute);stroke-opacity:.25"/><text x="${x}" y="${y1+10}" text-anchor="middle" style="fill:var(--mute);font:700 8.5px var(--fnum)">${d}</text>`}
+  for(let d=10;d<=60;d+=10){const x=X(yd(d));o+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" style="stroke:var(--mute);stroke-opacity:.25"/><text x="${x}" y="${y1+10}" text-anchor="middle" style="fill:var(--mute);font:700 ${UX2?11:8.5}px var(--fnum)">${d}</text>`}
   o+=kPost(X(xg),yc+4,1);
   const ks=dat.ks.slice().sort((a,b)=>a.d-b.d);let last=-99,alt=0;
   ks.forEach(k=>{const x=X(yd(k.d));alt=Math.abs(x-last)<12?alt+1:0;last=x;o+=kBall(x,yc+(alt?(alt%2?-9:9):0),k,col,ghost)});
-  {const yp=y1+21;o+=`<text x="${X(xg)}" y="${yp+3}" text-anchor="${fromL?'end':'start'}" style="fill:var(--mute);font:800 8.5px var(--fbody)">PAT</text>`;
+  {const yp=y1+21;o+=`<text x="${X(xg)}" y="${yp+3}" text-anchor="${fromL?'end':'start'}" style="fill:var(--mute);font:800 ${UX2?11:8.5}px var(--fbody)">PAT</text>`;
     dat.xp.forEach((k,i)=>{o+=kPip(X(xg-30-i*13),yp,k,col,ghost)})}
   if(!side){const far=yd(66),res=K-st,fr=K>0?Math.max(0,Math.min(1,res/K)):0,xb=far+(xg-far)*fr,cK=ghost?'#9aa0aa':col,cS=ghost?'#9aa0aa':ocol;
     o+=`<line x1="${X(far)}" y1="${y0}" x2="${X(xb)}" y2="${y0}" style="stroke:${cK};stroke-width:3.5"/>`+(st>0?`<line x1="${X(xb)}" y1="${y0}" x2="${X(xg)}" y2="${y0}" style="stroke:${cS};stroke-width:3.5"/>`:'');
-    o+=`<circle cx="${X(xb)}" cy="${y0}" r="4" style="fill:#f2c200;stroke:var(--card,#fff);stroke-width:1"/>`+kTx(X(xb),y0-6,f1(res),'middle',res<0?'#c0392b':cK,900,9.5);
+    o+=`<circle cx="${X(xb)}" cy="${y0}" r="4" style="fill:#f2c200;stroke:var(--card,#fff);stroke-width:1"/>`+kTx(X(xb),y0-6,f1(res),'middle',res<0?'#c0392b':cK,900,UX2?12:9.5);
     return `<svg viewBox="0 0 ${W} 80" class="chart kcomp">${o}</svg>`}
   const bx=fromL?262:W-262-26;o+=kBars(dat,K,st,col,ocol,ghost,bx,4,66,uid,op);
   const tx=X(W-2),ta=fromL?'end':'start';
@@ -3538,6 +3646,7 @@ function focusCard(mk,open){
   return el;
 }
 function afterRender(){
+  if(typeof uxAfter==='function')setTimeout(uxAfter,0);
   if(typeof ddRestore==='function')setTimeout(ddRestore,0);
   if(!RESTORE&&FOCUSME&&location.hash==='#woche'){const id=Object.values(T).find(t=>t.mgr===ME)?.id;const c=id==null?null:[...document.querySelectorAll('.card.mu[data-mk]')].find(c=>c.dataset.mk.split('-').includes(String(id)));if(c){FOCUSME=false;RESTORE={mk:c.dataset.mk,flash:true,me:true}}}
   if(!RESTORE)return;const r=RESTORE;RESTORE=null;
@@ -3585,7 +3694,7 @@ function render(){if(!window.__ready)return;CW=null;
   document.documentElement.dataset.look=state.look;document.documentElement.lang=LANG;
   {const g=$('#gear');if(g){g.title=g.ariaLabel=L('Einstellungen','Settings')}const px=document.querySelector('.pop-x');if(px)px.ariaLabel=L('Schließen','Close')}
   document.querySelectorAll('.looks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===state.look)));
-  let v=(location.hash||'#woche').slice(1);if(!V[v]||v==='hub')v='woche';
+  let v=(location.hash||'#woche').slice(1);if(UX2){const m=/^statistiken(?:\/(\d+))?$/.exec(v);UXSTATD=!!(m&&m[1]);if(UXSTATD){state.sp=+m[1]-1;v='statistiken'}}if(!V[v]||v==='hub')v='woche';
   $('#crumb').innerHTML=crumb(v);
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   document.documentElement.lang=LANG;
@@ -4009,6 +4118,167 @@ function ddClick(e){
   return false}
 
 window.addEventListener('resize',()=>{if(DDET)ddRestore()});
+
+// ---------- UX-Umbau (Phase 1 + 2 aus dem UX-Audit) ----------
+// Gilt mit UX2 (in der App immer an). BETA (/beta/) ist dieselbe Bedienung als Testumgebung ohne Speichern.
+// R1 untere Navigation · R2 Zurück-Taste je Ebene · R7 Glossar · R8 Matchup-Leiste · R9 Statistik-Liste · R10 Spieler-Start
+
+// ===== R2: Verlaufseintrag je Ebene, damit „Zurück“ nur die oberste Ebene schließt =====
+const UXH=[];let UXSKIP=0,UXCLOSING=false;
+function uxPush(kind,close){if(!UX2)return;UXH.push({kind,close});try{history.pushState({ux:UXH.length},'',location.href)}catch(e){}}
+// Ebene wurde in der Oberfläche geschlossen: ihren Verlaufseintrag (und alle darüber) wieder entfernen
+function uxDrop(kind,all){if(!UX2||UXCLOSING)return;let n=0;
+  if(all){while(UXH.length&&UXH.at(-1).kind===kind){UXH.pop();n++}}
+  else if(UXH.length&&UXH.at(-1).kind===kind){UXH.pop();n=1}
+  if(n){UXSKIP++;history.go(-n)}}
+window.addEventListener('popstate',()=>{if(!UX2)return;if(UXSKIP>0){UXSKIP--;return}
+  const top=UXH.pop();if(!top)return;UXCLOSING=true;try{top.close()}catch(e){}UXCLOSING=false});
+// beim Wechsel des Reiters sind alle Ebenen weg
+window.addEventListener('hashchange',()=>{if(UX2)UXH.length=0});
+
+if(UX2)(()=>{
+  // Detailansicht im Drive: jede tiefere Ebene (a, dann b) ein Eintrag; „Zurück“ = eine Ebene zurück
+  const depth=()=>typeof DDET!=='undefined'&&DDET?(DDET.mode==='b'?2:1):0;
+  const o1=ddOpen;ddOpen=function(card,st){const d0=depth();const r=o1.call(this,card,st);const d1=depth();for(let i=d0;i<d1;i++)uxPush('dd',()=>ddBack());return r};
+  const o2=ddBack;ddBack=function(){const d0=depth();const r=o2.call(this);if(depth()<d0)uxDrop('dd');return r};
+  const o3=ddClose;ddClose=function(){const r=o3.apply(this,arguments);uxDrop('dd',true);return r};
+  // Fenster (Pop-up) und Einstellungen
+  const p1=openPop;openPop=function(){const was=!$('#pop').hidden;const r=p1.apply(this,arguments);if(!was)uxPush('pop',()=>closePop());return r};
+  const p2=closePop;closePop=function(){const was=!$('#pop').hidden;const r=p2.apply(this,arguments);if(was)uxDrop('pop');return r};
+  const s1=openSettings;openSettings=function(){const was=!$('#setp').hidden;const r=s1.apply(this,arguments);if(!was&&!$('#setp').hidden)uxPush('set',()=>closeSettings());return r};
+  const s2=closeSettings;closeSettings=function(){const was=!$('#setp').hidden;const r=s2.apply(this,arguments);if(was)uxDrop('set');return r};
+  // aufgeklappter Kicker
+  const k1=kToggle;kToggle=function(el,ball,kv){const o=KREG[el&&el.dataset.kc];const was=o&&KEXP.has(o.ek);const r=k1.apply(this,arguments);
+    if(o&&!ball&&!kv){if(!was&&KEXP.has(o.ek))uxPush('kick',()=>{const e2=[...document.querySelectorAll('.kcw[data-kc]')].find(x=>{const q=KREG[x.dataset.kc];return q&&q.ek===o.ek});if(e2&&KEXP.has(o.ek))k1(e2)});
+      else if(was&&!KEXP.has(o.ek))uxDrop('kick')}return r};
+})();
+
+// ===== R1: untere Navigationsleiste (Spieltag, Aufstellen, Team, Tabelle, Mehr) =====
+const UXIC={
+  woche:'<path d="M4 5h16v14H4z M4 9h16 M9 5v14" />',
+  aufstellen:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" />',
+  team:'<circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.4"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5 M14 14.5c2.4-.4 4.8 1 5.5 4.5" />',
+  tabelle:'<path d="M4 6h16 M4 12h16 M4 18h16 M8 4v16" />',
+  mehr:'<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>'};
+const uxIcon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${UXIC[k]}</svg>`;
+function uxNavHTML(){
+  const it=(k,href,de,en)=>`<a class="uxn" data-ux="${k}" href="${href}">${uxIcon(k)}<span>${L(de,en)}</span>${k==='aufstellen'?'<i class="uxdot" hidden></i>':''}</a>`;
+  return it('woche','#woche','Spieltag','Matchups')+it('aufstellen','#aufstellen','Aufstellen','Lineup')+it('team','#team','Team','Team')+it('tabelle','#tabelle','Tabelle','Standings')
+    +`<button type="button" class="uxn" data-ux="mehr" aria-haspopup="dialog">${uxIcon('mehr')}<span>${L('Mehr','More')}</span></button>`}
+function uxNavMark(){const n=document.getElementById('uxnav');if(!n)return;const h=(location.hash||'#woche').slice(1).split('/')[0];
+  const lu=!!document.querySelector('#navlu.on');
+  const cur=lu?'aufstellen':['woche','team','tabelle'].includes(h)?h:['spieler','statistiken','ol','regeln','scoring','roster'].includes(h)?(h==='roster'?'team':'mehr'):'woche';
+  n.querySelectorAll('.uxn').forEach(a=>{const on=a.dataset.ux===cur;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function uxNavInit(){if(!UX2||document.getElementById('uxnav'))return;
+  const n=document.createElement('nav');n.id='uxnav';n.setAttribute('aria-label',L('Hauptnavigation','Main navigation'));n.innerHTML=uxNavHTML();document.body.appendChild(n);
+  n.addEventListener('click',e=>{const a=e.target.closest('.uxn');if(!a)return;
+    if(a.dataset.ux==='mehr'){e.preventDefault();uxMore();return}
+    if(a.dataset.ux==='aufstellen'){e.preventDefault();const t=document.getElementById('navlu');if(t&&!window.fflLogin){const was=!!document.querySelector('#navlu.on');t.click();setTimeout(uxNavMark,50);if(!was)uxPush('lu',()=>{const w=document.querySelector('#nav a[data-v="woche"]');if(w)w.click()})}else uxLoginCard();return}
+    // über die (versteckte) alte Leiste navigieren: schließt den Aufstellungs-Editor auch bei gleicher Adresse
+    uxMoreClose();const o=document.querySelector(`#nav a[data-v="${a.dataset.ux}"]`);if(o){e.preventDefault();o.click()}});
+  window.addEventListener('hashchange',()=>setTimeout(uxNavMark,0));
+  window.addEventListener('ffl-lang',()=>{n.innerHTML=uxNavHTML();uxNavMark();uxLuDot()});
+  // Aufstellen-Reiter des Loaders: aktiv-Markierung übernehmen
+  new MutationObserver(()=>uxNavMark()).observe(document.getElementById('nav')||document.body,{attributes:true,subtree:true,attributeFilter:['class']});
+  uxNavMark();
+  // Beta-Kennzeichen im Kopf
+  const h=document.querySelector('header .hrow h1');if(BETA&&h&&!document.getElementById('uxbeta')){const b=document.createElement('a');b.id='uxbeta';b.href='#';b.textContent='BETA';b.title=L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved');b.addEventListener('click',e=>{e.preventDefault();uxBetaInfo()});h.after(b)}}
+function uxBetaInfo(){openPop(`<p>${L('Das ist die <b>Testumgebung</b> mit der neuen Bedienung aus dem UX-Audit. Alle Daten sind echt, aber <b>hier wird nichts gespeichert</b>: Änderungen an Aufstellung oder OL-Wahl gelten nur in dieser Ansicht.','This is the <b>test environment</b> with the new navigation from the UX audit. All data is real, but <b>nothing is saved here</b>: lineup or OL changes only apply to this view.')}</p><p><a href="${location.href.replace('/beta/','/app/').replace(/([?&])ux2=1&?/,'$1')}">${L('Zur Live-App','Open the live app')} ›</a></p>`,L('Beta-Testumgebung','Beta test environment'))}
+
+// rotes Pünktchen bei „Aufstellen“: eigener Starter ist Out/IR/Doubtful in der offenen Woche
+function uxLuDot(){const d=document.querySelector('#uxnav .uxdot');if(!d)return;let bad=0;
+  try{const me=Object.values(T||{}).find(t=>t.mgr===ME);const nx=D&&D.next;if(me&&nx)for(const g of nx.games||[])for(const sd of g)if(sd.t===me.id)for(const p of (sd.p||[]))if(['O','IR','D','PUP','Sus'].includes(p[5]))bad++}catch(e){}
+  d.hidden=!bad;d.title=bad?L(`${bad} Starter fraglich oder verletzt`,`${bad} starter(s) doubtful or injured`):''}
+
+// ===== „Mehr“: Spieler, Statistik, Regeln, Scoring, OL-Wahl, Einstellungen =====
+function uxMore(){if(document.getElementById('uxmore')){uxMoreClose();return}
+  const ol=document.getElementById('navol'),olOn=ol&&!ol.hidden;
+  const row=(href,de,en,sde,sen,extra)=>`<a class="it" href="${href}"${extra||''}><span class="tx"><b>${L(de,en)}</b><small>${L(sde,sen)}</small></span><span class="chev">›</span></a>`;
+  const s=document.createElement('div');s.id='uxmore';s.innerHTML=`<div class="uxm-bg"></div><div class="uxm-sheet" role="dialog" aria-modal="true" aria-label="${L('Mehr','More')}"><div class="uxm-grip"></div>
+    <div class="grp">${row('#spieler','Spieler','Players','Profil, Punkte je Woche, Suche','Profile, points per week, search')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
+    <div class="grp">${row('#regeln','Regeln','Rules','Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}${row('#scoring','Scoring','Scoring','Punkte je Stat und Position','Points per stat and position')}<button class="it" data-uxset="1"><span class="tx"><b>${L('Einstellungen','Settings')}</b><small>${L('Sprache, Darstellung, Konto, Liga','Language, appearance, account, league')}</small></span><span class="chev">›</span></button></div>
+    ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
+  document.body.appendChild(s);requestAnimationFrame(()=>s.classList.add('on'));uxPush('more',()=>uxMoreClose(true));
+  s.addEventListener('click',e=>{if(e.target.closest('.uxm-bg')){uxMoreClose();return}
+    if(e.target.closest('[data-uxset]')){uxMoreClose();setTimeout(()=>openSettings(),60);return}
+    if(e.target.closest('[data-uxbeta]')){uxMoreClose();setTimeout(uxBetaInfo,60);return}
+    if(e.target.closest('a.it'))uxMoreClose()})}
+function uxMoreClose(fromBack){const s=document.getElementById('uxmore');if(!s)return;s.remove();if(!fromBack)uxDrop('more')}
+
+// ===== R3: Gast tippt auf „Aufstellen“ =====
+function uxLoginCard(){openPop(`<p>${L('Hier stellst du dein Team für den Spieltag auf. Dafür musst du angemeldet und in dieser Liga einem Team zugeordnet sein.','This is where you set your lineup. You need to be signed in and assigned to a team in this league.')}</p><p><button class="uxbtn" data-uxlogin="1">${L('Anmelden','Sign in')}</button></p>`,L('Aufstellen','Lineup'))}
+document.addEventListener('click',e=>{if(!UX2)return;const b=e.target.closest('[data-uxlogin]');if(!b)return;closePop();if(window.fflLogin)window.fflLogin();else{const g=document.querySelector('#ffl-act button:not(.x)');if(g)g.click()}});
+
+// ===== R7: Glossar – Fachbegriffe antippen =====
+const UXGL={
+  fgd:['FG je Duell','FG per duel','Wenn ein Duell verloren geht, bekommt die Offense trotzdem diesen Wert: Kicker-Punkte minus Stops der gegnerischen DEF, geteilt durch die Zahl der Duelle (nie unter 0).','When a duel is lost, the offense still gets this value: kicker points minus the opposing DEF’s stops, divided by the number of duels (never below 0).'],
+  stops:['Stops','Stops','Erzwungene Punts (je 0,5) und gestoppte 4th Downs (je 1) der DEF. Sie werden von den Kicker-Punkten des Gegners abgezogen.','Forced punts (0.5 each) and 4th-down stops (1 each) by the DEF. They are subtracted from the opponent’s kicker points.'],
+  bp:['Big Plays','Big Plays','Interceptions, Fumbles, Safeties, geblockte Kicks und Touchdowns der Team-DEF. Sie zählen direkt zur Punktzahl.','Interceptions, fumbles, safeties, blocked kicks and touchdowns by the team DEF. They count directly.'],
+  ueb:['Überschuss','Surplus','Was die Offense-Gruppe mehr erzielt als die gegenüberstehende IDP-Gruppe. Nur dieser Überschuss zählt.','What the offense group scores beyond the opposing IDP group. Only this surplus counts.'],
+  po:['Playoff-Chance','Playoff chance','Anteil von 10.000 simulierten Saisonverläufen, in denen das Team die Playoffs erreicht.','Share of 10,000 simulated seasons in which the team reaches the playoffs.'],
+  titel:['Titel-Chance','Title chance','Anteil der simulierten Saisonverläufe, in denen das Team den Titel holt.','Share of simulated seasons in which the team wins the title.'],
+  seed:['Seed','Seed','Setzplatz für die Playoffs nach Bilanz, bei Gleichstand nach Punkten.','Playoff seed by record, ties broken by points.'],
+  wp:['W%','W%','Siegchance links/rechts. Vor dem Anpfiff aus der Wochenprognose, live aus Stand plus Restprognose; die Unsicherheit schrumpft mit jedem beendeten Spiel dieses Matchups.','Win probability left/right. Before kickoff from the weekly projection, live from score plus remaining projection.'],
+  tie:['Tiebreak Offense','Tiebreak Offense','Bei Punktgleichheit gewinnt das Team mit mehr Offense-Punkten.','On equal points the team with more offense points wins.']};
+const uxGl=(k,txt)=>UX2&&UXGL[k]?`<span class="uxgl" data-gl="${k}" role="button" tabindex="0">${txt}</span>`:txt;
+document.addEventListener('click',e=>{if(!UX2)return;const g=e.target.closest('.uxgl[data-gl]');if(!g)return;e.preventDefault();e.stopPropagation();const x=UXGL[g.dataset.gl];if(x)openPop(`<p>${L(x[2],x[3])}</p><p class="uxglr"><a href="#regeln">${L('Alle Regeln','All rules')} ›</a></p>`,L(x[0],x[1]))},true);
+
+// ===== R8: Woche per Tipp wählen + Leiste aller Matchups =====
+document.addEventListener('click',e=>{if(!UX2)return;const w=e.target.closest('.wkl');if(!w||e.target.closest('.wkm'))return;
+  if(typeof wkMenu==='function'){e.preventDefault();e.stopPropagation();wkMenu(w)}},true);
+function uxMatchStrip(){if(!UX2)return;const h=(location.hash||'#woche').slice(1);if(h&&h!=='woche')return;
+  const car=document.getElementById('car');if(!car)return;
+  const cards=[...car.querySelectorAll('.slot:not(.clone) .card.mu')];if(cards.length<2)return;
+  let s=document.getElementById('uxms');if(!s){s=document.createElement('div');s.id='uxms';s.setAttribute('role','tablist')}
+  const meId=(Object.values(T||{}).find(t=>t.mgr===ME)||{}).id;
+  s.innerHTML=cards.map((c,i)=>{const [a,b]=(c.dataset.mk||'').split('-').map(Number);const sa=c.querySelector('.hb-a .score'),sb=c.querySelector('.hb-b .score');const mine=a===meId||b===meId;
+    return `<button type="button" class="uxm${mine?' me':''}" data-i="${i}" role="tab"><b>${esc(nm(a))}</b><i>${sa?sa.textContent:''} : ${sb?sb.textContent:''}</i><b>${esc(nm(b))}</b></button>`}).join('');
+  if(s.nextElementSibling!==car)car.parentNode.insertBefore(s,car);
+  if(!car.dataset.uxms){car.dataset.uxms=1;let to=0;car.addEventListener('scroll',()=>{clearTimeout(to);to=setTimeout(uxMatchMark,120)},{passive:true})}
+  uxMatchMark()}
+function uxMatchMark(){const s=document.getElementById('uxms');if(!s)return;const cur=typeof CAR_I==='number'?CAR_I:0;
+  s.querySelectorAll('.uxm').forEach((b,i)=>{const on=i===cur;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');if(on&&s.scrollWidth>s.clientWidth){const l=b.offsetLeft-s.clientWidth/2+b.offsetWidth/2;s.scrollTo({left:l,behavior:'smooth'})}})}
+document.addEventListener('click',e=>{if(!UX2)return;const b=e.target.closest('#uxms .uxm');if(!b)return;const i=+b.dataset.i;if(typeof carGo==='function')carGo(i-CAR_I);setTimeout(uxMatchMark,350)});
+
+// nach jedem Rendern: Navigation, Pünktchen, Matchup-Leiste
+function uxAfter(){if(!UX2)return;uxNavInit();uxNavMark();uxLuDot();uxMatchStrip();if(typeof uxStatsIndex==='function')uxStatsIndex();if(typeof uxPlayerStart==='function')uxPlayerStart()}
+
+// ===== R9: Statistik als Liste, jede Statistik mit eigener Adresse (#statistiken/3) =====
+var UXSTATD=false;
+function uxStatsList(){const first=s=>{s=String(s||'').split(/(?<=\.)\s/)[0];return s.length>110?s.slice(0,105).replace(/\s\S*$/,'')+' …':s};
+  return `<h2>${L('Statistiken','Stats')}</h2><p class="lead uxsl">${L(`${SPAGES.length} Auswertungen zur Liga. Antippen zum Öffnen.`,`${SPAGES.length} league charts. Tap to open.`)}</p><div class="uxlist">${SPAGES.map(([id,tl],j)=>{const d=SDESC[id];const s=d?first(LANG==='en'?d[3]:d[0]):'';
+    return `<a class="uxli" href="#statistiken/${j+1}"><span class="n">${j+1}</span><span class="tx"><b>${esc(tl())}</b>${s?`<small>${esc(s)}</small>`:''}</span><span class="chev">›</span></a>`}).join('')}</div>`}
+if(UX2){const vs0=V.statistiken;V.statistiken=function(){if(!UXSTATD)return uxStatsList();const i=+state.sp||0,n=SPAGES.length;
+    return `<div class="uxstnav"><a class="uxback" href="#statistiken">‹ ${L('Alle Statistiken','All stats')}</a><span>${i+1} / ${n}</span></div>`+vs0()};
+  const st0=stepStat;stepStat=function(d){const n=SPAGES.length,i=((+state.sp||0)+d+n)%n;location.replace('#statistiken/'+(i+1))}
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-sstep]');if(!b||!UXSTATD)return;e.preventDefault();e.stopPropagation();stepStat(+b.dataset.sstep)},true)}
+
+// ===== R10: Spieler-Startseite – eigener Kader, zuletzt angesehen, Top der Woche =====
+const UXRK='ffl-ux-recent';
+function uxRecent(){try{return JSON.parse(sessionStorage.getItem(UXRK)||'[]')}catch(e){return []}}
+function uxRecentAdd(n){if(!n)return;const r=uxRecent().filter(x=>x!==n);r.unshift(n);try{sessionStorage.setItem(UXRK,JSON.stringify(r.slice(0,6)))}catch(e){}}
+function uxPlayerRows(ps){return `<div class="uxlist">${ps.map(p=>`<button class="uxli uxpl" data-player="${esc(p[0])}"><span class="n">${esc(p[1]||'')}</span><span class="tx"><b>${esc(p[0])}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}</span><span class="v">${p[3]!=null?f1(p[3]):''}</span></button>`).join('')}</div>`}
+function uxPlayerStart(){}
+if(UX2){const vp0=V.spieler;let shown=false;
+  V.spieler=function(){if(state.player){uxRecentAdd(state.player);return vp0()}
+    const meId=MEID(),wk=D.weeks.map((ws,i)=>[ws,i+1]).filter(([ws])=>ws.length).at(-1);let mine=[],top=[];
+    if(wk){const [ws,w]=wk;for(const g of ws)for(const sd of g){for(const p of sd.p||[]){const q=Object.assign([...p],{sub:`${nm(sd.t)} · W ${w}`});if(sd.t===meId)mine.push(q);top.push(q)}}}
+    mine.sort((a,b)=>b[3]-a[3]);top=top.filter(p=>p[8]!=='ol').sort((a,b)=>b[3]-a[3]).slice(0,10);
+    const rec=uxRecent().map(n=>{const e=playerIndex().find(x=>x.n===n);return e?[n,e.pos,'',null]:null}).filter(Boolean);
+    const search=`<div class="psearch"><input id="psq" type="search" autocomplete="off" placeholder="${L('Spieler suchen …','Search players …')}" aria-label="${L('Spieler suchen','Search players')}"><div class="psres" id="psres"></div></div>`;
+    return `<h2>${L('Spieler','Players')}</h2>${search}${rec.length?`<h3 class="sec">${L('Zuletzt angesehen','Recently viewed')}</h3>${uxPlayerRows(rec)}`:''}${mine.length?`<h3 class="sec">${L('Dein Team',`Your team`)} · W ${wk[1]}</h3>${uxPlayerRows(mine)}`:''}<h3 class="sec">${L('Top-Spieler',`Top players`)} · W ${wk?wk[1]:''}</h3>${uxPlayerRows(top)}`}}
+
+// ===== R7 + R5: Tabelle – Begriffe erklären, ganze Zeile antippbar =====
+if(UX2){const vt0=V.tabelle;V.tabelle=function(){const h=vt0();return h+`<p class="uxleg">${uxGl('seed','Seed')} = ${L('Setzplatz','seed')} · ${uxGl('po','PO')} = ${L('Playoff-Chance','playoff chance')} · ${uxGl('titel',L('Titel','Title'))} = ${L('Titel-Chance','title chance')}</p>`};
+  document.addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr||e.target.closest('a,button,th'))return;const a=tr.querySelector('a[data-team]');if(a){e.preventDefault();a.click()}})}
+
+// ===== R12: Platzhalter statt leerer Seite beim ersten Laden =====
+if(UX2){const a=document.getElementById('app');if(a&&!window.__ready&&/Lade/.test(a.textContent||'')){
+  a.innerHTML=`<div class="uxsk" aria-busy="true" aria-label="${L('Lade Ligadaten …','Loading league data …')}"><div class="uxsk-strip"><i></i><i></i><i></i></div><div class="uxsk-card"><div class="uxsk-wk"></div><div class="uxsk-hb"></div><div class="uxsk-ln"></div><div class="uxsk-dr"></div><div class="uxsk-dr"></div></div><p class="uxsk-t">${L('Lade Ligadaten …','Loading league data …')}</p></div>`}
+  uxNavInit()}
+
+// ===== R15: nach der Anmeldung per E-Mail-Link zur Ansicht zurück, in der sie begonnen hat =====
+if(UX2){try{const r=localStorage.getItem('ffl-ret');if(r&&!/access_token/.test(location.hash)){localStorage.removeItem('ffl-ret');if(r!==location.hash&&/^#[a-z]/.test(r))setTimeout(()=>{if(!/access_token/.test(location.hash))location.hash=r},800)}}catch(e){}}
 
 </script>
 </body>

@@ -1920,7 +1920,7 @@ const kBall=(x,y,k,col,ghost,big)=>{const r=Math.max(4,Math.min(big?11:7,(big?4:
   if(ghost)return `<g data-kb="${info}"><circle cx="${x}" cy="${y}" r="${r}" style="fill:#9aa0aa;fill-opacity:.35;stroke:#9aa0aa;stroke-dasharray:2 2"/></g>`;
   if(k.good)return `<g data-kb="${info}"><circle cx="${x}" cy="${y}" r="${r}" style="fill:${col}"/></g>`;
   const a=r*.6;return `<g data-kb="${info}"><circle cx="${x}" cy="${y}" r="${r}" style="fill:${col};fill-opacity:.1;stroke:${col};stroke-width:1.5;stroke-dasharray:3 2"/><path d="M${x-a},${y-a} L${x+a},${y+a} M${x+a},${y-a} L${x-a},${y+a}" style="stroke:#c0392b;stroke-width:1.8"/></g>`};
-const kPip=(x,y,k,col,ghost)=>`<g data-kb="${esc(kInfo(k,0))}"><circle cx="${x}" cy="${y}" r="5" style="${ghost?'fill:#9aa0aa;fill-opacity:.4':k.good?`fill:${col}`:`fill:none;stroke:${col};stroke-width:1.3;stroke-dasharray:2 1.5`}"/></g>`;
+const kPip=(x,y,k,col,ghost)=>`<g data-kb="${esc(kInfo(k,0))}"><circle cx="${x}" cy="${y}" r="5.8" style="${ghost?'fill:#9aa0aa;fill-opacity:.4':k.good?`fill:${col}`:`fill:none;stroke:${col};stroke-width:1.3;stroke-dasharray:2 1.5`}"/></g>`;
 const kPost=(x,y,s)=>`<path d="M${x},${y+6*s} L${x},${y} M${x-7*s},${y} L${x+7*s},${y} M${x-7*s},${y} L${x-7*s},${y-9*s} M${x+7*s},${y} L${x+7*s},${y-9*s}" style="fill:none;stroke:#f2c200;stroke-width:2.4;stroke-linecap:round"/>`;
 
 function kickW(me,op,r,flip,kst,pp,anim){
@@ -1979,7 +1979,7 @@ function kComp(dat,col,ghost,K,kst,op,fromL,ocol,st,uid,side){
 
 /** Aufgeklappt: Distanz senkrecht (Tor oben), Zeit waagerecht Q1–Q4 (OT bei Bedarf), PAT-Spur unten, Balken rechts */
 function kExp(dat,col,ghost,K,kst,op,ocol,st,uid,side,xG){
-  const W=360,top=24,yd=d=>top+Math.min(66,d)*3.5,yB=yd(66),xa=30,xb=side?282:350,nq=Math.max(4,...dat.ks.concat(dat.xp).map(k=>k.q||0)),Tm=3600+(nq-4)*600,xt=s=>xa+(xb-xa)*Math.max(0,Math.min(1,s/Tm)),H=yB+44;
+  const W=360,top=xG!=null?4:24,yd=d=>top+Math.min(66,d)*3.5,yB=yd(66),xa=30,xb=side?282:350,nq=Math.max(4,...dat.ks.concat(dat.xp).map(k=>k.q||0)),Tm=3600+(nq-4)*600,xt=s=>xa+(xb-xa)*Math.max(0,Math.min(1,s/Tm)),H=yB+44;
   let o=`<rect x="${xa}" y="${top}" width="${xb-xa}" height="${yB-top}" rx="4" style="fill:#1d9e75;fill-opacity:.09;stroke:#1d9e75;stroke-opacity:.3"/><rect x="${xa}" y="${yd(30)}" width="${xb-xa}" height="${yB-yd(30)}" style="fill:${col};fill-opacity:.07"/><line x1="${xa}" y1="${yd(30)}" x2="${xb}" y2="${yd(30)}" style="stroke:${col};stroke-dasharray:4 3"/><text x="${xa+4}" y="${yd(30)-4}" style="fill:${col};font:800 8.5px var(--fbody)">30 yds · Bonus</text>`;
   for(let d=10;d<=60;d+=10)o+=`<line x1="${xa}" y1="${yd(d)}" x2="${xb}" y2="${yd(d)}" style="stroke:var(--mute);stroke-opacity:.22"/><text x="${xa-5}" y="${yd(d)+3}" text-anchor="end" style="fill:var(--mute);font:700 8.5px var(--fnum)">${d}</text>`;
   o+=xG!=null?`<line x1="${xG}" y1="0" x2="${xG}" y2="${top+6}" style="stroke:#f2c200;stroke-width:2.6;stroke-linecap:round"/>`:kPost((xa+xb)/2,top-2,1.5);
@@ -2010,25 +2010,23 @@ function kRow(list,x0,y,h,s,dir,fill,pale){let o='',x=x0;list.forEach((u,i)=>{co
 /** Torlinie (nur aufgeklappt): K läuft von 0 aufs Tor zu, der segmentierte Stops-Pfeil zieht zurück. Das Tor steht dort, wo
  *  K − Stops ankommt (nie unter 0); sein Pfosten läuft bis ins Feld darunter und ist zugleich das Tor des Kick-Charts.
  *  Liefert [svg, x des Tors]. */
+const kNum=v=>Math.abs(v-Math.round(v))<.005?String(Math.round(v)):f1(v);
 function kGoal(dat,K,st,col,ocol,ghost,uid,op){
-  const c=ghost?'#9aa0aa':col,oc=ghost?'#9aa0aa':ocol,R=kParts(dat,K,st,op),W=360,neg=R.res<0;
-  const over=Math.max(0,-R.res),s=(W-62)/Math.max(.1,R.gross+over),x0=38+over*s,xN=x0+R.net*s,xR=x0+R.res*s,xG=Math.max(x0,xR),xe=xN-st*s;
-  const two=op&&(op.pu!=null||op.fd!=null),l1=`−${f1(st)} Stops`,l2=two?`P ${cnt(op.pu||0)} · 4th ${cnt(op.fd||0)}`:'',one=two?`${l1} · ${l2}`:l1;
-  const fits=one.length*4.7<=Math.max(st*s,0)+16,H=fits||!two?58:68;
-  let o=`<line x1="${x0}" y1="12" x2="${x0}" y2="44" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:2 2"/>${neg?'':kTx(x0-4,10,'0','end')}`;
-  // K-Segmente: bis K − Stops kräftig, der überdeckte Teil blass, Fehlschüsse als ausgeraubter Teil
-  const segs=kRow(R.P,x0,14,13,s,1,c);
-  o+=`<defs><clipPath id="kva${uid}"><rect x="0" y="0" width="${xG}" height="40"/></clipPath><clipPath id="kvb${uid}"><rect x="${xG}" y="0" width="${Math.max(0,xN-xG)}" height="40"/></clipPath></defs><g clip-path="url(#kva${uid})">${segs}</g><g clip-path="url(#kvb${uid})" style="opacity:.3">${segs}</g>`;
-  let xn=xN;R.N.forEach(u=>{const w=u.v*s;o+=`<g data-kb="${esc(u.info)}"><rect x="${xn+.5}" y="14.5" width="${Math.max(.5,w-1)}" height="12" rx="1.5" style="fill:${c};fill-opacity:.08;stroke:${c};stroke-dasharray:2.5 2"/></g>`;xn+=w});
-  // Stops-Pfeil in Segmenten (Punt blass, 4th kräftig), Trennlinien in Kartenfarbe
-  if(st>0){const ah=Math.min(8,st*s*.5);let sep='',x=xN;R.U.forEach((u,i)=>{x-=u.v*s;if(i<R.U.length-1)sep+=`<line x1="${x}" y1="31" x2="${x}" y2="41" style="stroke:var(--card,#fff);stroke-width:1.3"/>`});
-    o+=`<defs><clipPath id="kvs${uid}"><path d="M${xN},31 L${xN},41 L${xe+ah},41 L${xe},36 L${xe+ah},31 Z"/></clipPath></defs><g clip-path="url(#kvs${uid})">${kRow(R.U,xN,31,10,s,-1,oc)}${sep}</g>`;
-    const cx=(xN+xe)/2,wd=(fits?one:l1).length*4.7,cxx=Math.max(wd/2+2,Math.min(W-wd/2-2,cx));
-    o+=fits||!two?kTx(cxx,52,one,'middle',oc,800,8.5):kTx(cxx,52,l1,'middle',oc,800,8.5)+kTx(cxx,62,l2,'middle',oc,700,8.5)}
-  // K-Wert über dem Balkenende, Endsumme K − Stops neben dem Tor auf der Seite, an der der Pfeil nicht liegt
-  const kl=`K ${f1(K)}`;o+=xN-xG<44?kTx(xG+12,10,kl,'start',c,900,10):kTx(xN,10,kl,'middle',c,900,10);
-  const sl=f1(R.res);o+=neg?kTx(xG-12,11,sl,'end','#c0392b',900,11):kTx(xG-6,40,sl,'end',c,900,11);
-  // Tor: Querlatte, Pfosten nach oben, Stange nach unten bis zum Rand (läuft im Feld weiter)
+  const c=ghost?'#9aa0aa':col,oc=ghost?'#9aa0aa':ocol,R=kParts(dat,K,st,op),W=360,neg=R.res<0,bh=12,yK=14,yS=yK+bh+4;
+  const over=Math.max(0,-R.res),s=(350-30)/Math.max(.1,R.gross+over),x0=30+over*s,xN=x0+R.net*s,xR=x0+R.res*s,xG=Math.max(x0,xR),xe=xN-st*s;
+  const two=op&&(op.pu!=null||op.fd!=null),dn=op&&op.def?op.def+' ':'',l1=`${dn}−${kNum(st)} Stops`,l2=two?`P ${cnt(op.pu||0)} · 4th ${cnt(op.fd||0)}`:'',one=two?`${l1} · ${l2}`:l1;
+  const fits=one.length*4.7<=Math.max(st*s,0)+16,yT=yS+bh+8.5,H=fits||!two?yT+8:yT+18;
+  let o=`<line x1="${x0}" y1="12" x2="${x0}" y2="${yS+bh+2}" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:2 2"/>${neg||xG<64?'':kTx(x0-4,10,'0','end')}`;
+  const segs=kRow(R.P,x0,yK,bh,s,1,c);
+  o+=`<defs><clipPath id="kva${uid}"><rect x="0" y="0" width="${xG}" height="${yS}"/></clipPath><clipPath id="kvb${uid}"><rect x="${xG}" y="0" width="${Math.max(0,xN-xG)}" height="${yS}"/></clipPath></defs><g clip-path="url(#kva${uid})">${segs}</g><g clip-path="url(#kvb${uid})" style="opacity:.3">${segs}</g>`;
+  let xn=xN;R.N.forEach(u=>{const w=u.v*s;o+=`<g data-kb="${esc(u.info)}"><rect x="${xn+.5}" y="${yK+.5}" width="${Math.max(.5,w-1)}" height="${bh-1}" rx="1.5" style="fill:${c};fill-opacity:.08;stroke:${c};stroke-dasharray:2.5 2"/></g>`;xn+=w});
+  // Stops-Pfeil in Segmenten, gleich hoch wie der K-Balken
+  if(st>0){const ah=Math.min(8,st*s*.5),ym=yS+bh/2;let sep='',x=xN;R.U.forEach((u,i)=>{x-=u.v*s;if(i<R.U.length-1)sep+=`<line x1="${x}" y1="${yS}" x2="${x}" y2="${yS+bh}" style="stroke:var(--card,#fff);stroke-width:1.3"/>`});
+    o+=`<defs><clipPath id="kvs${uid}"><path d="M${xN},${yS} L${xN},${yS+bh} L${xe+ah},${yS+bh} L${xe},${ym} L${xe+ah},${yS} Z"/></clipPath></defs><g clip-path="url(#kvs${uid})">${kRow(R.U,xN,yS,bh,s,-1,oc)}${sep}</g>`;
+    // Beschriftung rechtsbündig mit dem Pfeil, immer in der Farbe der stoppenden DEF
+    const tc=ocol;o+=fits||!two?kTx(xN,yT,one,'end',tc,800,8.5):kTx(xN,yT,l1,'end',tc,800,8.5)+kTx(xN,yT+10,l2,'end',tc,700,8.5)}
+  o+=kTx(xN,10,`K ${f1(K)}`,'end',c,900,10);
+  const sl=f1(R.res);o+=neg?kTx(xG-12,11,sl,'end','#c0392b',900,11):xG<64?kTx(xG+12,11,sl,'start',c,900,11):kTx(xG-6,yS+bh-1,sl,'end',c,900,11);
   o+=`<path d="M${xG},${H} L${xG},22 M${xG-8},22 L${xG+8},22 M${xG-8},22 L${xG-8},4 M${xG+8},22 L${xG+8},4" style="fill:none;stroke:#f2c200;stroke-width:2.6;stroke-linecap:round"/>`;
   return [`<svg viewBox="0 0 ${W} ${H}" class="chart kvar">${o}</svg>`,xG]}
 

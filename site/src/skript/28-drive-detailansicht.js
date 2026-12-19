@@ -1,12 +1,13 @@
 // Detailansicht im Angriffs-Abschnitt (an Ort und Stelle, Bildschirmhöhe, ohne Pop-up)
-//  a: Balken antippen (oder zur Gegenseite wischen) → Balken fährt an die gegenüberliegende Seite, daneben nur der
+//  a: Balken antippen → Balken fährt an die gegenüberliegende Seite, daneben nur der
 //     Balken des Gegners; Flüsse zu den Spielern weit auseinander, je Spieler alle punktenden Stats; Anteile im Balken.
 //  b: Spieler antippen (in der Übersicht oder in a) → Balken = Punkte des Spielers, Flüsse zu seinen Einzel-Stats,
-//     oben gegenüber „Chronologisch“. Zurück: vom Balken zur Bildschirmmitte wischen (b → a → Übersicht), × schließt.
+//     oben gegenüber „Chronologisch“. Zurück: eigenen Balken antippen (b → a → Übersicht), × schließt;
+//     in a wechselt ein Tipp auf den Gegnerbalken zur Ansicht a der Gegenseite.
 //  Gilt für die Duelle, den Kicker und Turnover & ST. Farbe bleibt die des Teams (links rot, rechts türkis).
 let DDET=null;
 const DDC={L:'#e0142a',R:'#13a897'};
-const ddStats=p=>(p&&p[7]||[]).filter(x=>x[2]).map(x=>`${x[1]!=null?cnt(x[1])+' ':''}${slab(x[0])}`).join(' · ');
+const ddStats=p=>(p&&p[7]||[]).filter(x=>x[2]).map(x=>({t:`${x[1]!=null?cnt(x[1])+' ':''}${slab(x[0])}`,v:x[2]}));
 const ddWeek=()=>typeof CW==='number'?CW:(D.next&&D.next.week);
 
 function ddCard(mk){return [...document.querySelectorAll('.car .slot:not(.clone) .card.mu, .car-list .card.mu')].find(c=>c.dataset.mk===mk)||null}
@@ -18,8 +19,8 @@ function ddData(card,st){
     const el=drive.querySelectorAll('.flow[data-fid]')[st.i],F=el&&FLOWD[el.dataset.fid];if(!F)return null;
     const own=F[st.side],opp=F[st.side==='L'?'R':'L'],col=DDC[st.side],edge=st.side==='L'?'R':'L';
     if(st.mode==='b'){const e=own.items.find(x=>x.p[0]===st.pn);if(!e)return null;return ddPlayer(e.p,e.v,e.pe,col,edge,st)}
-    return {title:F.lab,col,edge,pct:true,total:own.tot,counter:{v:opp.tot,col:DDC[st.side==='L'?'R':'L']},
-      items:own.items.map(e=>({key:e.p[0],name:e.p[8]==='ol'?e.p[0]:short(e.p[0]),v:e.v,pe:e.pe,sub:e.pe?L('noch nicht gespielt · Projektion','not played yet · projection'):ddStats(e.p),pl:true}))};
+    return {title:F.lab,col,edge,pct:true,flip:true,total:own.tot,counter:{v:opp.tot,col:DDC[st.side==='L'?'R':'L']},
+      items:own.items.map(e=>({key:e.p[0],name:e.p[8]==='ol'?e.p[0]:short(e.p[0]),v:e.v,pe:e.pe,list:e.pe?[{t:L('noch nicht gespielt · Projektion','not played yet · projection'),v:null}]:ddStats(e.p),pl:true}))};
   }
   if(st.kind==='kick'){
     const el=drive.querySelector('.kfgw[data-kfg]'),o=el&&KFG[el.dataset.kfg];if(!o)return null;
@@ -47,27 +48,40 @@ function ddPlayer(p,v,pe,col,edge,st){
 function ddHeight(drive){const h=document.querySelector('header'),hb=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0,a=drive.querySelector('.atk');
   return Math.max(380,Math.round((window.innerHeight||800)-hb-(a?a.offsetHeight:30)-26))}
 
-/** Zeichnen: Balken am Rand (edge), Gegenbalken ganz außen, Flüsse zu den Einträgen über die ganze Höhe */
-function ddDraw(d,W,H,anim){
-  const top=74,bot=10,BH=H-top-bot,m=4,eR=d.edge==='R',cw=d.counter?12:0,gp=d.counter?6:0,bw=26;
-  const xC=eR?W-m-cw:m,xB=eR?xC-gp-bw:m+cw+gp;
+/** Zeichnen: Balken am Rand (edge), Gegenbalken ganz außen, Flüsse zu den Einträgen.
+ *  Höhe je Eintrag nach Platzbedarf (Kopfzeile + Stat-Liste); reicht die Bildschirmhöhe nicht, wird erst enger
+ *  gesetzt, dann einzeilig, und erst zuletzt wird der Kasten höher (Scrollen nur, wenn unvermeidbar). */
+function ddDraw(d,W,H0,anim){
+  const top=74,bot=10,m=4,eR=d.edge==='R',cw=d.counter?12:0,gp=d.counter?6:0,bw=26,n=Math.max(1,d.items.length);
+  const nl=x=>x.list?x.list.length:(x.sub?1:0);
+  const need=(hd,lh,pd,one)=>d.items.reduce((s,x)=>s+(one?hd:hd+nl(x)*lh)+pd,0);
+  let BH=H0-top-bot,cfg={hd:18,lh:14,pd:8,cls:''};
+  if(need(18,14,8)>BH)cfg={hd:16,lh:12,pd:4,cls:' tight'};
+  if(need(cfg.hd,cfg.lh,cfg.pd)>BH&&!d.items.some(x=>x.list&&x.list.length>1))cfg={hd:15,lh:0,pd:2,cls:' one',one:true};
+  const nd=need(cfg.hd,cfg.lh,cfg.pd,cfg.one);if(nd>BH)BH=nd;const H=BH+top+bot,extra=(BH-nd)/n;
   const pos=d.items.filter(x=>x.v>0),tot=pos.reduce((s,x)=>s+x.v,0)||0,mx=Math.max(tot,d.counter?d.counter.v:0)||1;
+  const xC=eR?W-m-cw:m,xB=eR?xC-gp-bw:m+cw+gp;
   const bh=BH*tot/mx,ch=d.counter?BH*Math.max(0,d.counter.v)/mx:0,yb=top+BH;
-  const n=Math.max(1,d.items.length),slot=BH/n,labW=Math.round((W-bw-cw-gp-2*m)*.52),lx0=eR?m:W-m-labW,lx1=eR?m+labW:W-m-labW,bx0=eR?xB:xB+bw;
-  let s='',lab='',y=yb-bh;
-  d.items.forEach((x,i)=>{const yc=top+(i+.5)*slot,h=x.v>0?bh*x.v/tot:0,c=d.col,op=x.pe?.35:1;
-    if(h>0){const a=Math.max(2,Math.min(h,slot*.7)),xa=eR?lx1+4:lx1-4,mxp=(xa+bx0)/2;
+  const labW=Math.round((W-bw-cw-gp-2*m)*(cfg.one?.6:.66)),lx0=eR?m:W-m-labW,lx1=eR?m+labW:W-m-labW,bx0=eR?xB:xB+bw;
+  let s='',lab='',y=yb-bh,y0=top;
+  d.items.forEach(x=>{const hb=(cfg.one?cfg.hd:cfg.hd+nl(x)*cfg.lh)+cfg.pd+extra,yc=y0+hb/2,h=x.v>0?bh*x.v/tot:0,c=d.col;
+    if(h>0){const a=Math.max(2,Math.min(h,hb*.75)),xa=eR?lx1+4:lx1-4,mxp=(xa+bx0)/2;
       s+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${y} ${bx0},${y} L${bx0},${y+h} C${mxp},${y+h} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="fill:${c};opacity:${x.pe?.14:.26}"/>`;
-      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="fill:${c};opacity:${op}"/>`;
+      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="fill:${c};opacity:${x.pe?.35:1}"/>`;
       if(d.pct&&h>=14)s+=`<text x="${xB+bw/2}" y="${y+h/2+3.5}" text-anchor="middle" style="fill:#fff;font:800 10px var(--fnum);pointer-events:none">${Math.round(x.v/(tot||1)*100)}%</text>`;
       y+=h}
-    const neg=x.v<0;
-    lab+=`<div class="ddl${eR?' r':''}${x.pe?' pe':''}" style="top:${yc}px;left:${lx0}px;width:${labW}px;--ln:${Math.max(1,Math.floor((slot-22)/13))}"${x.pl&&!x.pe?` data-ddp="${esc(x.key)}"`:x.pl?` data-ddp="${esc(x.key)}"`:''}><b>${esc(x.name)}</b> <span class="v${neg?' neg':''}">${f1(x.v)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:''}</div>`});
+    const neg=x.v<0,v=`<span class="v${neg?' neg':''}">${f1(x.v)}</span>`;
+    const body=cfg.one?`<div class="hd"><b>${esc(x.name)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}${v}</div>`
+      :`<div class="hd"><b>${esc(x.name)}</b>${v}</div>`+(x.list?`<ul>${x.list.map(z=>`<li><span>${esc(z.t)}</span>${z.v!=null?`<i class="${z.v<0?'neg':''}">${f1(z.v)}</i>`:''}</li>`).join('')}</ul>`:x.sub?`<small>${esc(x.sub)}</small>`:'');
+    lab+=`<div class="ddl${eR?' r':''}${x.pe?' pe':''}${cfg.cls}" style="top:${y0+cfg.pd/2+extra/2}px;left:${lx0}px;width:${labW}px;--lh:${cfg.lh}px"${x.pl?` data-ddp="${esc(x.key)}"`:''}>${body}</div>`;
+    y0+=hb});
   if(d.counter&&ch>0)s+=`<rect x="${xC}" y="${yb-ch}" width="${cw}" height="${ch}" rx="2" style="fill:${d.counter.col};opacity:.85"/><text x="${xC+cw/2}" y="${yb-ch-5}" text-anchor="middle" style="fill:${d.counter.col};font:800 10px var(--fnum)">${f1(d.counter.v)}</text>`;
   s+=`<text x="${xB+bw/2}" y="${yb-bh-6}" text-anchor="middle" style="fill:${d.col};font:900 13px var(--fnum)">${f1(tot)}</text>`;
-  s+=`<rect data-ddbar="1" x="${eR?xB-14:0}" y="${top-10}" width="${bw+cw+gp+m+14}" height="${BH+20}" style="fill:transparent"/>`;
+  // Tippflächen: eigener Balken = zurück, Gegnerbalken (nur Ansicht a) = Seite wechseln
+  s+=`<rect data-ddbar="1" x="${xB-6}" y="${top-24}" width="${bw+12}" height="${BH+30}" style="fill:transparent;cursor:pointer"/>`;
+  if(d.counter&&d.flip)s+=`<rect data-ddcb="1" x="${eR?xC-3:0}" y="${top-24}" width="${cw+m+3}" height="${BH+30}" style="fill:transparent;cursor:pointer"/>`;
   const sh=eR?-(W*.42):W*.42;
-  return `<svg class="ddsvg${anim?' anim':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="--ddx:${sh}px">${s}</svg><div class="ddlabs${anim?' anim':''}">${lab}</div>`;
+  return [`<svg class="ddsvg${anim?' anim':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="--ddx:${sh}px">${s}</svg><div class="ddlabs${anim?' anim':''}">${lab}</div>`,H];
 }
 
 function ddRender(card,st,anim){
@@ -75,15 +89,15 @@ function ddRender(card,st,anim){
   const d=ddData(card,st);if(!d){ddClose();return}
   drive.classList.add('ddon');let box=drive.querySelector(':scope>.ddet');
   if(!box){box=document.createElement('div');box.className='ddet';drive.appendChild(box)}
-  const H=ddHeight(drive);box.style.height=H+'px';const W=box.clientWidth||drive.clientWidth-16;
+  const W=box.clientWidth||drive.clientWidth-16,[html,H]=ddDraw(d,W,ddHeight(drive),anim);box.style.height=H+'px';
   const eR=d.edge==='R',cr=d.chrono?`<button class="ddch ${eR?'l':'r'}" data-ddch="1">${st.chrono?L('Nach Stat','By stat'):L('Chronologisch','Chronological')}</button>`:'';
-  box.innerHTML=`<div class="ddhd"><span class="tsp">${esc(d.title)}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${ddDraw(d,W,H,anim)}`;
+  box.innerHTML=`<div class="ddhd"><span class="tsp">${esc(d.title)}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}`;
 }
 function ddOpen(card,st){
   const was=DDET;DDET=st;const drive=card.querySelectorAll('.drives2>.drive')[st.di];
   // andere Ansicht im selben Kasten schließen
   card.querySelectorAll('.drives2>.drive.ddon').forEach(dv=>{if(dv!==drive){dv.classList.remove('ddon');dv.querySelector(':scope>.ddet')?.remove()}});
-  ddRender(card,st,!was||was.mode!==st.mode||was.i!==st.i||was.kind!==st.kind);
+  ddRender(card,st,!was||was.mode!==st.mode||was.i!==st.i||was.kind!==st.kind||was.side!==st.side);
   // Abschnitt bündig unter die Kopfzeile scrollen, damit die Bildschirmhöhe genutzt wird
   if(drive){const h=document.querySelector('header'),hb=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0;
     window.scrollTo({top:Math.max(0,drive.getBoundingClientRect().top+scrollY-hb-4),behavior:'smooth'})}
@@ -108,9 +122,11 @@ function ddClick(e){
   const box=e.target.closest('.ddet');
   if(box){if(e.target.closest('[data-ddx]')){ddClose();return true}
     if(e.target.closest('[data-ddch]')){ddChrono();return true}
+    if(e.target.closest('[data-ddcb]')&&DDET&&DDET.mode==='a'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,side:DDET.side==='L'?'R':'L'});return true}
+    if(e.target.closest('[data-ddbar]')){ddBack();return true}
     const it=e.target.closest('[data-ddp]');if(it&&DDET&&DDET.mode==='a'&&DDET.kind==='flow'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,mode:'b',pn:it.dataset.ddp,from:'a',chrono:false,chi:null});return true}
     return true}
-  const card=e.target.closest('.card.mu');if(!card||DDSWIPED){DDSWIPED=false;return !!card&&!!e.target.closest('.flow,.kfgw')}
+  const card=e.target.closest('.card.mu');if(!card)return false;
   const drive=e.target.closest('.drives2>.drive');if(!drive)return false;const di=[...drive.parentNode.children].indexOf(drive);
   const fl=e.target.closest('.flow[data-fid]');
   if(fl){const i=[...drive.querySelectorAll('.flow[data-fid]')].indexOf(fl),ps=e.target.closest('[data-ps]'),db=e.target.closest('[data-db]');
@@ -121,15 +137,4 @@ function ddClick(e){
   if(e.target.closest('.tstw[data-tid]')){ddOpen(card,{mk:card.dataset.mk,di,kind:'tst',i:0,mode:'b'});return true}
   return false}
 
-// Wischen: Balken in der Übersicht zur Gegenseite → a; in der Detailansicht vom Balken zur Mitte → zurück
-let DDSW=null,DDSWIPED=false;
-document.addEventListener('pointerdown',e=>{if(state.look!=='silver'||!e.target.closest)return;
-  const db=e.target.closest('.flow [data-db]'),bar=e.target.closest('.ddet [data-ddbar]');
-  if(db||bar)DDSW={x:e.clientX,y:e.clientY,db:db?db.dataset.db:null,bar:!!bar,el:e.target};else DDSW=null},true);
-document.addEventListener('pointermove',e=>{if(!DDSW)return;const dx=e.clientX-DDSW.x,dy=e.clientY-DDSW.y;if(Math.abs(dy)>Math.abs(dx)*1.2&&Math.abs(dy)>14){DDSW=null;return}
-  if(Math.abs(dx)<46)return;const s=DDSW;DDSW=null;DDSWIPED=true;setTimeout(()=>DDSWIPED=false,450);
-  if(s.db){if((s.db==='L'&&dx>0)||(s.db==='R'&&dx<0)){const fl=s.el.closest('.flow[data-fid]'),card=fl&&fl.closest('.card.mu'),drive=fl&&fl.closest('.drives2>.drive');if(!card||!drive)return;
-      ddOpen(card,{mk:card.dataset.mk,di:[...drive.parentNode.children].indexOf(drive),kind:'flow',i:[...drive.querySelectorAll('.flow[data-fid]')].indexOf(fl),side:s.db,mode:'a'})}return}
-  if(s.bar&&DDET){const card=ddCard(DDET.mk),d=card&&ddData(card,DDET);if(d&&((d.edge==='R'&&dx<0)||(d.edge==='L'&&dx>0)))ddBack()}},true);
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{DDSW=null},true));
 window.addEventListener('resize',()=>{if(DDET)ddRestore()});

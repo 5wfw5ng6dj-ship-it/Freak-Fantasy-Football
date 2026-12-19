@@ -107,9 +107,17 @@ function bumpHTML(name,played){if(state.look!=='silver'||played.length<2)return 
 
 let HUBP={};
 const PHI=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+function wpRest(q){const nx=D.next||{},dn=new Set(nx.done||[]),lv=new Set(nx.live||[]);let rem=0,n=0;
+  for(const sd of [q.A,q.B]){if(!sd)continue;for(const p of (sd.pe||sd.p||[])){if(p[8]==='ol')continue;n++;rem+=p[8]!=='fin'?1:p[9]==='live'?.5:0}
+    if(sd.def){n++;rem+=lv.has(sd.def)?.5:dn.has(sd.def)?0:1}}
+  return n?rem/n:null}
 function winChance(g,meId,live){const i=g.A.t===meId?0:1,my=i?g.rb:g.ra,op=i?g.ra:g.rb,ot=i?g.A.t:g.B.t,sd=(ODDS&&ODDS.sd)||25,mean=(ODDS&&ODDS.mean)||{};
   let a=my.total,b=op.total,s=sd;
-  if(live){const q=typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){a=rnpTot(q,meId);b=rnpTot(q,ot)}const nx=D.next||{},dn=(nx.done||[]).length,lv=(nx.live||[]).length;s=sd*Math.sqrt(Math.max(.03,1-(dn+.5*lv)/32))}
+  if(live){const q=typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){a=rnpTot(q,meId);b=rnpTot(q,ot)}
+    // Streuung nach dem offenen Rest genau dieses Matchups: nicht begonnen = 1, läuft = 0,5, fertig = 0 (je Spieler und DEF)
+    const fr=q?wpRest(q):null;
+    if(fr!=null){if(fr<=1e-9)return a>b?1:a<b?0:.5;s=sd*Math.sqrt(fr)}
+    else{const nx=D.next||{},dn=(nx.done||[]).length,lv=(nx.live||[]).length;s=sd*Math.sqrt(Math.max(.03,1-(dn+.5*lv)/32))}}
   else{if(mean[meId]!=null)a=.5*a+.5*mean[meId];if(mean[ot]!=null)b=.5*b+.5*mean[ot]}
   return PHI((a-b)/(s*Math.SQRT2))}
 function vHub(forTeam){

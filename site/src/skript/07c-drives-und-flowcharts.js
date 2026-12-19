@@ -71,7 +71,7 @@ function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.
 // Verlauf im Kopf bleibt fest bei 50/50; die Siegchance zeigt die schmale Linie darunter
 function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
-  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a}</b></div>`}
+  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a} <em>W%</em></b></div>`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};

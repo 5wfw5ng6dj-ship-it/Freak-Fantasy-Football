@@ -345,6 +345,7 @@ html .card.mu .kfl,html .card.mu .tsr{font-size:var(--dfs,18px)!important;line-h
 @keyframes ddhint{0%{opacity:0}10%{opacity:1}77%{opacity:1}100%{opacity:0}}
 .kcw .ktap{display:block;text-align:right;font:italic 300 11px var(--fbody,Inter);color:var(--mute);padding-right:6px}
 /* Siegchance: schmale Linie zwischen Kopf und Drives, Kipppunkt mit Prozentzahl */
-html .card.mu .wpl{position:relative;height:16px;margin:13px 2px -12px}
+html .card.mu .wpl{position:relative;height:16px;margin:3px 2px -12px}
 html .card.mu .wpl i{position:absolute;left:0;right:0;top:7px;height:2px;border-radius:2px;background:linear-gradient(90deg,#e0142a 0%,#e0142a calc(var(--wp) - 12%),#13a897 calc(var(--wp) + 12%),#13a897 100%)}
 html .card.mu .wpl b{position:absolute;top:0;left:clamp(22px,var(--wp),calc(100% - 22px));transform:translateX(-50%);padding:0 5px;background:var(--card,#fff);font:800 10px/16px var(--fnum,Inter);letter-spacing:.02em;color:var(--ink);white-space:nowrap}
+html .card.mu .wpl b em{font-style:normal;font-weight:700;color:var(--mute);margin-left:2px}

@@ -21,9 +21,11 @@ import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js
 import { BrowserSource } from './browsersource.js';
 import { leagueSig } from '../src/sig.js';
 
-/** Beta-Testumgebung (/beta/ oder ?ux2=1): neue Bedienung zum Ausprobieren, es wird nichts gespeichert */
-const UX2 = /\/beta\//.test(location.pathname) || /[?&]ux2=1/.test(location.search);
-if (UX2) { document.documentElement.classList.add('ux2'); (globalThis as any).UX2 = true; }
+/** Neue Bedienung aus dem UX-Audit (in der App immer an). Unter /beta/ läuft dieselbe App als Testumgebung, die nichts speichert. */
+const UX2 = true;
+const BETA = /\/beta\//.test(location.pathname);
+document.documentElement.classList.add('ux2');
+if (BETA) { document.documentElement.classList.add('ffl-beta'); (globalThis as any).FFL_BETA = true; }
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
@@ -555,7 +557,7 @@ async function run() {
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},
-          cloud: { rid: status!.roster_id!, save: UX2 ? async () => null : async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
+          cloud: { rid: status!.roster_id!, save: BETA ? async () => null : async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
       } else void openEditor({ ...common, store: loadStore(), saveStore: s => ls.set(storeKey(), JSON.stringify(s)) });
       markNav(true); scrollTo(0, 0);
     };

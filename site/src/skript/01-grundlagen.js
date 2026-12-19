@@ -1,5 +1,6 @@
-// Beta-Testumgebung (/beta/ oder ?ux2=1): neue Bedienung aus dem UX-Audit, es wird nichts gespeichert
-var UX2=document.documentElement.classList.contains("ux2")||/\/beta\//.test(location.pathname)||/[?&]ux2=1/.test(location.search);if(UX2)document.documentElement.classList.add("ux2");
+// Neue Bedienung aus dem UX-Audit: UX2 setzt der Loader der App (immer an); BETA = Testumgebung unter /beta/, speichert nichts
+var UX2=document.documentElement.classList.contains("ux2")||/[?&]ux2=1/.test(location.search);if(UX2)document.documentElement.classList.add("ux2");
+var BETA=document.documentElement.classList.contains("ffl-beta");
 var STW={pu:.5,fd:1};
 function normK(s){if(!s||!s.fgm)return s;const o=Object.assign({},s);if(o.fgm_yds_over_30==null)o.fgm_yds_over_30=4.5*(o.fgm_30_39||0)+14.5*(o.fgm_40_49||0)+24*(o.fgm_50p||0);if(o.fgmiss_50p&&!o.fgmiss_50_59&&!o.fgmiss_60p)o.fgmiss_50_59=o.fgmiss_50p;return o}
 function normPrj(P){if(!P||P.__n)return P;const o={};for(const k in P)o[k]=normK(P[k]);Object.defineProperty(o,'__n',{value:1});return o}

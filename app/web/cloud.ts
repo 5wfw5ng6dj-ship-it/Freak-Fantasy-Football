@@ -96,7 +96,7 @@ export class Cloud {
 
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
     // Beta-Testumgebung: schreibende Aufrufe gehen nie an den Server
-    if ((globalThis as any).UX2 && /^(save_|set_|claim_|takeover_|move_|remove_|revoke_|delete_)/.test(fn)) return { data: null, error: T('Beta-Testumgebung: Hier wird nichts gespeichert.', 'Beta test environment: nothing is saved here.') };
+    if ((globalThis as any).FFL_BETA && /^(save_|set_|claim_|takeover_|move_|remove_|revoke_|delete_)/.test(fn)) return { data: null, error: T('Beta-Testumgebung: Hier wird nichts gespeichert.', 'Beta test environment: nothing is saved here.') };
     const { data, error } = await this.sb.rpc(fn, args);
     return { data: data as T, error: msg(error) };
   }

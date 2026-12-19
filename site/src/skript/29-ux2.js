@@ -1,5 +1,5 @@
-// ---------- UX-Umbau (Beta, Phase 1 + 2 aus dem UX-Audit) ----------
-// Alles hier gilt nur mit UX2 (Pfad /beta/ oder ?ux2=1). Die Live-App bleibt unverändert.
+// ---------- UX-Umbau (Phase 1 + 2 aus dem UX-Audit) ----------
+// Gilt mit UX2 (in der App immer an). BETA (/beta/) ist dieselbe Bedienung als Testumgebung ohne Speichern.
 // R1 untere Navigation · R2 Zurück-Taste je Ebene · R7 Glossar · R8 Matchup-Leiste · R9 Statistik-Liste · R10 Spieler-Start
 
 // ===== R2: Verlaufseintrag je Ebene, damit „Zurück“ nur die oberste Ebene schließt =====
@@ -61,7 +61,7 @@ function uxNavInit(){if(!UX2||document.getElementById('uxnav'))return;
   new MutationObserver(()=>uxNavMark()).observe(document.getElementById('nav')||document.body,{attributes:true,subtree:true,attributeFilter:['class']});
   uxNavMark();
   // Beta-Kennzeichen im Kopf
-  const h=document.querySelector('header .hrow h1');if(h&&!document.getElementById('uxbeta')){const b=document.createElement('a');b.id='uxbeta';b.href='#';b.textContent='BETA';b.title=L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved');b.addEventListener('click',e=>{e.preventDefault();uxBetaInfo()});h.after(b)}}
+  const h=document.querySelector('header .hrow h1');if(BETA&&h&&!document.getElementById('uxbeta')){const b=document.createElement('a');b.id='uxbeta';b.href='#';b.textContent='BETA';b.title=L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved');b.addEventListener('click',e=>{e.preventDefault();uxBetaInfo()});h.after(b)}}
 function uxBetaInfo(){openPop(`<p>${L('Das ist die <b>Testumgebung</b> mit der neuen Bedienung aus dem UX-Audit. Alle Daten sind echt, aber <b>hier wird nichts gespeichert</b>: Änderungen an Aufstellung oder OL-Wahl gelten nur in dieser Ansicht.','This is the <b>test environment</b> with the new navigation from the UX audit. All data is real, but <b>nothing is saved here</b>: lineup or OL changes only apply to this view.')}</p><p><a href="${location.href.replace('/beta/','/app/').replace(/([?&])ux2=1&?/,'$1')}">${L('Zur Live-App','Open the live app')} ›</a></p>`,L('Beta-Testumgebung','Beta test environment'))}
 
 // rotes Pünktchen bei „Aufstellen“: eigener Starter ist Out/IR/Doubtful in der offenen Woche
@@ -76,7 +76,7 @@ function uxMore(){if(document.getElementById('uxmore')){uxMoreClose();return}
   const s=document.createElement('div');s.id='uxmore';s.innerHTML=`<div class="uxm-bg"></div><div class="uxm-sheet" role="dialog" aria-modal="true" aria-label="${L('Mehr','More')}"><div class="uxm-grip"></div>
     <div class="grp">${row('#spieler','Spieler','Players','Profil, Punkte je Woche, Suche','Profile, points per week, search')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
     <div class="grp">${row('#regeln','Regeln','Rules','Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}${row('#scoring','Scoring','Scoring','Punkte je Stat und Position','Points per stat and position')}<button class="it" data-uxset="1"><span class="tx"><b>${L('Einstellungen','Settings')}</b><small>${L('Sprache, Darstellung, Konto, Liga','Language, appearance, account, league')}</small></span><span class="chev">›</span></button></div>
-    <div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div></div>`;
+    ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
   document.body.appendChild(s);requestAnimationFrame(()=>s.classList.add('on'));uxPush('more',()=>uxMoreClose(true));
   s.addEventListener('click',e=>{if(e.target.closest('.uxm-bg')){uxMoreClose();return}
     if(e.target.closest('[data-uxset]')){uxMoreClose();setTimeout(()=>openSettings(),60);return}

@@ -40,7 +40,7 @@ function ddData(card,st){
 /** Ansicht b: Spieler-Balken mit Einzel-Stats (oder chronologisch) */
 function ddPlayer(p,v,pe,col,edge,st){
   const base={title:`${short(p[0])} · ${f1(v)}`,pname:p[8]==='ol'||p[0]==='Kicker'?null:p[0],col,edge,chrono:!pe,chp:p,total:Math.max(0,v)};
-  if(st.chrono&&st.chi)return {...base,items:st.chi.map((x,i)=>({key:'c'+i,name:x.l,v:x.v,sub:x.c||''}))};
+  if(st.chrono&&st.chi)return {...base,items:st.chi.map((x,i)=>({key:'c'+i,name:x.l,v:x.v,sub:x.c||'',miss:x.miss}))};
   const it=(p[7]||[]).filter(x=>x[2]).map((x,i)=>({key:'s'+i,name:slab(x[0]),v:x[2],sub:x[1]!=null?cnt(x[1])+'×':''}));
   return {...base,items:it.length?it:[{key:'pj',name:pe?L('Projektion','Projection'):L('Keine Stats','No stats'),v:Math.max(0,v),pe,sub:pe?L('Spiel noch nicht begonnen','Game not started'):''}]};
 }
@@ -73,8 +73,8 @@ function ddDraw(d,W,H0,anim){
       cut+=`<rect x="${xB+.5}" y="${yn+.5}" width="${bw-1}" height="${Math.max(.5,hn-1)}" rx="2" style="fill:${c};fill-opacity:.1;stroke:${c};stroke-width:1;stroke-dasharray:3 2"${x.pl?` data-ddp="${esc(x.key)}"`:''}/>`;
       yn+=hn}
     if(h>0){const a=Math.max(2,Math.min(h,hb*.75)),xa=eR?lx1+4:lx1-4,mxp=(xa+bx0)/2;
-      s+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${y} ${bx0},${y} L${bx0},${y+h} C${mxp},${y+h} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="fill:${c};opacity:${x.pe?.2:.5}"/>`;
-      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="fill:${c};opacity:${x.pe?.35:1};cursor:pointer"${x.pl?` data-ddp="${esc(x.key)}"`:''}/>`;
+      s+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${y} ${bx0},${y} L${bx0},${y+h} C${mxp},${y+h} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="${x.miss?`fill:${c};fill-opacity:.07;stroke:${c};stroke-opacity:.7;stroke-dasharray:3 2`:`fill:${c};opacity:${x.pe?.2:.5}`}"/>`;
+      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="${x.miss?`fill:${c};fill-opacity:.12;stroke:${c};stroke-width:1.2;stroke-dasharray:3 2`:`fill:${c};opacity:${x.pe?.35:1}`};cursor:pointer"${x.pl?` data-ddp="${esc(x.key)}"`:''}/>`;
       if(d.pct&&h>=14)s+=`<text x="${xB+bw/2}" y="${y+h/2+3.5}" text-anchor="middle" style="fill:#fff;font:800 10px var(--fnum);pointer-events:none">${Math.round(x.v/(tot||1)*100)}%</text>`;
       y+=h}
     const neg=x.v<0,v=`<span class="v${neg?' neg':''}">${f1(x.v)}</span>`;
@@ -98,7 +98,7 @@ function ddRender(card,st,anim){
   if(!box){box=document.createElement('div');box.className='ddet';drive.appendChild(box)}
   const W=box.clientWidth||drive.clientWidth-16,[html,H]=ddDraw(d,W,ddHeight(drive),anim);box.style.height=H+'px';
   const eR=d.edge==='R',cr=d.chrono?`<button class="ddch ${eR?'l':'r'}" data-ddch="1" style="--c:${d.col}">${st.chrono?L('Stats','Stats'):L('Chron.','Chron.')}</button>`:'';
-  box.innerHTML=`<div class="ddhd"><span class="tsp${d.pname?' ddpl':''}"${d.pname?` data-player="${esc(d.pname)}" role="link"`:''}>${esc(d.title)}${d.pname?' ›':''}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button><button class="ddbk ${eR?'r':'l'}" data-ddbk="1" aria-label="${L('Zurück','Back')}">←</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}`;
+  box.innerHTML=`<div class="ddhd"><span class="tsp${d.pname?' ddpl':''}"${d.pname?` data-player="${esc(d.pname)}" role="link"`:''}>${esc(d.title)}${d.pname?' ›':''}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button><button class="ddbk ${eR?'r':'l'}" data-ddbk="1" aria-label="${L('Zurück','Back')}">←</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}${anim&&st.mode==='a'&&d.flip?`<div class="ddhint">${L('Spieler antippen für mehr Infos','tap player for more info')}</div>`:''}`;
 }
 function ddOpen(card,st){
   const was=DDET;DDET=st;const drive=card.querySelectorAll('.drives2>.drive')[st.di];
@@ -117,17 +117,24 @@ function ddBack(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null
 function ddRestore(){if(!DDET)return;if((location.hash||'#woche')!=='#woche'){if(!DDET.ret)DDET=null;return}const card=ddCard(DDET.mk);if(!card){DDET=null;return}ddRender(card,DDET,false);
   if(DDET.ret){DDET.ret=0;const dv=card.querySelectorAll('.drives2>.drive')[DDET.di],h=document.querySelector('header'),hb=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0;if(dv)setTimeout(()=>window.scrollTo({top:Math.max(0,dv.getBoundingClientRect().top+scrollY-hb-4)}),60)}}
 
+/** Abgeschlossenes Spiel: stimmt die Play-by-Play-Summe mit den Sleeper-Punkten überein? Die Differenz wird als
+ *  gestrichelter Block gezeigt, mit den Stats, die bei ESPN fehlen (Sleeper-Anzahl minus erkannte Anzahl). */
+function ddMissing(p,ev){if(!p||p._bp||p.pend||!Array.isArray(p))return null;
+  const fin=!FLOWLIVE||(p[8]==='fin'&&p[9]!=='live');if(!fin)return null;
+  const sum=ev.reduce((s,x)=>s+(x.v||0),0),diff=Math.round(((p[3]||0)-sum)*100)/100;if(Math.abs(diff)<.05)return null;
+  const cum=ev.cum||{},cand=(p[7]||[]).filter(x=>x[2]&&x[1]).map(x=>{const m=x[1]-(cum[x[0]]||0);return {k:x[0],m,pt:Math.round(m*x[2]/x[1]*100)/100}}).filter(x=>Math.abs(x.pt)>=.05&&Math.abs(x.m)>.01).sort((a,b)=>Math.abs(b.pt)-Math.abs(a.pt)).slice(0,3);
+  return {l:L('Fehlt im Play-by-Play','Not in play-by-play'),c:cand.length?cand.map(x=>`${slab(x.k)} ${x.m>0?'+':''}${cnt(Math.round(x.m*100)/100)} · ${f1(x.pt)}`).join(', '):L('Differenz zu Sleeper','difference to Sleeper'),v:diff,miss:true}}
 async function ddChrono(){const st=DDET;if(!st)return;const card=ddCard(st.mk);if(!card)return;
   if(st.chrono){DDET={...st,chrono:false,chi:null,err:null};ddRender(card,DDET,false);return}
   const d=ddData(card,{...st,chrono:false});if(!d||!d.chp)return;
   DDET={...st,load:true,err:null};ddRender(card,DDET,false);
-  try{const ev=await chronoItems(d.chp,ddWeek());if(DDET!==null&&DDET.mk===st.mk){DDET={...st,chrono:true,chi:ev.slice().reverse(),load:false,err:ev.length?null:L('Keine punkterelevanten Plays bei ESPN gefunden.','No scoring plays found at ESPN.')};if(!ev.length)DDET.chrono=false;ddRender(card,DDET,false)}}
+  try{const ev=await chronoItems(d.chp,ddWeek());if(DDET!==null&&DDET.mk===st.mk){const chi=ev.slice().reverse(),ms=ddMissing(d.chp,ev);if(ms)chi.unshift(ms);DDET={...st,chrono:true,chi,load:false,err:ev.length?null:L('Keine punkterelevanten Plays bei ESPN gefunden.','No scoring plays found at ESPN.')};if(!ev.length)DDET.chrono=false;ddRender(card,DDET,false)}}
   catch(e){DDET={...st,load:false,err:L('ESPN-Daten sind gerade nicht abrufbar.','ESPN data is not available right now.')};ddRender(card,DDET,false)}}
 
 /** Klicks im Spieltag: true = erledigt (dann kein Pop-up) */
 function ddClick(e){
   if(state.look!=='silver')return false;
-  const kc=e.target.closest('.kcw[data-kc]');if(kc){kToggle(kc,e.target.closest('[data-kb]'));return true}
+  const kc=e.target.closest('.kcw[data-kc]');if(kc){kToggle(kc,e.target.closest('[data-kb]'),e.target.closest('[data-kv]'));return true}
   const box=e.target.closest('.ddet');if(box&&e.target.closest('[data-player]')){if(DDET)DDET.ret=1;return false}
   if(box){if(e.target.closest('[data-ddx]')){ddClose();return true}
     if(e.target.closest('[data-ddch]')){ddChrono();return true}

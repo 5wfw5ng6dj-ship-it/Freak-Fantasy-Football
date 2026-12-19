@@ -338,3 +338,10 @@ html .card.mu .ddet .ddch{top:5px;padding:5px 11px!important;border-radius:999px
 .kcw.kclose .kx{transform-origin:50% 0;animation:krot .26s ease-in reverse forwards}
 @keyframes krot{from{transform:perspective(700px) rotateX(-90deg);opacity:.15}}
 @keyframes kslide{from{transform:scaleX(.04);opacity:0}}
+.kcw .kvs{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:4px 0 0}
+.kcw .kvs span{font:800 10px/1.2 var(--fbody,Inter)!important;padding:3px 8px!important;border-radius:999px;border:1px solid var(--mute);color:var(--mute);opacity:.7}
+.kcw .kvs span.on{background:var(--ink);color:var(--card);border-color:var(--ink);opacity:1}
+.kcw .kvar{display:block;margin:2px 0 4px}
+html .card.mu .kfl,html .card.mu .tsr{font-size:var(--dfs,18px)!important;line-height:1.15!important}
+.card.mu .ddet .ddhint{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:italic 300 12px var(--fbody,Inter);color:var(--mute);pointer-events:none;animation:ddhint 2.6s ease forwards}
+@keyframes ddhint{0%{opacity:0}10%{opacity:1}77%{opacity:1}100%{opacity:0}}

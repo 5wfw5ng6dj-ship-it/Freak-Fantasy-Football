@@ -42,6 +42,9 @@ function espnEvents(plays,name,grp,pos,team,sc){sc=Object.assign({},sc||{});if(s
       if(new RegExp(NC+'\\s+extra point is GOOD','i').test(main))add('xpm',1);
       if(new RegExp(NC+'\\s+extra point is No Good','i').test(main))add('xpmiss',1);
       if(new RegExp(N+'\\s+FUMBLES','i').test(main)){add('fum',1);const rc=main.match(/RECOVERED by ([A-Z]{2,3})-/);if(rc&&rc[1]!==tmE)add('fum_lost',1)}
+      // Punt- und Kick-Returns: „… punts 45 yards to TEN 20, … C.Ridley to TEN 31 for 11 yards“
+      if(/\b(punts|kicks)\b/i.test(main)&&!new RegExp(N+'\\s+(punts|kicks)','i').test(main)){const rr=main.match(new RegExp(NC+'\\s+(?:to|pushed ob at|ran ob at|MUFFS[^,]*,?)[^.]*?for (-?\\d+) yards?','i'))||(new RegExp(NC+'\\s+(?:to|pushed ob at|ran ob at)[^.]*?for no gain','i').test(main)?[0,'0']:null);
+        if(rr){const k=/punts/i.test(main)?'pr':'kr';add(k,1);add(k+'_yd',+rr[1]);if(td&&new RegExp(NC+'.{0,80}TOUCHDOWN','i').test(main))add(k+'_td',1)}}
       // Defense
       const groups=[...main.matchAll(/\(([^()]*)\)/g)].map(m=>m[1]).filter(g=>/[A-Z]\.[A-Za-z]/.test(g)&&!/Shotgun|Huddle|Punt formation|kick formation/i.test(g));
       const ffm=main.match(/FUMBLES\s*\(([^)]*)\)/),ffg=ffm?ffm[1]:null;if(ffg&&R.test(ffg)&&!/Aborted/i.test(ffg))add('idp_ff',1);
@@ -65,10 +68,10 @@ function espnEvents(plays,name,grp,pos,team,sc){sc=Object.assign({},sc||{});if(s
     if(inc.rush_att)d.push(L(`Lauf ${inc.rush_yd} Yds`,`run ${inc.rush_yd} yds`));if(inc.rush_td)d.push('TD');if(inc.rush_fd||inc.rec_fd)d.push('1st Down');
     if(inc.idp_tkl_solo)d.push('Tackle');if(inc.idp_tkl_ast)d.push(L('Assisted Tackle','assisted tackle'));if(inc.idp_tkl_loss)d.push('TFL');if(inc.idp_sack)d.push(inc.idp_sack<1?'½ Sack':'Sack');if(inc.idp_qb_hit)d.push('QB-Hit');
     ['pass','rec','rush'].forEach(x=>{if(inc[x+'_td_50p'])d.push('Big Play 50+');else if(inc[x+'_td_40p'])d.push('Big Play 40+')});if(inc.idp_ff)d.push('Forced Fumble');if(inc.idp_blk_kick)d.push(L('Kick geblockt','blocked kick'));if(inc.idp_safe)d.push('Safety');if(inc.idp_def_td)d.push('Defense-TD');if(inc.idp_pass_def)d.push(L('Pass abgewehrt','pass defended'));if(inc.idp_int)d.push('INT');if(inc.idp_fum_rec)d.push(L('Fumble erobert','fumble rec.'));if(inc.fum_lost)d.push(L('Fumble verloren','fumble lost'));
-    if(inc.fgm)d.push(L('Field Goal','field goal'));if(inc.fgmiss)d.push(L('FG verschossen','FG missed'));if(inc.xpm)d.push('PAT');if(inc.xpmiss)d.push(L('PAT verschossen','PAT missed'));if(inc.penalty_yd)d.push(L(`Strafe ${inc.penalty_yd} Yds`,`penalty ${inc.penalty_yd} yds`));
+    if(inc.fgm)d.push(L('Field Goal','field goal'));if(inc.fgmiss)d.push(L('FG verschossen','FG missed'));if(inc.xpm)d.push('PAT');if(inc.xpmiss)d.push(L('PAT verschossen','PAT missed'));if(inc.pr)d.push(L(`Punt-Return ${inc.pr_yd} Yds`,`punt return ${inc.pr_yd} yds`));if(inc.kr)d.push(L(`Kick-Return ${inc.kr_yd} Yds`,`kick return ${inc.kr_yd} yds`));if(inc.pr_td||inc.kr_td)d.push('Return-TD');if(inc.penalty_yd)d.push(L(`Strafe ${inc.penalty_yd} Yds`,`penalty ${inc.penalty_yd} yds`));
     if(Math.abs(v)>=0.05)ev.push({l:lab,c:d.join(', '),v:Math.round(v*100)/100});
     bon.forEach(b=>{if(!b.base)return;const a=cv(b.base);if(before[b.k]<b.n&&a>=b.n)ev.push({l:lab,c:L(`Bonus ${b.n}${/p$/.test(b.k)?'+':''} ${blab(b.base)} erreicht`,`bonus ${b.n}${/p$/.test(b.k)?'+':''} ${blab(b.base)} reached`),v:sc[b.k]})})}
-  return ev}
+  ev.cum=cum;return ev}
 function chronoToggle(p,w){const k='s'+(SFCN++);SFC[k]={p,w};return `<div class="sfmode" data-sfk="${k}"><button data-sfm="stat" class="on">${L('Nach Stat','By stat')}</button><button data-sfm="chrono">${L('Chronologisch','Chronological')}</button></div><div class="sfbox" id="sfb-${k}">`}
 async function chronoShow(k,btn){const o=SFC[k];if(!o)return;const sm=btn.closest('.sfmode'),nb=sm&&sm.nextElementSibling,box=nb&&nb.classList.contains('sfbox')?nb:document.getElementById('sfb-'+k);if(!box)return;const p=o.p,n=p[0];
   btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));

@@ -1101,7 +1101,7 @@ html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
 .card.mu .ddsvg.anim .ddseg,.card.mu .ddsvg.anim text{animation:ddslide .4s cubic-bezier(.2,.8,.2,1)}
 .card.mu .ddsvg.anim .ddrib,.card.mu .ddlabs.anim{animation:ddfade .4s ease .22s both}
 @keyframes ddslide{from{transform:translateX(var(--ddx))}to{transform:none}}
-@keyframes ddfade{from{opacity:0}to{opacity:1}}
+@keyframes ddfade{from{opacity:0}}
 .card.mu .flow [data-db]{touch-action:pan-y}
 .card.mu .ddet .ddhd{top:34px!important}
 .card.mu .ddet .ddload{top:64px!important}
@@ -1123,6 +1123,9 @@ html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
 .card.mu .ddet .ddl li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
 .card.mu .ddet .ddl.r li span{text-align:right}
 .card.mu .ddet .ddl li i{line-height:1}
+html .card.mu .ddet .ddbk{position:absolute;top:2px;z-index:3;width:32px!important;height:32px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important;cursor:pointer;font:700 22px/1 var(--fbody,Inter)!important;color:var(--ink)!important}
+html .card.mu .ddet .ddbk.r{right:34px}html .card.mu .ddet .ddbk.l{left:34px}
+html .card.mu .ddet .ddch{top:5px;padding:5px 11px!important;border-radius:999px!important;background:var(--c)!important;color:#fff!important;text-decoration:none!important;font:800 11px var(--fbody,Inter)!important;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.25)!important}
 
 </style>
 </head>
@@ -3654,7 +3657,7 @@ window.fflPlayerHtml=name=>{const o=state.player;try{state.player=name;return vS
 //  a: Balken antippen → Balken fährt an die gegenüberliegende Seite, daneben nur der
 //     Balken des Gegners; Flüsse zu den Spielern weit auseinander, je Spieler alle punktenden Stats; Anteile im Balken.
 //  b: Spieler antippen (in der Übersicht oder in a) → Balken = Punkte des Spielers, Flüsse zu seinen Einzel-Stats,
-//     oben gegenüber „Chronologisch“. Zurück: eigenen Balken antippen (b → a → Übersicht), × schließt;
+//     oben gegenüber „Chronologisch“. Balken antippen: in a → Spieler des Segments (b), in b → Stat/Chronologisch; ← eine Ebene zurück, × schließt;
 //     in a wechselt ein Tipp auf den Gegnerbalken zur Ansicht a der Gegenseite.
 //  Gilt für die Duelle, den Kicker und Turnover & ST. Farbe bleibt die des Teams (links rot, rechts türkis).
 let DDET=null;
@@ -3715,11 +3718,18 @@ function ddDraw(d,W,H0,anim){
   const xC=eR?W-m-cw:m,xB=eR?xC-gp-bw:m+cw+gp;
   const bh=BH*tot/mx,ch=d.counter?BH*Math.max(0,d.counter.v)/mx:0,yb=top+BH;
   const labW=Math.round((W-bw-cw-gp-2*m)*(cfg.one?.6:.66)),lx0=eR?m:W-m-labW,lx1=eR?m+labW:W-m-labW,bx0=eR?xB:xB+bw;
-  let s='',lab='',y=yb-bh,y0=top;
+  const negs=d.items.filter(x=>x.v<0),ng=negs.reduce((s,x)=>s-x.v,0),nh=Math.min(bh,bh*ng/(tot||1));
+  let s0=`<rect data-ddbar="1" x="${xB-6}" y="${top-24}" width="${bw+12}" height="${BH+30}" style="fill:transparent;cursor:pointer"/>`;
+  let s='',lab='',y=yb-bh,y0=top,yn=yb-bh,cut='';
+  if(nh>0)s+=`<defs><mask id="ddm"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><rect x="${xB+1.5}" y="${yb-bh+1.5}" width="${bw-3}" height="${Math.max(0,nh-3)}" rx="1.5" fill="#000"/></mask></defs><g mask="url(#ddm)">`;
   d.items.forEach(x=>{const hb=(cfg.one?cfg.hd:cfg.hd+nl(x)*cfg.lh)+cfg.pd+extra,yc=y0+hb/2,h=x.v>0?bh*x.v/tot:0,c=d.col;
+    if(x.v<0&&nh>0){const hn=nh*(-x.v)/ng,a=Math.max(2,Math.min(hn,hb*.75)),xa=eR?lx1+4:lx1-4,mxp=(xa+bx0)/2;
+      cut+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${yn} ${bx0},${yn} L${bx0},${yn+hn} C${mxp},${yn+hn} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="fill:${c};fill-opacity:.08;stroke:${c};stroke-opacity:.75;stroke-width:1;stroke-dasharray:3 2"/>`;
+      cut+=`<rect x="${xB+.5}" y="${yn+.5}" width="${bw-1}" height="${Math.max(.5,hn-1)}" rx="2" style="fill:${c};fill-opacity:.1;stroke:${c};stroke-width:1;stroke-dasharray:3 2"${x.pl?` data-ddp="${esc(x.key)}"`:''}/>`;
+      yn+=hn}
     if(h>0){const a=Math.max(2,Math.min(h,hb*.75)),xa=eR?lx1+4:lx1-4,mxp=(xa+bx0)/2;
-      s+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${y} ${bx0},${y} L${bx0},${y+h} C${mxp},${y+h} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="fill:${c};opacity:${x.pe?.14:.26}"/>`;
-      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="fill:${c};opacity:${x.pe?.35:1}"/>`;
+      s+=`<path class="ddrib" d="M${xa},${yc-a/2} C${mxp},${yc-a/2} ${mxp},${y} ${bx0},${y} L${bx0},${y+h} C${mxp},${y+h} ${mxp},${yc+a/2} ${xa},${yc+a/2} Z" style="fill:${c};opacity:${x.pe?.2:.5}"/>`;
+      s+=`<rect class="ddseg" x="${xB}" y="${y}" width="${bw}" height="${Math.max(.5,h-1)}" rx="2" style="fill:${c};opacity:${x.pe?.35:1};cursor:pointer"${x.pl?` data-ddp="${esc(x.key)}"`:''}/>`;
       if(d.pct&&h>=14)s+=`<text x="${xB+bw/2}" y="${y+h/2+3.5}" text-anchor="middle" style="fill:#fff;font:800 10px var(--fnum);pointer-events:none">${Math.round(x.v/(tot||1)*100)}%</text>`;
       y+=h}
     const neg=x.v<0,v=`<span class="v${neg?' neg':''}">${f1(x.v)}</span>`;
@@ -3727,13 +3737,13 @@ function ddDraw(d,W,H0,anim){
       :`<div class="hd"><b>${esc(x.name)}</b>${v}</div>`+(x.list?`<ul>${x.list.map(z=>`<li><span>${esc(z.t)}</span>${z.v!=null?`<i class="${z.v<0?'neg':''}">${f1(z.v)}</i>`:''}</li>`).join('')}</ul>`:x.sub?`<small>${esc(x.sub)}</small>`:'');
     lab+=`<div class="ddl${eR?' r':''}${x.pe?' pe':''}${cfg.cls}" style="top:${y0+cfg.pd/2+extra/2}px;left:${lx0}px;width:${labW}px;--lh:${cfg.lh}px"${x.pl?` data-ddp="${esc(x.key)}"`:''}>${body}</div>`;
     y0+=hb});
+  if(nh>0)s+='</g>'+cut;
   if(d.counter&&ch>0)s+=`<rect x="${xC}" y="${yb-ch}" width="${cw}" height="${ch}" rx="2" style="fill:${d.counter.col};opacity:.85"/><text x="${xC+cw/2}" y="${yb-ch-5}" text-anchor="middle" style="fill:${d.counter.col};font:800 10px var(--fnum)">${f1(d.counter.v)}</text>`;
-  s+=`<text x="${xB+bw/2}" y="${yb-bh-6}" text-anchor="middle" style="fill:${d.col};font:900 13px var(--fnum)">${f1(tot)}</text>`;
+  s+=`<text x="${xB+bw/2}" y="${yb-bh-6}" text-anchor="middle" style="fill:${d.col};font:900 13px var(--fnum)">${f1(tot-ng)}</text>`;
   // Tippflächen: eigener Balken = zurück, Gegnerbalken (nur Ansicht a) = Seite wechseln
-  s+=`<rect data-ddbar="1" x="${xB-6}" y="${top-24}" width="${bw+12}" height="${BH+30}" style="fill:transparent;cursor:pointer"/>`;
   if(d.counter&&d.flip)s+=`<rect data-ddcb="1" x="${eR?xC-3:0}" y="${top-24}" width="${cw+m+3}" height="${BH+30}" style="fill:transparent;cursor:pointer"/>`;
   const sh=eR?-(W*.42):W*.42;
-  return [`<svg class="ddsvg${anim?' anim':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="--ddx:${sh}px">${s}</svg><div class="ddlabs${anim?' anim':''}">${lab}</div>`,H];
+  return [`<svg class="ddsvg${anim?' anim':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="--ddx:${sh}px">${s0}${s}</svg><div class="ddlabs${anim?' anim':''}">${lab}</div>`,H];
 }
 
 function ddRender(card,st,anim){
@@ -3742,8 +3752,8 @@ function ddRender(card,st,anim){
   drive.classList.add('ddon');let box=drive.querySelector(':scope>.ddet');
   if(!box){box=document.createElement('div');box.className='ddet';drive.appendChild(box)}
   const W=box.clientWidth||drive.clientWidth-16,[html,H]=ddDraw(d,W,ddHeight(drive),anim);box.style.height=H+'px';
-  const eR=d.edge==='R',cr=d.chrono?`<button class="ddch ${eR?'l':'r'}" data-ddch="1">${st.chrono?L('Nach Stat','By stat'):L('Chronologisch','Chronological')}</button>`:'';
-  box.innerHTML=`<div class="ddhd"><span class="tsp">${esc(d.title)}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}`;
+  const eR=d.edge==='R',cr=d.chrono?`<button class="ddch ${eR?'l':'r'}" data-ddch="1" style="--c:${d.col}">${st.chrono?L('Stats','Stats'):L('Chron.','Chron.')}</button>`:'';
+  box.innerHTML=`<div class="ddhd"><span class="tsp">${esc(d.title)}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button><button class="ddbk ${eR?'r':'l'}" data-ddbk="1" aria-label="${L('Zurück','Back')}">←</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}`;
 }
 function ddOpen(card,st){
   const was=DDET;DDET=st;const drive=card.querySelectorAll('.drives2>.drive')[st.di];
@@ -3757,7 +3767,7 @@ function ddOpen(card,st){
 function ddClose(){if(!DDET)return;const card=ddCard(DDET.mk);DDET=null;
   if(card)card.querySelectorAll('.drives2>.drive.ddon').forEach(dv=>{const b=dv.querySelector(':scope>.ddet');if(b){b.classList.add('out');setTimeout(()=>{b.remove();dv.classList.remove('ddon')},170)}else dv.classList.remove('ddon')})}
 function ddBack(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null;return}
-  if(DDET.mode==='b'&&DDET.from==='a'){ddOpen(card,{...DDET,mode:'a',pn:null,chrono:false,chi:null,from:null});return}
+  if(DDET.mode==='b'&&DDET.kind==='flow'){ddOpen(card,{...DDET,mode:'a',pn:null,chrono:false,chi:null,from:null});return}
   ddClose()}
 function ddRestore(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null;return}ddRender(card,DDET,false)}
 
@@ -3775,8 +3785,10 @@ function ddClick(e){
   if(box){if(e.target.closest('[data-ddx]')){ddClose();return true}
     if(e.target.closest('[data-ddch]')){ddChrono();return true}
     if(e.target.closest('[data-ddcb]')&&DDET&&DDET.mode==='a'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,side:DDET.side==='L'?'R':'L'});return true}
-    if(e.target.closest('[data-ddbar]')){ddBack();return true}
-    const it=e.target.closest('[data-ddp]');if(it&&DDET&&DDET.mode==='a'&&DDET.kind==='flow'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,mode:'b',pn:it.dataset.ddp,from:'a',chrono:false,chi:null});return true}
+    if(e.target.closest('[data-ddbk]')){ddBack();return true}
+    const it=e.target.closest('[data-ddp]');
+    if(DDET&&DDET.mode==='b'&&(e.target.closest('[data-ddbar],.ddseg,.ddsvg rect')||it)){{const card=ddCard(DDET.mk),d=card&&ddData(card,{...DDET,chrono:false});if(d&&d.chrono)ddChrono()}return true}
+    if(it&&DDET&&DDET.mode==='a'&&DDET.kind==='flow'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,mode:'b',pn:it.dataset.ddp,from:'a',chrono:false,chi:null});return true}
     return true}
   const card=e.target.closest('.card.mu');if(!card)return false;
   const drive=e.target.closest('.drives2>.drive');if(!drive)return false;const di=[...drive.parentNode.children].indexOf(drive);

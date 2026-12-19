@@ -21,6 +21,10 @@ import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js
 import { BrowserSource } from './browsersource.js';
 import { leagueSig } from '../src/sig.js';
 
+/** Beta-Testumgebung (/beta/ oder ?ux2=1): neue Bedienung zum Ausprobieren, es wird nichts gespeichert */
+const UX2 = /\/beta\//.test(location.pathname) || /[?&]ux2=1/.test(location.search);
+if (UX2) { document.documentElement.classList.add('ux2'); (globalThis as any).UX2 = true; }
+
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];
 const KEY = 'ffl-liga', A = 'https://api.sleeper.app/v1';
 const ls = {
@@ -551,7 +555,7 @@ async function run() {
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},
-          cloud: { rid: status!.roster_id!, save: async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
+          cloud: { rid: status!.roster_id!, save: UX2 ? async () => null : async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
       } else void openEditor({ ...common, store: loadStore(), saveStore: s => ls.set(storeKey(), JSON.stringify(s)) });
       markNav(true); scrollTo(0, 0);
     };
@@ -589,12 +593,16 @@ function activateBar(open: () => void) {
 /** Leiste für Gäste: Wer die Liga ohne eigenes Team sieht, erfährt das klar und kommt mit einem Tipp zur Anmeldung */
 function guestBar(signedIn: boolean, open: () => void) {
   if (document.getElementById('ffl-act')) return;
+  (globalThis as any).fflLogin = open;
+  try { if (UX2 && !signedIn && sessionStorage.getItem('ffl-guest-x')) return; } catch { /* egal */ }
   const d = document.createElement('div'); d.id = 'ffl-act';
   const paint = () => {
     d.innerHTML = signedIn
       ? `<span class="gt">${T('Du bist angemeldet, aber in dieser Liga noch keinem Team zugeordnet. Öffne den Liga-Link deines Commissioners, um dein Team zu wählen.', 'You are signed in but not assigned to a team in this league. Open your commissioner\'s league link to pick your team.')}</span>`
+      : UX2 ? `<span class="gt">${T('Gast-Ansicht', 'Guest view')}</span><button type="button">${T('Anmelden', 'Sign in')}</button><button type="button" class="x" aria-label="${T('Ausblenden', 'Hide')}">×</button>`
       : `<span class="gt">${T('Gast-Ansicht – du bist nicht angemeldet.', 'Guest view – you are not signed in.')}</span><button type="button">${T('Anmelden', 'Sign in')}</button>`;
-    d.querySelector('button')?.addEventListener('click', open);
+    d.querySelector('button:not(.x)')?.addEventListener('click', open);
+    d.querySelector('button.x')?.addEventListener('click', () => { d.remove(); document.body.classList.remove('ffl-actpad'); try { sessionStorage.setItem('ffl-guest-x', '1'); } catch { /* egal */ } });
   };
   paint(); window.addEventListener('ffl-lang', paint);
   document.body.appendChild(d); document.body.classList.add('ffl-actpad');

@@ -25,7 +25,7 @@ function render(){if(!window.__ready)return;CW=null;
   document.documentElement.dataset.look=state.look;document.documentElement.lang=LANG;
   {const g=$('#gear');if(g){g.title=g.ariaLabel=L('Einstellungen','Settings')}const px=document.querySelector('.pop-x');if(px)px.ariaLabel=L('Schließen','Close')}
   document.querySelectorAll('.looks button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===state.look)));
-  let v=(location.hash||'#woche').slice(1);if(!V[v]||v==='hub')v='woche';
+  let v=(location.hash||'#woche').slice(1);if(UX2){const m=/^statistiken(?:\/(\d+))?$/.exec(v);UXSTATD=!!(m&&m[1]);if(UXSTATD){state.sp=+m[1]-1;v='statistiken'}}if(!V[v]||v==='hub')v='woche';
   $('#crumb').innerHTML=crumb(v);
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   document.documentElement.lang=LANG;

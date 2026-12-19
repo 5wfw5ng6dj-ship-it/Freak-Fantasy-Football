@@ -10,6 +10,7 @@ function focusCard(mk,open){
   return el;
 }
 function afterRender(){
+  if(typeof uxAfter==='function')setTimeout(uxAfter,0);
   if(typeof ddRestore==='function')setTimeout(ddRestore,0);
   if(!RESTORE&&FOCUSME&&location.hash==='#woche'){const id=Object.values(T).find(t=>t.mgr===ME)?.id;const c=id==null?null:[...document.querySelectorAll('.card.mu[data-mk]')].find(c=>c.dataset.mk.split('-').includes(String(id)));if(c){FOCUSME=false;RESTORE={mk:c.dataset.mk,flash:true,me:true}}}
   if(!RESTORE)return;const r=RESTORE;RESTORE=null;

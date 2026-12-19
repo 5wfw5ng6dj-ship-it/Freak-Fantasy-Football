@@ -45,7 +45,7 @@ function kickW(me,op,r,flip,kst,pp,anim){
   const ocol=(TCOL[state.look]||TCOL.silver)[flip?0:1],st=op.st||0;
   let svg;if(ex){const [g,xG]=kGoal(dat,K,st,col,ocol,pend,id,op,!flip);svg=g+kExp(dat,col,pend,K,kst,op,ocol,st,id,false,xG)}else svg=kComp(dat,col,pend,K,kst,op,!flip,ocol,st,id,false);
   const fresh=KEV[key]&&!(FLOWLIVE&&Date.now()-(KEVT[key]||0)>60000);
-  return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${L('FG je Duell','FG per duel')}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):`<i class="ktap">${L('Tippen für mehr','Tap for more')}</i>`}</span></button>`}
+  return `<button class="kfgw kcw${ex?' kex':''}${anim?' kanim':''}" data-kc="${id}"${fresh||pend?' data-ko="1"':''}><span class="tsp">Kicker · ${esc(kName(me))}</span><span class="kfl" style="color:${col}">${f1(r.floor)}</span>${ex?`<span class="kfd">${uxGl('fgd',L('FG je Duell','FG per duel'))}</span>`:''}${svg}<span class="kinfo">${ex?(dat.timed?L('Ball antippen für Details','Tap a ball for details'):L('≈ Distanz geschätzt · Spielzeit folgt mit ESPN','≈ distance estimated · game time via ESPN')):`<i class="ktap">${L('Tippen für mehr','Tap for more')}</i>`}</span></button>`}
 
 /** Seitenbalken: Segment je Kick/PAT (Fehlschüsse als ausgeraubter Teil oben), daneben der Stops-Pfeil, der an der
  *  Oberkante der K-Punkte ansetzt und nach unten zurückzeigt; der überdeckte Teil der K-Punkte ist blasser. */
@@ -76,15 +76,15 @@ function kComp(dat,col,ghost,K,kst,op,fromL,ocol,st,uid,side){
   const W=360,X=x=>fromL?x:W-x,xg=side?246:338,yd=d=>xg-Math.min(66,d)*(side?3.45:4.75),y0=16,y1=52,yc=34;
   let o=`<rect x="${Math.min(X(yd(66)),X(xg))}" y="${y0}" width="${xg-yd(66)}" height="${y1-y0}" rx="4" style="fill:#1d9e75;fill-opacity:.09;stroke:#1d9e75;stroke-opacity:.3"/>`;
   {const a=X(yd(66)),b=X(yd(30));o+=`<rect x="${Math.min(a,b)}" y="${y0}" width="${Math.abs(b-a)}" height="${y1-y0}" style="fill:${col};fill-opacity:.07"/><line x1="${b}" y1="${y0}" x2="${b}" y2="${y1}" style="stroke:${col};stroke-dasharray:3 2"/>`}
-  for(let d=10;d<=60;d+=10){const x=X(yd(d));o+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" style="stroke:var(--mute);stroke-opacity:.25"/><text x="${x}" y="${y1+10}" text-anchor="middle" style="fill:var(--mute);font:700 8.5px var(--fnum)">${d}</text>`}
+  for(let d=10;d<=60;d+=10){const x=X(yd(d));o+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" style="stroke:var(--mute);stroke-opacity:.25"/><text x="${x}" y="${y1+10}" text-anchor="middle" style="fill:var(--mute);font:700 ${UX2?11:8.5}px var(--fnum)">${d}</text>`}
   o+=kPost(X(xg),yc+4,1);
   const ks=dat.ks.slice().sort((a,b)=>a.d-b.d);let last=-99,alt=0;
   ks.forEach(k=>{const x=X(yd(k.d));alt=Math.abs(x-last)<12?alt+1:0;last=x;o+=kBall(x,yc+(alt?(alt%2?-9:9):0),k,col,ghost)});
-  {const yp=y1+21;o+=`<text x="${X(xg)}" y="${yp+3}" text-anchor="${fromL?'end':'start'}" style="fill:var(--mute);font:800 8.5px var(--fbody)">PAT</text>`;
+  {const yp=y1+21;o+=`<text x="${X(xg)}" y="${yp+3}" text-anchor="${fromL?'end':'start'}" style="fill:var(--mute);font:800 ${UX2?11:8.5}px var(--fbody)">PAT</text>`;
     dat.xp.forEach((k,i)=>{o+=kPip(X(xg-30-i*13),yp,k,col,ghost)})}
   if(!side){const far=yd(66),res=K-st,fr=K>0?Math.max(0,Math.min(1,res/K)):0,xb=far+(xg-far)*fr,cK=ghost?'#9aa0aa':col,cS=ghost?'#9aa0aa':ocol;
     o+=`<line x1="${X(far)}" y1="${y0}" x2="${X(xb)}" y2="${y0}" style="stroke:${cK};stroke-width:3.5"/>`+(st>0?`<line x1="${X(xb)}" y1="${y0}" x2="${X(xg)}" y2="${y0}" style="stroke:${cS};stroke-width:3.5"/>`:'');
-    o+=`<circle cx="${X(xb)}" cy="${y0}" r="4" style="fill:#f2c200;stroke:var(--card,#fff);stroke-width:1"/>`+kTx(X(xb),y0-6,f1(res),'middle',res<0?'#c0392b':cK,900,9.5);
+    o+=`<circle cx="${X(xb)}" cy="${y0}" r="4" style="fill:#f2c200;stroke:var(--card,#fff);stroke-width:1"/>`+kTx(X(xb),y0-6,f1(res),'middle',res<0?'#c0392b':cK,900,UX2?12:9.5);
     return `<svg viewBox="0 0 ${W} 80" class="chart kcomp">${o}</svg>`}
   const bx=fromL?262:W-262-26;o+=kBars(dat,K,st,col,ocol,ghost,bx,4,66,uid,op);
   const tx=X(W-2),ta=fromL?'end':'start';

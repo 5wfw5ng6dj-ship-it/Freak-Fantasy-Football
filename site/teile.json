@@ -13,6 +13,7 @@
   "stile/06f-kopfzeile.css",
   "stile/06g-buttons-und-chips.css",
   "stile/07-klar.css",
+  "stile/08-ux2.css",
   "koerper.html",
   "skript/01-grundlagen.js",
   "skript/02-einstellungen-zahnrad-oben-rechts.js",
@@ -49,5 +50,6 @@
   "skript/26-karussell-grid.js",
   "skript/27-layout.js",
   "skript/28-drive-detailansicht.js",
+  "skript/29-ux2.js",
   "ende.html"
 ]

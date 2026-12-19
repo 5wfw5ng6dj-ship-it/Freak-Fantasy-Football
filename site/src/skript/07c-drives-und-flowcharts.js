@@ -71,19 +71,27 @@ function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.
 // Verlauf im Kopf bleibt fest bei 50/50; die Siegchance zeigt die schmale Linie darunter
 function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
-  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a} <em>W%</em></b></div>`}
+  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a} <em>${uxGl('wp','W%')}</em></b></div>`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};
   for(const p of side.p){const k=A[p[5]]||(!p[6]?'–':null);if(k)c[k]=(c[k]||0)+1}
   const ks=Object.keys(c);return ks.length?`<div class="hb-inj" title="${esc(side.p.filter(p=>A[p[5]]||!p[6]).map(p=>p[0]+' ('+(p[5]||L('keine Projektion','no projection'))+')').join(', '))}">${ks.map(k=>`<span>${c[k]}<i>${k}</i></span>`).join('')}</div>`:''}
 function lineup(X,Y,i){return `<details class="lu"><summary>Starting Lineup</summary>${state.look!=='vice'?`<div class="fields">${i?fieldHTML(X,Y,{swap:1}):fieldHTML(X,Y)}</div>`:`<div class="pl">${plist(X)}</div>`}</details>`}
+// R6 (Beta): je Spielzustand eine eigene Hauptzahl – vor Anpfiff Prognose, live Stand + Prognose, danach Ergebnis
+function hbState(){if(!PROG)return 'final';if(LIVEW()&&D.next&&D.next.started)return 'live';return 'pre'}
+function hbScore(g,i){const st=hbState(),r=i?g.rb:g.ra,o=i?g.ra:g.rb,mt=i?g.B.t:g.A.t,ot=i?g.A.t:g.B.t;
+  if(st==='pre'){let v=r.total,w=o.total;const q=LIVEW()&&typeof rnpOf==='function'?rnpOf(g.A.t,g.B.t):null;if(q){v=rnpTot(q,mt);w=rnpTot(q,ot)}
+    return `<div class="score ux-pre${v>w?' win':''}">${f1(v)}</div><div class="ux-lab">${L('Prognose','Projected')}</div>`}
+  if(st==='live')return `<div class="score ${r.total>o.total?'win':''}">${f1(r.total)}</div>${liveProjLine(g,i)}`;
+  const c=g.w===-1?'t':g.w===i?'w':'l';return `<div class="score ${g.w===i?'win':''}">${f1(r.total)}</div><span class="ux-res ${c}">${c==='t'?L('Unentschieden','Tie'):c==='w'?L('Sieg','Win'):L('Niederlage','Loss')}</span>`}
+function hbVs(g){const st=hbState();return `<span class="vs vsb">VS</span><span class="ux-st ${st}">${st==='pre'?L('Vor Anpfiff','Pre-game'):st==='live'?'Live':L('Endstand','Final')}</span>${st==='final'&&g.tie?`<div class="orig">${uxGl('tie','Tiebreak Offense')}</div>`:''}`}
 function card(g){
   const {A,B,ra,rb,w}=g;
   const sc=Math.max(10,...[ra,rb].flatMap(r=>r.duels.flatMap(x=>[x.O,x.D])));
   return `<div class="card mu" data-mk="${A.t}-${B.t}" style="${gradVars(g)}">${typeof weekNav==='function'?weekNav():''}${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
-   <div class="sb hbox"><div class="hb hb-a" data-sol="0" role="button" tabindex="0"><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}${injAb(A)}<span class="hb-so">Starting Offense ›</span></div>
-   <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
-   <div class="hb hb-b" data-sol="1" role="button" tabindex="0"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}${injAb(B)}<span class="hb-so">‹ Starting Offense</span></div></div>${winLine(g)}
+   <div class="sb hbox"><div class="hb hb-a" data-sol="0" role="button" tabindex="0"><div class="tm">${esc(nm(A.t))}</div>${UX2?hbScore(g,0):`<div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}`}${injAb(A)}<span class="hb-so">Starting Offense ›</span></div>
+   <div class="vsc">${UX2?hbVs(g):state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${!UX2&&g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
+   <div class="hb hb-b" data-sol="1" role="button" tabindex="0"><div class="tm">${esc(nm(B.t))}</div>${UX2?hbScore(g,1):`<div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}`}${injAb(B)}<span class="hb-so">‹ Starting Offense</span></div></div>${winLine(g)}
    <div class="drives2">${(FLOWHALF=Math.max(flowHalf(ra,false),flowHalf(rb,true)),FLOWMX=Math.max(flowMax(ra,false),flowMax(rb,true)),'')}${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}${(FLOWHALF=0,FLOWMX=0,'')}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }

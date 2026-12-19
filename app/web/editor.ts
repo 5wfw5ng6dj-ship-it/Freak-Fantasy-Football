@@ -422,7 +422,7 @@ export async function openEditor(o: {
 
   /** Automatisch speichern (Server oder Browser), kurz nach jeder Änderung; keine Neuberechnung währenddessen */
   let timer: ReturnType<typeof setTimeout> | null = null, inflight: Promise<void> | null = null, saving = false, saveErr = '', hasErr = false;
-  const stText = () => saveErr || (saving || timer ? T('Speichert …', 'Saving …') : hasErr ? T('Nicht gespeichert – erst den Hinweis oben beheben', 'Not saved – fix the issue above first') : T('✓ Änderungen werden automatisch gespeichert', '✓ Changes are saved automatically'));
+  const stText = () => (document.documentElement.classList.contains('ux2') && !saveErr) ? T('Beta: Änderungen gelten nur in dieser Ansicht – es wird nichts gespeichert', 'Beta: changes apply to this view only – nothing is saved') : saveErr || (saving || timer ? T('Speichert …', 'Saving …') : hasErr ? T('Nicht gespeichert – erst den Hinweis oben beheben', 'Not saved – fix the issue above first') : T('✓ Änderungen werden automatisch gespeichert', '✓ Changes are saved automatically'));
   const setSt = () => { const s = root.querySelector('#ffe-st'); if (s) { s.className = 'ast' + (saveErr ? ' bad' : saving || timer ? ' busy' : ''); s.textContent = stText(); } };
   async function saveOnce(): Promise<void> {
     if (rid == null || !dirty() || hasErr) return;

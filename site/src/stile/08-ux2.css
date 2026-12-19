@@ -1,0 +1,94 @@
+/* ---------- UX-Umbau (Beta): gilt nur mit html.ux2 ---------- */
+/* R1 untere Navigation; die obere Reiterleiste entfällt */
+html.ux2 #nav{display:none!important}
+html.ux2 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+#uxnav{display:none}
+html.ux2 #uxnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:99980;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.06)}
+html.ux2 #uxnav .uxn{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px!important;margin:0!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:var(--mute)!important;text-decoration:none!important;font:700 11px/1.15 Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.ux2 #uxnav .uxn span{white-space:nowrap}
+html.ux2 #uxnav .uxn.on{color:var(--acc,#e0142a)!important;background:color-mix(in srgb,var(--acc,#e0142a) 10%,transparent)!important}
+html.ux2 #uxnav .uxdot{position:absolute;top:7px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e0142a;box-shadow:0 0 0 2px var(--card)}
+html.ux2 #uxnav .uxdot[hidden]{display:none}
+/* „Mehr“-Blatt */
+#uxmore{position:fixed;inset:0;z-index:99995}
+#uxmore .uxm-bg{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+#uxmore .uxm-sheet{position:absolute;left:0;right:0;bottom:0;max-height:80vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:8px 12px calc(84px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease}
+#uxmore.on .uxm-bg{opacity:1}#uxmore.on .uxm-sheet{transform:none}
+#uxmore .uxm-grip{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+#uxmore .grp{background:var(--card);border-radius:14px;margin:0 0 10px;overflow:hidden}
+#uxmore .it{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:10px 16px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;text-decoration:none!important;text-align:left;font:400 15px Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+#uxmore .grp .it:last-child{border-bottom:0!important}
+#uxmore .it .tx{display:flex;flex-direction:column;gap:2px}#uxmore .it b{font-weight:700}#uxmore .it small{color:var(--mute);font-size:12.5px}
+#uxmore .chev{color:var(--mute);font-size:20px}
+/* Beta-Kennzeichen */
+html.ux2 #uxbeta{display:inline-flex;align-items:center;margin-left:8px;padding:2px 7px;border-radius:999px;background:#e0142a;color:#fff!important;font:800 10.5px/1.4 Inter,system-ui,sans-serif;letter-spacing:.08em;text-decoration:none;vertical-align:middle}
+html.ux2 .hrow{align-items:center}
+/* R3 kompakte Gast-Zeile über der Navigation */
+html.ux2 #ffl-act{bottom:calc(70px + env(safe-area-inset-bottom))!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:6px 6px 6px 14px!important;border-radius:14px!important;background:var(--card)!important;color:var(--ink)!important;box-shadow:0 4px 18px rgba(0,0,0,.14)!important;pointer-events:auto!important}
+html.ux2 #ffl-act .gt{flex:1;font:600 13px/1.3 Inter,system-ui,sans-serif!important;color:var(--ink)!important;background:none!important;padding:0!important;box-shadow:none!important;text-align:left!important}
+html.ux2 #ffl-act button{width:auto!important;min-height:36px!important;padding:6px 14px!important;margin:0!important;border-radius:999px!important;font:700 13px Inter,system-ui,sans-serif!important}
+html.ux2 #ffl-act button.x{min-width:36px!important;padding:0!important;background:none!important;color:var(--mute)!important;border:0!important;box-shadow:none!important;font-size:20px!important}
+html.ux2 body.ffl-actpad{padding-bottom:calc(130px + env(safe-area-inset-bottom))!important}
+/* R8 Matchup-Leiste statt Punkte */
+html.ux2 .cardots{display:none!important}
+#uxms{display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#uxms::-webkit-scrollbar{display:none}
+#uxms .uxm{flex:0 0 auto;display:grid!important;grid-template-columns:auto;justify-items:center;gap:0;min-width:92px;max-width:120px;min-height:48px;padding:5px 10px!important;margin:0!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--card)!important;box-shadow:none!important;color:var(--ink)!important;font:600 11.5px/1.25 Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+#uxms .uxm b{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+#uxms .uxm i{font-style:normal;color:var(--mute);font-size:11px}
+#uxms .uxm.me{border-color:#e0142a!important}
+#uxms .uxm.on{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+#uxms .uxm.on i{color:var(--card);opacity:.8}
+/* R8 Woche per Tipp: Beschriftung als Knopf erkennbar */
+html.ux2 .wkl::after{content:" ▾";font-size:.8em}
+/* R7 Glossar */
+.uxgl{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.uxglr a{font-weight:700}
+.uxbtn{min-height:44px;padding:10px 22px;border-radius:999px;border:0;background:#e0142a;color:#fff;font:700 15px Inter,system-ui,sans-serif}
+/* R6 Spielzustände im Kopf-Kasten */
+html.ux2 .card.mu .hbox .ux-lab{font:italic 600 12px Inter,system-ui,sans-serif;color:var(--mute);margin-top:-2px}
+html.ux2 .card.mu .hbox .ux-res{display:inline-block;margin-top:2px;padding:2px 10px;border-radius:999px;font:800 11.5px Inter,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+html.ux2 .card.mu .hbox .ux-res.w{background:rgba(19,168,151,.16);color:#0b7d6f}
+html.ux2 .card.mu .hbox .ux-res.l{background:rgba(120,120,120,.14);color:var(--mute)}
+html.ux2 .card.mu .hbox .ux-res.t{background:rgba(120,120,120,.14);color:var(--ink)}
+html.ux2 .card.mu .hbox .ux-st{font:800 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+html.ux2 .card.mu .hbox .ux-st.live{color:#e0142a}
+html.ux2 .card.mu .hbox .ux-st.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e0142a;margin-right:5px;vertical-align:1px;animation:uxpulse 1.6s infinite}
+@keyframes uxpulse{50%{opacity:.25}}
+/* R5 Tap-Ziele mindestens 44 px */
+html.ux2 .tbl td a,html.ux2 table a{display:inline-block;min-height:32px;line-height:32px}
+html.ux2 .tbl tr[data-uxrow],html.ux2 table tr[data-uxrow]{cursor:pointer}
+html.ux2 .wka,html.ux2 .wkl{min-height:40px!important;min-width:40px}
+html.ux2 .hb .hb-so{display:inline-block;padding:6px 0}
+/* R4 Lesbarkeit: kleinste Texte anheben */
+html.ux2 .card.mu .hbox .hb-inj{font-size:12px}
+html.ux2 .lproj{font-size:12.5px!important}
+html.ux2 .wpl b{font-size:11px!important}
+/* R16 lange Namen zweizeilig statt abgeschnitten */
+html.ux2 button.troster .tn{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.2}
+/* R9 Statistik-Liste */
+html.ux2 .uxlist{background:var(--card);border-radius:14px;overflow:hidden;margin:8px 0 16px}
+html.ux2 .uxli{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+html.ux2 .uxli:last-child{border-bottom:0}
+html.ux2 .uxli .n{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg);font:800 12px Inter,system-ui,sans-serif;color:var(--mute)}
+html.ux2 .uxli .tx{flex:1;display:flex;flex-direction:column;gap:2px}html.ux2 .uxli b{font:700 15px Inter,system-ui,sans-serif}html.ux2 .uxli small{color:var(--mute);font-size:12.5px;line-height:1.35}
+html.ux2 .uxli .chev{color:var(--mute);font-size:20px}
+html.ux2 .uxstnav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font:700 13px Inter,system-ui,sans-serif;color:var(--mute)}
+html.ux2 .uxback{display:inline-flex;align-items:center;min-height:40px;font:700 14px Inter,system-ui,sans-serif;color:var(--ink);text-decoration:none}
+html.ux2 .stabs,html.ux2 .rdots{display:none!important}
+html.ux2 .snav{justify-content:space-between}
+html.ux2 .uxpl{width:100%;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;text-align:left;font:inherit!important;text-transform:none!important;letter-spacing:0!important;margin:0!important}
+html.ux2 .uxpl .n{flex:0 0 34px!important;border-radius:8px!important;font-size:11px!important}
+html.ux2 .uxpl .v{font:800 14px Inter,system-ui,sans-serif;color:var(--ink)}
+html.ux2 .uxleg{margin:-4px 4px 16px;font:500 12.5px/1.5 Inter,system-ui,sans-serif;color:var(--mute)}
+html.ux2 .dgrid tbody tr{cursor:pointer}
+html.ux2 .dgrid tbody td{padding-top:10px!important;padding-bottom:10px!important}
+/* R12 Platzhalter */
+.uxsk{padding:8px 0}.uxsk i,.uxsk-card>div{display:block;border-radius:12px;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--line) 40%,transparent) 50%,var(--line) 100%);background-size:200% 100%;animation:uxsk 1.3s linear infinite}
+.uxsk-strip{display:flex;gap:6px;margin:0 0 10px}.uxsk-strip i{width:100px;height:46px}
+.uxsk-card{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.uxsk-wk{height:22px;width:50%;margin:0 auto}.uxsk-hb{height:150px}.uxsk-ln{height:8px}.uxsk-dr{height:220px}
+.uxsk-t{text-align:center;color:var(--mute);font:600 13px Inter,system-ui,sans-serif;margin:14px 0}
+@keyframes uxsk{to{background-position:-200% 0}}
+html.ux2 .card.mu .wkn .wka,html.ux2 .card.mu .wkn .wkl{min-height:40px!important;min-width:40px!important;display:inline-flex!important;align-items:center;justify-content:center}
+html.ux2 #uxbeta{min-height:28px;padding:4px 10px}

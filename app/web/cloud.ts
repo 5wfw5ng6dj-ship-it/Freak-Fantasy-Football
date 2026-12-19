@@ -6,7 +6,7 @@ import type { ScoringOverride } from '../src/scoring.js';
  */
 import type { Lineups } from '../src/lineup.js';
 import type { OLPick } from '../src/olpick.js';
-import { tr } from './i18n.js';
+import { tr, T } from './i18n.js';
 
 export interface SbLike {
   auth: {
@@ -58,6 +58,8 @@ export class Cloud {
   /** Code und Link per E-Mail; create = false legt kein neues Konto an (Passwort vergessen). */
   async signIn(email: string, create = true) {
     const u = new URL(location.href); u.hash = '';
+    // Ansicht merken: der Anmelde-Link verliert den #-Teil (Beta stellt sie danach wieder her)
+    try { if (location.hash && !/access_token|error=/.test(location.hash)) localStorage.setItem('ffl-ret', location.hash); } catch { /* egal */ }
     const { error } = await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: u.toString(), shouldCreateUser: create } });
     return msg(error);
   }
@@ -93,6 +95,8 @@ export class Cloud {
   async myLeagues(): Promise<{ league_id: string; name: string; roster_id: number | null; commish: boolean }[]> { const r = await this.call<any[]>('my_leagues', {}); return Array.isArray(r.data) ? r.data : []; }
 
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
+    // Beta-Testumgebung: schreibende Aufrufe gehen nie an den Server
+    if ((globalThis as any).UX2 && /^(save_|set_|claim_|takeover_|move_|remove_|revoke_|delete_)/.test(fn)) return { data: null, error: T('Beta-Testumgebung: Hier wird nichts gespeichert.', 'Beta test environment: nothing is saved here.') };
     const { data, error } = await this.sb.rpc(fn, args);
     return { data: data as T, error: msg(error) };
   }

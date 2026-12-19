@@ -329,3 +329,4 @@ html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
 html .card.mu .ddet .ddbk{position:absolute;top:2px;z-index:3;width:32px!important;height:32px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important;cursor:pointer;font:700 22px/1 var(--fbody,Inter)!important;color:var(--ink)!important}
 html .card.mu .ddet .ddbk.r{right:34px}html .card.mu .ddet .ddbk.l{left:34px}
 html .card.mu .ddet .ddch{top:5px;padding:5px 11px!important;border-radius:999px!important;background:var(--c)!important;color:#fff!important;text-decoration:none!important;font:800 11px var(--fbody,Inter)!important;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.25)!important}
+.card.mu .ddet .ddhd .ddpl{pointer-events:auto;cursor:pointer}

@@ -39,7 +39,7 @@ function ddData(card,st){
 }
 /** Ansicht b: Spieler-Balken mit Einzel-Stats (oder chronologisch) */
 function ddPlayer(p,v,pe,col,edge,st){
-  const base={title:`${short(p[0])} · ${f1(v)}`,col,edge,chrono:!pe,chp:p,total:Math.max(0,v)};
+  const base={title:`${short(p[0])} · ${f1(v)}`,pname:p[8]==='ol'||p[0]==='Kicker'?null:p[0],col,edge,chrono:!pe,chp:p,total:Math.max(0,v)};
   if(st.chrono&&st.chi)return {...base,items:st.chi.map((x,i)=>({key:'c'+i,name:x.l,v:x.v,sub:x.c||''}))};
   const it=(p[7]||[]).filter(x=>x[2]).map((x,i)=>({key:'s'+i,name:slab(x[0]),v:x[2],sub:x[1]!=null?cnt(x[1])+'×':''}));
   return {...base,items:it.length?it:[{key:'pj',name:pe?L('Projektion','Projection'):L('Keine Stats','No stats'),v:Math.max(0,v),pe,sub:pe?L('Spiel noch nicht begonnen','Game not started'):''}]};
@@ -98,7 +98,7 @@ function ddRender(card,st,anim){
   if(!box){box=document.createElement('div');box.className='ddet';drive.appendChild(box)}
   const W=box.clientWidth||drive.clientWidth-16,[html,H]=ddDraw(d,W,ddHeight(drive),anim);box.style.height=H+'px';
   const eR=d.edge==='R',cr=d.chrono?`<button class="ddch ${eR?'l':'r'}" data-ddch="1" style="--c:${d.col}">${st.chrono?L('Stats','Stats'):L('Chron.','Chron.')}</button>`:'';
-  box.innerHTML=`<div class="ddhd"><span class="tsp">${esc(d.title)}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button><button class="ddbk ${eR?'r':'l'}" data-ddbk="1" aria-label="${L('Zurück','Back')}">←</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}`;
+  box.innerHTML=`<div class="ddhd"><span class="tsp${d.pname?' ddpl':''}"${d.pname?` data-player="${esc(d.pname)}" role="link"`:''}>${esc(d.title)}${d.pname?' ›':''}</span></div><button class="ddx ${eR?'r':'l'}" data-ddx="1" aria-label="${L('Schließen','Close')}">×</button><button class="ddbk ${eR?'r':'l'}" data-ddbk="1" aria-label="${L('Zurück','Back')}">←</button>${cr}${st.load?`<p class="ddload">${L('Lade Play-by-Play von ESPN …','Loading play-by-play from ESPN …')}</p>`:''}${st.err?`<p class="ddload">${esc(st.err)}</p>`:''}${html}`;
 }
 function ddOpen(card,st){
   const was=DDET;DDET=st;const drive=card.querySelectorAll('.drives2>.drive')[st.di];
@@ -114,7 +114,8 @@ function ddClose(){if(!DDET)return;const card=ddCard(DDET.mk);DDET=null;
 function ddBack(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null;return}
   if(DDET.mode==='b'&&DDET.kind==='flow'){ddOpen(card,{...DDET,mode:'a',pn:null,chrono:false,chi:null,from:null});return}
   ddClose()}
-function ddRestore(){if(!DDET)return;const card=ddCard(DDET.mk);if(!card){DDET=null;return}ddRender(card,DDET,false)}
+function ddRestore(){if(!DDET)return;if((location.hash||'#woche')!=='#woche'){if(!DDET.ret)DDET=null;return}const card=ddCard(DDET.mk);if(!card){DDET=null;return}ddRender(card,DDET,false);
+  if(DDET.ret){DDET.ret=0;const dv=card.querySelectorAll('.drives2>.drive')[DDET.di],h=document.querySelector('header'),hb=h&&/sticky|fixed/.test(getComputedStyle(h).position)?h.getBoundingClientRect().bottom:0;if(dv)setTimeout(()=>window.scrollTo({top:Math.max(0,dv.getBoundingClientRect().top+scrollY-hb-4)}),60)}}
 
 async function ddChrono(){const st=DDET;if(!st)return;const card=ddCard(st.mk);if(!card)return;
   if(st.chrono){DDET={...st,chrono:false,chi:null,err:null};ddRender(card,DDET,false);return}
@@ -126,7 +127,7 @@ async function ddChrono(){const st=DDET;if(!st)return;const card=ddCard(st.mk);i
 /** Klicks im Spieltag: true = erledigt (dann kein Pop-up) */
 function ddClick(e){
   if(state.look!=='silver')return false;
-  const box=e.target.closest('.ddet');
+  const box=e.target.closest('.ddet');if(box&&e.target.closest('[data-player]')){if(DDET)DDET.ret=1;return false}
   if(box){if(e.target.closest('[data-ddx]')){ddClose();return true}
     if(e.target.closest('[data-ddch]')){ddChrono();return true}
     if(e.target.closest('[data-ddcb]')&&DDET&&DDET.mode==='a'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,side:DDET.side==='L'?'R':'L'});return true}

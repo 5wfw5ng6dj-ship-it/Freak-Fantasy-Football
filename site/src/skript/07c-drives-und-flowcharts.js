@@ -65,8 +65,14 @@ function warn(side){
   return (bad.length?`<div class="inj" title="${esc(bad.map(p=>p[0]+(p[5]?' ('+p[5]+')':L(' (keine Projektion)',' (no projection)'))).join(', '))}">${bad.length} ${L('Starter fällt aus/ohne Projektion','starter(s) out/without projection')}</div>`:'')+(q.length?`<div class="orig">${q.length} ${L('fraglich','questionable')}</div>`:'');
 }
 // Kopf-Kasten: Übergang Rot→Türkis je Siegchance des linken Teams (5 % … 95 %), nur aus der Wochenprognose (live: Hochrechnung) (sicherer Sieg 75 %, sichere Niederlage 25 %)
-function gradVars(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.w===1?0:.5):LIVEW()?winChance(g,g.A.t,true):PHI((g.ra.total-g.rb.total)/(sd*Math.SQRT2))}catch(e){}if(!(p>=0&&p<=1))p=.5;
-  return `--gm:${(5+90*p).toFixed(1)}%`}
+// Siegchance des linken Teams (A): abgeschlossen 1/0, live mit Live-Stand + Restprognose, sonst Wochenprognose
+function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.w===1?0:.5):LIVEW()?winChance(g,g.A.t,true):PHI((g.ra.total-g.rb.total)/(sd*Math.SQRT2))}catch(e){}if(!(p>=0&&p<=1))p=.5;
+  return p}
+// Verlauf im Kopf bleibt fest bei 50/50; die Siegchance zeigt die schmale Linie darunter
+function gradVars(g){return '--gm:50%'}
+function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
+  return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a}</b></div>`}
+
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};
   for(const p of side.p){const k=A[p[5]]||(!p[6]?'–':null);if(k)c[k]=(c[k]||0)+1}
@@ -78,6 +84,6 @@ function card(g){
   return `<div class="card mu" data-mk="${A.t}-${B.t}" style="${gradVars(g)}">${typeof weekNav==='function'?weekNav():''}${g.lab?`<div class="polab">${esc(g.lab)}</div>`:''}
    <div class="sb hbox"><div class="hb hb-a" data-sol="0" role="button" tabindex="0"><div class="tm">${esc(nm(A.t))}</div><div class="score ${w===0?'win':''}">${f1(ra.total)}</div>${liveProjLine(g,0)}${injAb(A)}<span class="hb-so">Starting Offense ›</span></div>
    <div class="vsc">${state.look==='grid'?(PROG?`<span class="vs">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':'<span class="vs">vs</span>'):`<span class="vs vsb">VS</span>${PROG?`<span class="vsub">${(LIVEW()?'Live':L('Prognose','Forecast'))}</span>`:g.flip?'<span class="flip">Flip</span>':''}`}${g.tie?'<div class="orig">Tiebreak Offense</div>':''}</div>
-   <div class="hb hb-b" data-sol="1" role="button" tabindex="0"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}${injAb(B)}<span class="hb-so">‹ Starting Offense</span></div></div>
+   <div class="hb hb-b" data-sol="1" role="button" tabindex="0"><div class="tm">${esc(nm(B.t))}</div><div class="score ${w===1?'win':''}">${f1(rb.total)}</div>${liveProjLine(g,1)}${injAb(B)}<span class="hb-so">‹ Starting Offense</span></div></div>${winLine(g)}
    <div class="drives2">${(FLOWHALF=Math.max(flowHalf(ra,false),flowHalf(rb,true)),FLOWMX=Math.max(flowMax(ra,false),flowMax(rb,true)),'')}${drive(ra,A,B,sc,false)}${drive(rb,B,A,sc,true)}${(FLOWHALF=0,FLOWMX=0,'')}</div><button class="wfbtn vonly" data-wf="${A.t}-${B.t}">💬 ${L('Wie kam das Ergebnis zustande?','How did this score happen?')}</button></div>`;
 }

@@ -48,7 +48,7 @@ function kickW(me,op,r,flip,kst,pp,anim){
 
 /** Seitenbalken: Segment je Kick/PAT (Fehlschüsse als ausgeraubter Teil oben), daneben der Stops-Pfeil, der an der
  *  Oberkante der K-Punkte ansetzt und nach unten zurückzeigt; der überdeckte Teil der K-Punkte ist blasser. */
-function kBars(dat,K,st,col,ocol,ghost,x,yT,yB,uid){
+function kBars(dat,K,st,col,ocol,ghost,x,yT,yB,uid,so){dat=Object.assign({},dat,{pu:so&&so.pu,fd:so&&so.fd});
   const items=(dat.timed?dat.ks.concat(dat.xp).sort((a,b)=>(a.ts||0)-(b.ts||0)):dat.xp.concat(dat.ks.slice().sort((a,b)=>a.d-b.d)));
   const pos=items.filter(k=>k.v>0).reduce((s,k)=>s+k.v,0),neg=items.filter(k=>k.v<0).reduce((s,k)=>s-k.v,0),f=pos-neg>0&&K>0?K/(pos-neg):1;
   const gross=pos*f,ng=neg*f,net=gross-ng,over=Math.max(0,st-net),sc=(yB-yT)/Math.max(.1,Math.max(gross,net+over)),base=yB-over*sc,bw=14,ax=x+bw+3,aw=9;
@@ -60,7 +60,13 @@ function kBars(dat,K,st,col,ocol,ghost,x,yT,yB,uid){
   // Fehlschüsse: hohler Teil oben
   let yn=netTop;items.filter(k=>k.v<0).forEach(k=>{const h=-k.v*f*sc;o+=`<g data-kb="${esc(kInfo(k,k.d!=null))}"><rect x="${x+.5}" y="${yn-h+.5}" width="${bw-1}" height="${Math.max(.5,h-1)}" rx="1.5" style="fill:${fl};fill-opacity:.08;stroke:${fl};stroke-dasharray:2.5 2"/></g>`;yn-=h});
   // Stops-Pfeil
-  if(st>0){const yb=netTop+st*sc,ah=Math.min(8,st*sc*.6);o+=`<path d="M${ax},${netTop} L${ax+aw},${netTop} L${ax+aw},${yb-ah} L${ax+aw/2},${yb} L${ax},${yb-ah} Z" style="fill:${oc};opacity:.9"/>`}
+  if(st>0){const yb=netTop+st*sc,ah=Math.min(8,st*sc*.6),ar=`M${ax},${netTop} L${ax+aw},${netTop} L${ax+aw},${yb-ah} L${ax+aw/2},${yb} L${ax},${yb-ah} Z`;
+    // ein Segment je erzwungenem Punt (blasser) bzw. 4th-Down-Stop (kräftig), angetippt mit Info
+    const u=[],add=(n,w,lab,op2)=>{let r=n;while(r>1e-6){const p=Math.min(1,r);u.push({v:p*w,lab,op:op2,part:p<1});r-=p}};
+    if(dat.pu!=null||dat.fd!=null){add(dat.pu||0,STW.pu,L('Erzwungener Punt','Forced punt'),.55);add(dat.fd||0,STW.fd,L('4th-Down-Stop','4th-down stop'),1)}else u.push({v:st,lab:'Stops',op:.9});
+    const tot=u.reduce((s,x)=>s+x.v,0)||1;let yy=netTop,ss='';
+    u.forEach((x,i)=>{const h=(yb-netTop)*x.v/tot;ss+=`<g data-kb="${esc(`${x.lab}${x.part?L(' (anteilig)',' (partial)'):''} · −${f1(x.v)}`)}"><rect x="${ax-1}" y="${yy}" width="${aw+2}" height="${h}" style="fill:${oc};opacity:${x.op}"/>${i?`<line x1="${ax}" y1="${yy}" x2="${ax+aw}" y2="${yy}" style="stroke:var(--card,#fff);stroke-width:1.2"/>`:''}</g>`;yy+=h});
+    o+=`<defs><clipPath id="kcs${uid}"><path d="${ar}"/></clipPath></defs><g clip-path="url(#kcs${uid})">${ss}</g>`}
   if(over>0)o+=`<line x1="${x-3}" y1="${base}" x2="${ax+aw+2}" y2="${base}" style="stroke:var(--mute);stroke-opacity:.6"/>`;
   return o}
 
@@ -75,9 +81,9 @@ function kComp(dat,col,ghost,K,kst,op,fromL,ocol,st,uid){
   ks.forEach(k=>{const x=X(yd(k.d));alt=Math.abs(x-last)<12?alt+1:0;last=x;o+=kBall(x,yc+(alt?(alt%2?-9:9):0),k,col,ghost)});
   {const yp=y1+21;o+=`<text x="${X(xg)}" y="${yp+3}" text-anchor="${fromL?'end':'start'}" style="fill:var(--mute);font:800 8.5px var(--fbody)">PAT</text>`;
     dat.xp.forEach((k,i)=>{o+=kPip(X(xg-30-i*13),yp,k,col,ghost)})}
-  const bx=fromL?262:W-262-26;o+=kBars(dat,K,st,col,ocol,ghost,bx,4,62,uid);
+  const bx=fromL?262:W-262-26;o+=kBars(dat,K,st,col,ocol,ghost,bx,4,66,uid,op);
   const tx=X(W-2),ta=fromL?'end':'start';
-  o+=`<text x="${tx}" y="${y0+10}" text-anchor="${ta}" style="fill:${col};font:900 15px var(--fnum)">K ${f1(K)}</text><text x="${tx}" y="${y0+24}" text-anchor="${ta}" style="fill:var(--mute);font:800 9px var(--fbody)">Stops ${kst}</text><text x="${tx}" y="${y0+35}" text-anchor="${ta}" style="fill:var(--mute);font:600 8.5px var(--fbody)">DEF ${esc(op.def||'–')}</text>`;
+  o+=`<text x="${tx}" y="${y0+10}" text-anchor="${ta}" style="fill:${col};font:900 15px var(--fnum)">K ${f1(K)}</text><text x="${tx}" y="${y0+25}" text-anchor="${ta}" style="fill:var(--mute);font:800 9px var(--fbody)">Stops ${kst} · ${esc(op.def||'–')}</text>${kStopTxt(op,tx,y0+37,ta)}`;
   return `<svg viewBox="0 0 ${W} 72" class="chart kcomp">${o}</svg>`}
 
 /** Aufgeklappt: Distanz senkrecht (Tor oben), Zeit waagerecht Q1–Q4 (OT bei Bedarf), PAT-Spur unten, Balken rechts */
@@ -93,10 +99,11 @@ function kExp(dat,col,ghost,K,kst,op,ocol,st,uid){
   g+=`<text x="${xa-5}" y="${yB+20}" text-anchor="end" style="fill:var(--mute);font:800 8.5px var(--fbody)">PAT</text>`;
   dat.xp.forEach((k,i)=>{g+=kPip(dat.timed?xt(k.ts):xa+9+i*13,yB+17,k,col,ghost)});
   o+=`<g class="kti">${g}</g>`;
-  o+=kBars(dat,K,st,col,ocol,ghost,312,top+48,yB,uid);
-  o+=`<text x="${W-4}" y="${top+6}" text-anchor="end" style="fill:${col};font:900 15px var(--fnum)">K ${f1(K)}</text><text x="${W-4}" y="${top+21}" text-anchor="end" style="fill:var(--mute);font:800 9px var(--fbody)">Stops ${kst}</text><text x="${W-4}" y="${top+33}" text-anchor="end" style="fill:var(--mute);font:600 8.5px var(--fbody)">DEF ${esc(op.def||'–')}</text>`;
+  o+=kBars(dat,K,st,col,ocol,ghost,312,top+60,yB,uid,op);
+  o+=`<text x="${W-4}" y="${top+6}" text-anchor="end" style="fill:${col};font:900 15px var(--fnum)">K ${f1(K)}</text><text x="${W-4}" y="${top+21}" text-anchor="end" style="fill:var(--mute);font:800 9px var(--fbody)">Stops ${kst}</text><text x="${W-4}" y="${top+33}" text-anchor="end" style="fill:var(--mute);font:600 8.5px var(--fbody)">DEF ${esc(op.def||'–')}</text>${kStopTxt(op,W-4,top+45,'end')}`;
   return `<svg viewBox="0 0 ${W} ${H}" class="chart kx">${o}</svg>`}
 
+const kStopTxt=(op,x,y,ta)=>op.pu==null&&op.fd==null?'':`<text x="${x}" y="${y}" text-anchor="${ta}" style="fill:var(--mute);font:700 8.5px var(--fbody)">P ${cnt(op.pu||0)} · 4th ${cnt(op.fd||0)}</text>`;
 function kToggle(el,ball){const o=KREG[el.dataset.kc];if(!o)return;
   if(ball){const inf=el.querySelector('.kinfo');if(inf)inf.textContent=ball.dataset.kb;el.querySelectorAll('[data-kb].on').forEach(b=>b.classList.remove('on'));ball.classList.add('on');return}
   const open=!KEXP.has(o.ek);

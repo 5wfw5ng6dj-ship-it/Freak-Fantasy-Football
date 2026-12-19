@@ -24,7 +24,7 @@ import { leagueSig } from '../src/sig.js';
 /** Neue Bedienung aus dem UX-Audit (in der App immer an). Unter /beta/ läuft dieselbe App als Testumgebung, die nichts speichert. */
 const UX2 = true;
 const BETA = /\/beta2?\//.test(location.pathname);
-/** Beta II (/beta2/): Design-Audit Phase 1–3 (Klasse ux3), ebenfalls ohne Speichern. */
+/** Beta II (/beta2/): neue Grafiken zum Testen (Klasse ux3), ebenfalls ohne Speichern. */
 const BETA2 = /\/beta2\//.test(location.pathname);
 document.documentElement.classList.add('ux2');
 if (BETA2) document.documentElement.classList.add('ux3');
@@ -600,8 +600,6 @@ function guestBar(signedIn: boolean, open: () => void) {
   if (document.getElementById('ffl-act')) return;
   (globalThis as any).fflLogin = open;
   try { if (UX2 && !signedIn && sessionStorage.getItem('ffl-guest-x')) return; } catch { /* egal */ }
-  // Beta II (G15): Gast-Leiste nur beim ersten Besuch, danach Anmelden-Knopf in der Kopfzeile
-  try { if (BETA2 && !signedIn) { if (localStorage.getItem('ffl-guest-seen')) return; localStorage.setItem('ffl-guest-seen', '1'); } } catch { /* egal */ }
   const d = document.createElement('div'); d.id = 'ffl-act';
   const paint = () => {
     d.innerHTML = signedIn

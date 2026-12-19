@@ -62,7 +62,7 @@ function uxNavInit(){if(!UX2||document.getElementById('uxnav'))return;
   uxNavMark();
   // Beta-Kennzeichen im Kopf
   const h=document.querySelector('header .hrow h1');if(BETA&&h&&!document.getElementById('uxbeta')){const b=document.createElement('a');b.id='uxbeta';b.href='#';b.textContent=UX3?'BETA II':'BETA';b.title=L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved');b.addEventListener('click',e=>{e.preventDefault();uxBetaInfo()});h.after(b)}}
-function uxBetaInfo(){openPop(`${UX3?`<p>${L('<b>Beta II</b> zeigt alle drei Phasen aus dem Design-Audit: lesbare Schrift, klare Farben, große Tippflächen, Ergebnis-Zeilen je Duell, Punkte-Brücke und Spielverlauf.','<b>Beta II</b> shows all three phases of the design audit: readable type, clear colours, large tap targets, result rows per duel, points bridge and game flow.')}</p>`:''}<p>${L('Das ist die <b>Testumgebung</b> mit der neuen Bedienung aus dem UX-Audit. Alle Daten sind echt, aber <b>hier wird nichts gespeichert</b>: Änderungen an Aufstellung oder OL-Wahl gelten nur in dieser Ansicht.','This is the <b>test environment</b> with the new navigation from the UX audit. All data is real, but <b>nothing is saved here</b>: lineup or OL changes only apply to this view.')}</p><p><a href="${location.href.replace(/\/beta2?\//,'/app/').replace(/([?&])ux2=1&?/,'$1')}">${L('Zur Live-App','Open the live app')} ›</a></p>`,UX3?L('Beta II · Design-Audit','Beta II · design audit'):L('Beta-Testumgebung','Beta test environment'))}
+function uxBetaInfo(){openPop(`${UX3?`<p>${L('<b>Beta II</b> testet zwei neue Grafiken: den Drive-Chart je Duell im Spieltag und die Duell-Matrix in den Statistiken.','<b>Beta II</b> tests two new charts: the drive chart per duel on the matchup page and the duel matrix in the stats.')}</p>`:''}<p>${L('Das ist die <b>Testumgebung</b> mit der neuen Bedienung aus dem UX-Audit. Alle Daten sind echt, aber <b>hier wird nichts gespeichert</b>: Änderungen an Aufstellung oder OL-Wahl gelten nur in dieser Ansicht.','This is the <b>test environment</b> with the new navigation from the UX audit. All data is real, but <b>nothing is saved here</b>: lineup or OL changes only apply to this view.')}</p><p><a href="${location.href.replace(/\/beta2?\//,'/app/').replace(/([?&])ux2=1&?/,'$1')}">${L('Zur Live-App','Open the live app')} ›</a></p>`,UX3?L('Beta II · Design-Audit','Beta II · design audit'):L('Beta-Testumgebung','Beta test environment'))}
 
 // rotes Pünktchen bei „Aufstellen“: eigener Starter ist Out/IR/Doubtful in der offenen Woche
 function uxLuDot(){const d=document.querySelector('#uxnav .uxdot');if(!d)return;let bad=0;
@@ -122,7 +122,7 @@ function uxMatchMark(){const s=document.getElementById('uxms');if(!s)return;cons
 document.addEventListener('click',e=>{if(!UX2)return;const b=e.target.closest('#uxms .uxm');if(!b)return;const i=+b.dataset.i;if(typeof carGo==='function')carGo(i-CAR_I);setTimeout(uxMatchMark,350)});
 
 // nach jedem Rendern: Navigation, Pünktchen, Matchup-Leiste
-function uxAfter(){if(!UX2)return;uxNavInit();uxNavMark();uxLuDot();uxMatchStrip();if(typeof uxStatsIndex==='function')uxStatsIndex();if(typeof uxPlayerStart==='function')uxPlayerStart();if(UX3&&typeof ux3After==='function')ux3After()}
+function uxAfter(){if(!UX2)return;uxNavInit();uxNavMark();uxLuDot();uxMatchStrip();if(typeof uxStatsIndex==='function')uxStatsIndex();if(typeof uxPlayerStart==='function')uxPlayerStart()}
 
 // ===== R9: Statistik als Liste, jede Statistik mit eigener Adresse (#statistiken/3) =====
 var UXSTATD=false;

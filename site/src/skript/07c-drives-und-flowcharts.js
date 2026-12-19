@@ -71,7 +71,6 @@ function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.
 // Verlauf im Kopf bleibt fest bei 50/50; die Siegchance zeigt die schmale Linie darunter
 function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
-  if(UX3)return `<div class="wpl" style="--wp:${pc}%" role="img" aria-label="${L(`Siegchance ${a} zu ${100-a} Prozent`,`Win probability ${a} to ${100-a} percent`)}"><i></i><b>${a} : ${100-a} <em>${uxGl('wp',L('Siegchance','Win chance'))}</em></b></div>`;
   return `<div class="wpl" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"><i></i><b>${a}/${100-a} <em>${uxGl('wp','W%')}</em></b></div>`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“

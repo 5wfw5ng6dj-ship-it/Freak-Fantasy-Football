@@ -1,6 +1,6 @@
-/* ===== Beta II (ux3): Design-Audit Phase 1–3 =====
+/* ===== Beta II (ux3): neue Grafiken zum Testen =====
    Nur in der Beta-II-Variante gebaut (site/build.mjs ux3). Gilt, wenn <html> die Klasse ux3 trägt (Loader unter /beta2/).
-   G2 Mindestgröße in Grafiken · G6 Trefferflächen · G7 Beschreibung für VoiceOver · G15 Anmelden in der Kopfzeile
+   Nur die beiden neuen Grafiken; sonst gilt das Design der Live-App.
    N3 Drive-Chart auf dem Spielfeld (Spieltag) · N5 Duell-Matrix über die Saison (Statistik) */
 
 // G7 · N6: ein Satz je Duell, aus Sicht des angreifenden Teams
@@ -9,27 +9,6 @@ function ux3Satz(x){const o=x.lo,d=x.ld;
   if(!x.fg)return L(`${o} schlägt ${d} um ${f1(x.ex)}`,`${o} beats ${d} by ${f1(x.ex)}`);
   return L(`${d} stoppt ${o}, ${f1(x.O)} : ${f1(x.D)}`,`${d} stops ${o}, ${f1(x.O)} : ${f1(x.D)}`)}
 
-// G2: Text in Grafiken nie kleiner als 11 px auf dem Bildschirm · G6: Trefferflächen um kleine Grafik-Ziele
-function ux3Fix(root){root=root||document;
-  root.querySelectorAll('svg text').forEach(t=>{const svg=t.ownerSVGElement;if(!svg||svg.closest('.wheel'))return;const m=svg.getScreenCTM();if(!m||!m.a)return;
-    if(t.dataset.ux3fs==null)t.dataset.ux3fs=parseFloat(getComputedStyle(t).fontSize)||0;const fs=+t.dataset.ux3fs;if(!fs)return;
-    if(fs*m.a<10.95)t.style.fontSize=(11/m.a).toFixed(2)+'px';else if(t.style.fontSize&&t.dataset.ux3fs)t.style.fontSize=''});
-  root.querySelectorAll('svg g[data-kb]').forEach(g=>{if(g.querySelector('.ux3hit'))return;const svg=g.ownerSVGElement,m=svg&&svg.getScreenCTM();if(!m||!m.a)return;let b;try{b=g.getBBox()}catch(_){return}
-    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','ux3hit');c.setAttribute('cx',b.x+b.width/2);c.setAttribute('cy',b.y+b.height/2);c.setAttribute('r',(15/m.a).toFixed(1));c.setAttribute('style','fill:transparent;pointer-events:all');g.appendChild(c)})}
-
-// nach jedem Zeichnen: offene Flüsse wiederherstellen, Mindestgrößen, Anmelden-Knopf
-function ux3After(){if(!UX3)return;
-  requestAnimationFrame(()=>ux3Fix(document));
-  const h=document.querySelector('header .hrow');if(h&&globalThis.fflLogin&&!document.getElementById('ux3login')){const b=document.createElement('button');b.id='ux3login';b.type='button';b.setAttribute('aria-label',L('Anmelden','Sign in'));b.title=L('Anmelden','Sign in');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';b.addEventListener('click',()=>globalThis.fflLogin());const tools=h.querySelector('.tools');if(tools)tools.prepend(b);else h.appendChild(b)}}
-if(UX3){const _kt=kToggle;kToggle=function(){const r=_kt.apply(this,arguments);setTimeout(()=>ux3Fix(document),60);setTimeout(()=>ux3Fix(document),420);return r};
-  addEventListener('resize',()=>{clearTimeout(ux3After._t);ux3After._t=setTimeout(()=>ux3Fix(document),200)})}
-
-// G1: von fitNames verkleinerte Namen auf die Schrift-Skala setzen (nie unter 11 px), notfalls mit „…“
-if(UX3){const SC=[34,28,22,17,15,13,11],snapDown=px=>SC.find(s=>s<=px+.01)||11;const _fn=fitNames;
-  fitNames=function(){const r=_fn.apply(this,arguments);document.querySelectorAll('.card.mu .tm[style*="font-size"],.card.mu .atk-t[style*="font-size"],.card.mu .atk-v[style*="font-size"]').forEach(el=>{const fs=parseFloat(el.style.fontSize);if(fs)el.style.setProperty('font-size',snapDown(fs)+'px','important');if(el.scrollWidth>el.clientWidth+1){el.style.setProperty('overflow','hidden');el.style.setProperty('text-overflow','ellipsis');el.title=el.textContent}});return r}}
-
-// G11: Matrix-Regen gehört zu einem entfernten Look; in Beta II fehlt der Teil, render() ruft ihn weiter auf
-function rainSync(){}
 
 // ===== N3: Drive-Chart – jedes Duell als Drive auf dem Spielfeld =====
 // Länge des Drives = Anteil der Defense-Punkte, den die Offense überwindet (Offense ÷ Defense, höchstens 100 %).

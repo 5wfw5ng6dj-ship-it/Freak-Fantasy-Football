@@ -1,86 +1,5 @@
-/* ===== Beta II (ux3): Design-Audit Phase 1–3 =====
-   Nur in der Beta-II-Variante gebaut. Dazu rechnet site/build.mjs alle px-Schriftgrößen der übrigen Stile
-   auf 7 Stufen (11 13 15 17 22 28 34 px) in rem um und setzt die Stärken auf 400 / 600 / 800. */
-
-/* G1: aufrechte Inter für Text, drei Stärken; die kursive IF bleibt nur für Titel und große Zahlen */
-@font-face{font-family:Inter;src:url(fonts/inter-u400.woff2) format("woff2");font-weight:1 499;font-style:normal;font-display:swap}
-@font-face{font-family:Inter;src:url(fonts/inter-u600.woff2) format("woff2");font-weight:500 699;font-style:normal;font-display:swap}
-@font-face{font-family:Inter;src:url(fonts/inter-u800.woff2) format("woff2");font-weight:700 1000;font-style:normal;font-display:swap}
-html.ux3,html.ux3[data-look]{--fbody:Inter,system-ui,-apple-system,sans-serif!important;--fnum:Inter,system-ui,-apple-system,sans-serif!important;--fdisp:IF,Inter,system-ui,sans-serif;font-size:17px}
-/* iOS: Grundgröße folgt der Textgröße aus den Einstellungen (Dynamic Type) */
-@supports (font:-apple-system-body){html.ux3{font:-apple-system-body}}
-html.ux3 body{font-family:var(--fbody);font-size:1rem;font-variant-numeric:tabular-nums}
-html.ux3 body *{font-style:normal!important}
-html.ux3 :is(header h1,#app h2,.hbox .tm,.hbox .score,.dash-hero .big,.dash-hero .tm,.sb .score,.uxsl+.uxlist .n){font-family:var(--fdisp)!important;font-style:italic!important}
-html.ux3 svg text{font-variant-numeric:tabular-nums}
-
-/* G4 + G3: Farben. Türkis-Text dunkler (5,2:1 auf Weiß); Rot und Türkis nur für die Teams */
-html.ux3:not([data-mode=dark]){--k-def:#087a6e;--c2:#087a6e}
-html.ux3 #uxnav .uxn.on{color:var(--k-ink,#13161b)!important;background:var(--k-chip,#eceef1)!important}
-html.ux3 .hb-inj i{background:#b45309;color:#fff}
-html.ux3 .hb-inj i::before{content:"⚠ ";font-size:.85em}
-html.ux3 .seed.w{background:var(--k-chip-on,#13161b);color:var(--k-chip-on-ink,#fff)}
-html.ux3 .pbar,html.ux3 .pbar.c{background:linear-gradient(90deg,var(--k-sunk,#e9ebef) var(--p),transparent var(--p))!important;color:var(--k-ink)}
-html.ux3 .gd.fin{background:#9aa0aa}
-html.ux3 .card.mu .hbox .ux-st.live{color:var(--k-ink)}
-html.ux3 .card.mu .hbox .ux-st.live::before{background:#16a34a}
-html.ux3 .kfl,html.ux3 .kfl b{color:var(--k-ink)!important}
-
-/* G12: Verläufe raus, Teamfarbe als 4-px-Kante */
-html.ux3 .card.mu .hbox .hb-a,html.ux3 .card.mu .hbox .hb-b,html.ux3 .hb-a,html.ux3 .hb-b{background:none!important}
-html.ux3 .hb-a{border-left-width:4px!important}
-html.ux3 .hb-b{border-right-width:4px!important}
-html.ux3 .card.mu .sb.hbox,html.ux3 .card.mu .hbox,html.ux3 body .card.mu .drives2>.drive,html.ux3 body .card.mu .drives2>.drive:first-child,html.ux3 body .card.mu .drives2>.drive:nth-child(2){background:none!important;background-image:none!important}
-html.ux3 .drives2>.drive:first-child{border-left-width:4px!important}
-html.ux3 .drives2>.drive:nth-child(2){border-right-width:4px!important}
-
-/* G10: Bewegung reduzieren */
-@media (prefers-reduced-motion:reduce){
-  html.ux3 *,html.ux3 *::before,html.ux3 *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
-
-/* G6: Trefferflächen ≥ 44 px */
-html.ux3 .uxgl{position:relative}
-html.ux3 .uxgl::after{content:"";position:absolute;inset:-15px -10px}
-html.ux3 table td a.tm{display:inline-block;padding:13px 0}
-html.ux3 .hlu li{min-height:32px;align-items:center}
-html.ux3 .wpl{height:24px;margin:6px 2px -8px}
-html.ux3 .wpl i{top:11px}
-html.ux3 .wpl b{line-height:24px;font-size:.7647rem!important}
-html.ux3 footer a{display:inline-block;padding:12px 4px}
-
-/* G15: Anmelden in der Kopfzeile */
-html.ux3 #ux3login{width:44px;height:44px;padding:0;border:0;border-radius:22px;background:transparent;color:var(--k-ink,#13161b);cursor:pointer;display:inline-grid;place-items:center}
-html.ux3 #uxbeta{white-space:nowrap;font-size:.647rem!important;padding:2px 6px!important}
-
-html.ux3 header h1{font-size:1.18rem!important;flex-shrink:1;min-width:0}
-html.ux3 .card.mu .wpl b{left:clamp(64px,var(--wp),calc(100% - 64px))!important}
-.card.mu .ux3d{direction:ltr!important;grid-template-columns:auto minmax(0,1fr) auto!important}
-.card.mu .ux3d .ux3v{justify-self:end!important;text-align:right!important}
-.card.mu .ux3d .ux3s,.card.mu .ux3d .ux3l{text-align:left!important;justify-self:start!important}
-.card.mu .ux3d .ux3s b{display:inline!important}
-html.ux3 .drow.dhd .db{font-size:.647rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-html.ux3 body .card.mu .kfl,html.ux3 body .card.mu .tsr{font-size:1rem!important}
-html.ux3 .card.mu .hbox .score,html.ux3 .score{font-size:1.6471rem!important}
-html.ux3 header h1{font-size:1.294rem!important}
-html.ux3 #app h2{font-size:1.6471rem!important}
-html.ux3 #app h3{font-size:1.294rem!important}
-html.ux3 td.num{font-size:1rem!important}
-html.ux3 .mtag{font-size:.7647rem!important}
-html.ux3 .hintbtn{position:relative;min-width:32px;min-height:32px}
-html.ux3 .hintbtn::after{content:"";position:absolute;inset:-6px}
-html.ux3 body .wv-a .lnk,html.ux3 body .wv-d .lnk,html.ux3 body .olist .lnk{display:inline-block;padding:6px 0!important;font-size:.8824rem!important}
-html.ux3 header .hrow{position:relative}
-html.ux3 header,html.ux3 header .hrow{overflow:visible!important}
-html.ux3 #uxbeta{position:absolute!important;left:50%;bottom:-24px;font-size:.647rem!important;transform:translateX(-50%);z-index:3;margin:0!important;line-height:1.3!important;border-radius:8px!important}
-/* G4: kleine Teamfarben-Texte mit ausreichendem Kontrast (hell ≥ 4,5:1) */
-html.ux3:not([data-mode=dark]) :is(.hb-a .hb-so,.atk:not(.atk-b) .atk-s,.atk.atk-b .atk-v.on,.polab,.wkl,.wka,.lproj.ta){color:#c8102e!important}
-html.ux3:not([data-mode=dark]) :is(.hb-b .hb-so,.atk.atk-b .atk-s,.atk:not(.atk-b) .atk-v.on,.lproj.tb){color:#087a6e!important}
-html.ux3[data-mode=dark] :is(.hb-a .hb-so,.atk:not(.atk-b) .atk-s,.atk.atk-b .atk-v.on,.polab,.wkl,.wka,.lproj.ta){color:#ff5468!important}
-html.ux3 .more{color:var(--k-ink)!important}
-html.ux3 .orig{color:var(--k-mute)!important}
-html.ux3[data-mode=dark] :is(.hb-b .hb-so,.atk.atk-b .atk-s,.atk:not(.atk-b) .atk-v.on,.lproj.tb){color:#2bc6b2!important}
-html.ux3[data-mode=dark] dd{color:var(--k-mute,#9aa2ae)!important}
-html.ux3 small{font-size:max(11px,.85em)}
+/* ===== Beta II (ux3): neue Grafiken zum Testen =====
+   Nur in der Beta-II-Variante gebaut. Sonst gilt das Design der Live-App. */
 /* N3 Drive-Chart */
 html.ux3{--ux3ta:#c8102e;--ux3tb:#087a6e}
 html.ux3[data-mode=dark]{--ux3ta:#ff5468;--ux3tb:#2bc6b2}
@@ -95,8 +14,8 @@ html.ux3[data-mode=dark]{--ux3ta:#ff5468;--ux3tb:#2bc6b2}
 @keyframes ux3hl{0%{box-shadow:0 0 0 3px #f2c200}100%{box-shadow:0 0 0 3px transparent}}
 /* N5 Duell-Matrix */
 .dmwrap{overflow-x:auto;margin:6px -4px}
-.dmat{border-collapse:separate;border-spacing:2px;width:100%;font:400 .7647rem var(--fnum)}
-.dmat thead th{font:600 .7647rem var(--fbody);color:var(--k-mute);padding:4px 2px;text-align:center}
+.dmat{border-collapse:separate;border-spacing:2px;width:100%;font:400 12px var(--fnum)}
+.dmat thead th{font:600 12px var(--fbody);color:var(--k-mute);padding:4px 2px;text-align:center}
 .dmat th.dmt{text-align:left;font-weight:600;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
 .dmat th.dmt a{display:inline-block;padding:10px 0;color:inherit;text-decoration:none}
 .dmat tr.me th.dmt{color:var(--k-acc)}
@@ -109,4 +28,4 @@ html[data-mode=dark] .dmat td{background:color-mix(in srgb,#22c55e calc(6% + var
 .ux3wk li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ux3wk .sv{color:var(--k-mute)}
 .ux3wk b.neg{color:var(--ux3ta)}
-.ux3wk li small{grid-column:1/-1;margin-top:-4px;color:var(--k-mute);font-size:.7647rem}
+.ux3wk li small{grid-column:1/-1;margin-top:-4px;color:var(--k-mute);font-size:12px}

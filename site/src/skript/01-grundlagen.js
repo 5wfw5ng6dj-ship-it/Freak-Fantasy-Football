@@ -1,6 +1,6 @@
 // Neue Bedienung aus dem UX-Audit: UX2 setzt der Loader der App (immer an); BETA = Testumgebung unter /beta/, speichert nichts
 var UX2=document.documentElement.classList.contains("ux2")||/[?&]ux2=1/.test(location.search);if(UX2)document.documentElement.classList.add("ux2");
-// Beta II (/beta2/): Design-Audit Phase 1–3; Stile und Skript-Teil nur in dieser Variante (site/build.mjs ux3)
+// Beta II (/beta2/): neue Grafiken (Drive-Chart, Duell-Matrix); Stile und Skript-Teil nur in dieser Variante (site/build.mjs ux3)
 var UX3=document.documentElement.classList.contains("ux3"),UX3MX=0;
 var BETA=document.documentElement.classList.contains("ffl-beta");
 var STW={pu:.5,fd:1};

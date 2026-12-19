@@ -124,7 +124,7 @@ function vHub(forTeam){
   // eigenes Team = das dem Konto zugeordnete; ohne Konto zeigt die Übersicht den Tabellenführer (ohne Hervorhebung)
   // forTeam: nur die Matchup-Karte dieses Teams (Team-Reiter)
   const ft=forTeam!=null&&T[forTeam]?T[forTeam]:null;
-  const me0=ft?(ft.mgr===ME?ft:null):Object.values(T).find(t=>t.mgr===ME),me=ft||me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=UX3?(document.documentElement.dataset.mode==='dark'?['#ff5468','#2bc6b2']:['#c8102e','#087a6e']):TCOL.silver;
+  const me0=ft?(ft.mgr===ME?ft:null):Object.values(T).find(t=>t.mgr===ME),me=ft||me0||Object.values(T).sort((a,b)=>a.seed-b.seed)[0],n=PON(),[CM,CO]=TCOL.silver;
   const head=(href,t,attr='')=>`<a class="dh" href="${href}" ${attr}><span>${t}</span><span class="ar">›</span></a>`;
   // ---------- Dein Spiel ----------
   let hero='';

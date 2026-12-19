@@ -304,7 +304,7 @@ html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
 .card.mu .ddsvg.anim .ddseg,.card.mu .ddsvg.anim text{animation:ddslide .4s cubic-bezier(.2,.8,.2,1)}
 .card.mu .ddsvg.anim .ddrib,.card.mu .ddlabs.anim{animation:ddfade .4s ease .22s both}
 @keyframes ddslide{from{transform:translateX(var(--ddx))}to{transform:none}}
-@keyframes ddfade{from{opacity:0}to{opacity:1}}
+@keyframes ddfade{from{opacity:0}}
 .card.mu .flow [data-db]{touch-action:pan-y}
 .card.mu .ddet .ddhd{top:34px!important}
 .card.mu .ddet .ddload{top:64px!important}
@@ -326,3 +326,6 @@ html .card.mu .ddet .ddch.l{left:0}html .card.mu .ddet .ddch.r{right:0}
 .card.mu .ddet .ddl li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
 .card.mu .ddet .ddl.r li span{text-align:right}
 .card.mu .ddet .ddl li i{line-height:1}
+html .card.mu .ddet .ddbk{position:absolute;top:2px;z-index:3;width:32px!important;height:32px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;margin:0!important;cursor:pointer;font:700 22px/1 var(--fbody,Inter)!important;color:var(--ink)!important}
+html .card.mu .ddet .ddbk.r{right:34px}html .card.mu .ddet .ddbk.l{left:34px}
+html .card.mu .ddet .ddch{top:5px;padding:5px 11px!important;border-radius:999px!important;background:var(--c)!important;color:#fff!important;text-decoration:none!important;font:800 11px var(--fbody,Inter)!important;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.25)!important}

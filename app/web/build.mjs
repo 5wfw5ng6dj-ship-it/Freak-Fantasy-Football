@@ -22,20 +22,23 @@ await build({ entryPoints: [join(here, '../src/pipeline.ts')], bundle: true, for
 await build({ entryPoints: [join(here, '../src/site.ts')], bundle: true, format: 'esm', platform: 'node', target: 'node18', outfile: join(here, '../../tools/engine.mjs'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) }, banner: { js: '// Gebaut aus app/src (Zweig app-dev) mit node app/web/build.mjs – nicht von Hand ändern.' } });
 await build({ entryPoints: [join(here, 'worker.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'worker.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
 await build({ entryPoints: [join(here, 'loader.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'loader.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
-let html = readFileSync(site, 'utf8');
-const i = html.indexOf('<script>');
-if (i < 0) throw new Error('Kein <script> in der Website gefunden');
-html = html.slice(0, i) + '<script src="loader.js"></script>\n' + html.slice(i);
+const inject = h => { const i = h.indexOf('<script>'); if (i < 0) throw new Error('Kein <script> in der Website gefunden'); return h.slice(0, i) + '<script src="loader.js"></script>\n' + h.slice(i); };
+let html = inject(readFileSync(site, 'utf8'));
+// Beta II: dieselbe App mit den Design-Änderungen (ux3) als eigene Seite; wird nach /beta2/ als index.html kopiert
+let html3 = null;
+if (!process.argv[2]) { const { buildSite } = await import('../../site/build.mjs'); html3 = inject(buildSite({ ux3: true })); }
 // Installierbare App: Manifest, Icons, iOS-Angaben, Service Worker
 const head = `<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e0142a">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Freak FF">`;
 html = html.replace(/<title>[^<]*<\/title>/, '<title>Freak Fantasy Football</title>' + head);
+if (html3) html3 = html3.replace(/<title>[^<]*<\/title>/, '<title>Freak Fantasy Football · Beta II</title>' + head);
 const pwa = join(here, 'pwa');
 for (const f of ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) cpSync(join(pwa, f), join(out, f));
 writeFileSync(join(out, 'sw.js'), readFileSync(join(pwa, 'sw.js'), 'utf8').replace('__VERSION__', new Date().toISOString().replace(/\D/g, '').slice(0, 12)));
 writeFileSync(join(out, 'index.html'), html);
+if (html3) writeFileSync(join(out, 'index-ux3.html'), html3);
 const fonts = join(dirname(site), 'fonts');
 if (existsSync(fonts)) cpSync(fonts, join(out, 'fonts'), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');

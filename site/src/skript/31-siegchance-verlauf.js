@@ -66,15 +66,13 @@ async function wpCompute(g){const k=wpKey(g),w=typeof CW==='number'?CW:(D.next&&
   const small=swings.filter(s=>inR(s)&&!big.includes(s)&&Math.abs(s.d)>=.015);
   const act=[];for(const t in G){const gm=G[t];if(!gm)continue;const a=Math.max(gm.t0,tS-60000),b=Math.min(gm.t1,now,tE+60000);if(b>a)act.push([a,b])}
   if(!act.length)act.push([tS-60000,tE+60000]);
-  // Live-Schnappschüsse (gemessen), falls vorhanden
-  let snaps=[];try{const c=await liveCfg();if(c&&c.supabaseUrl&&c.supabaseAnonKey){const {l,s}=wpSnapId(),u=c.supabaseUrl.replace(/\/$/,''),E=encodeURIComponent;
-    const r=await fetch(`${u}/rest/v1/wp_snap?select=ts,p&league_id=eq.${E(l)}&season=eq.${E(s)}&week=eq.${w}&mu=eq.${E(k)}&order=ts`,{headers:{apikey:c.supabaseAnonKey},cache:'no-store'});
-    if(r.ok)snaps=(await r.json()).map(x=>({t:Date.parse(x.ts),p:+x.p})).filter(x=>x.t>=tS-30*60000&&x.t<=tE+60000&&x.p>=0&&x.p<=1)}}catch(e){}
+  // Live-Schnappschüsse werden weiter gesammelt (nur live), aber nicht angezeigt
+  const snaps=[];
   return {ok:1,ser:out,big,small,act,t0:tS,t1:tE,dec,live,snaps,miss:[...teams].filter(t=>!G[t])}}
 // Schnappschüsse schreiben: Wert der Leiste je Matchup höchstens alle 2 Minuten (der Server bündelt je 2-Minuten-Fenster)
 const WPSN={};
 function wpSnapId(){let l='';try{l=(LM&&LM.league)||new URLSearchParams(location.search).get('liga')||''}catch(e){}return {l:String(l||'main'),s:String((LM&&LM.season)||(D&&D.season)||'')}}
-function wpSnapPut(g,p){if(!PROG||!(p>=0&&p<=1)||!D||!D.next||CW!==D.next.week)return;const k=wpKey(g),n=Date.now();if(WPSN[k]&&n-WPSN[k]<115000)return;WPSN[k]=n;
+function wpSnapPut(g,p){if(!PROG||!LIVEW()||!(p>=0&&p<=1)||!D||!D.next||CW!==D.next.week)return;const k=wpKey(g),n=Date.now();if(WPSN[k]&&n-WPSN[k]<115000)return;WPSN[k]=n;
   liveCfg().then(c=>{if(!c||!c.supabaseUrl||!c.supabaseAnonKey)return;const {l,s}=wpSnapId(),r2=v=>v==null||isNaN(+v)?null:+(+v).toFixed(2);
     return fetch(c.supabaseUrl.replace(/\/$/,'')+'/rest/v1/rpc/wp_snap_put',{method:'POST',headers:{apikey:c.supabaseAnonKey,'Content-Type':'application/json'},body:JSON.stringify({l,s,w:CW,m:k,p:+p.toFixed(4),a:r2(g.ra&&g.ra.total),b:r2(g.rb&&g.rb.total)})})}).catch(()=>{})}
 function pname(p){try{return short(p[0])}catch(_){return String(p[0])}}
@@ -89,7 +87,7 @@ function wpClock(pl,t,w){const sb=ESPNC['w'+w]||{},tE=ESPNAB[t]||t,ev=(sb.events
   return {at,el:elAt,len,t0,t1,done}}
 
 const WPW=360,WPH=250,WPX0=10,WPX1=350,WPY0=26,WPY1=204,WPCA='#e0142a',WPCB='#13a897';
-const wpHM=t=>new Date(t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}),wpWD=t=>new Date(t).toLocaleDateString(LOC(),{weekday:'short'});
+const wpHM=t=>new Date(t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),wpWD=t=>new Date(t).toLocaleDateString(LOC(),{weekday:'short'});
 // Zeitachse: nur Spielzeiten (Pausen auf schmale Lücken verkürzt); Wendepunkte mit Mindestabstand (eng beieinander = künstlich entzerrt).
 // Zoom z macht die Achse z-mal so breit: der Mindestabstand bleibt in Pixeln, die echte Zeit bekommt mehr Platz -> feinere Auflösung.
 function wpAxis(S,z){const vw=WPX1-WPX0,zw=vw*z,minD=20;
@@ -116,7 +114,7 @@ function wpSvg(g,S,k,first){const Z=WPZ[k]||(WPZ[k]={z:1,c:.5}),A=wpAxis(S,Z.z),
   s+=`<line x1="${WPX0}" x2="${WPX1}" y1="${Y(.5)}" y2="${Y(.5)}" style="stroke:var(--mute);stroke-opacity:.5;stroke-dasharray:3 3"/>`;
   s+=`<g clip-path="url(#${id}p)"><g class="wpmv wpsc" ${tf}><g class="${first?'wpfade':''}"><path d="${area}" clip-path="url(#${id}a)" style="fill:${WPCA};fill-opacity:.2"/><path d="${area}" clip-path="url(#${id}b)" style="fill:${WPCB};fill-opacity:.24"/></g>`;
   A.mg.forEach(([a],i)=>{if(!i)return;const x=X(a);s+=`<line ${NS} x1="${x-5}" x2="${x-5}" y1="${WPY0}" y2="${WPY1}" style="stroke:var(--card,#fff);stroke-width:8"/><line ${NS} x1="${x-5}" x2="${x-5}" y1="${WPY0}" y2="${WPY1}" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:1 3"/>`});
-  if(S.snaps&&S.snaps.length>1){const sp=S.snaps.map((q,i)=>`${i?'L':'M'}${X(Math.max(S.t0,Math.min(S.t1,q.t))).toFixed(1)},${Y(q.p).toFixed(1)}`).join(' ');s+=`<path ${NS} d="${sp}" style="fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round"/>`}
+  // gemessene Schnappschüsse werden nicht mehr gezeichnet (verwirrend, Werte teils aus veralteten Geräte-Ständen)
   s+=`<path ${NS} d="${line}" pathLength="1" class="${first?'wpdraw':''}" style="fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round"/>`;
   if(S.dec){const x=X(S.t1),c=S.dec.a?WPCA:WPCB;s+=`<line ${NS} x1="${x}" x2="${x}" y1="${WPY0}" y2="${WPY1}" style="stroke:${c};stroke-width:1.4;stroke-dasharray:4 3"/>`}
   s+=`</g><g class="wpmv wppt" ${tf}>`;
@@ -157,7 +155,7 @@ function wpLine(b,c){const o=b.o,ev=(o&&o.evs||[]).filter(e=>e.el!=null);if(!ev.
 function wpSelHTML(g,S,k){const q=WPSEL[k];if(!q)return '';const b=q.s?S.small[q.i]:S.big[q.i];return b?wpCard(g,b,q.s?0:q.i+1,1):''}
 function wpDraw(g,S,k){const first=!S.drawn;S.drawn=1;const top=S.big.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3);// nach Impact, größter zuerst
   const note=[...(S.big.length?[]:[L('keine großen Wendepunkte','no big turning points')]),L('Antippen: Details · Spreizen: Zoom · Doppeltipp: zurück','Tap: details · Pinch: zoom · Double-tap: reset')];
-  if(S.snaps&&S.snaps.length>1)note.push(L('gepunktet = live gemessen','dotted = measured live'));if(S.miss&&S.miss.length)note.push(`${L('ohne Daten','no data')}: ${S.miss.join(', ')}`);
+  if(S.miss&&S.miss.length)note.push(`${L('ohne Daten','no data')}: ${S.miss.join(', ')}`);
   return `<div class="wpcv" data-wpk="${esc(k)}">${wpSvg(g,S,k,first)}</div><div class="wpbar"><span class="wphint">${esc(note.join(' · '))}</span></div>`+
     `<div class="wpsel">${wpSelHTML(g,S,k)}</div>${top.length?`<div class="wpstory"><h5>${L('Top 3 Wendepunkte','Top 3 turning points')}</h5>${top.map(b=>wpCard(g,b,S.big.indexOf(b)+1,0)).join('')}</div>`:''}`}
 

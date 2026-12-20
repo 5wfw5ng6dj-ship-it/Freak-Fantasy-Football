@@ -66,8 +66,6 @@ html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin
 .wpv .wpmsg{margin:10px 4px;font:italic 600 11.5px var(--fbody);color:var(--mute);text-align:center}
 .wpv .wpbar{display:flex;align-items:center;gap:8px;margin:2px 2px 6px}
 .wpv .wphint{flex:1;font:600 10.5px/1.35 var(--fbody);color:var(--mute)}
-.wpv .wpz{display:flex;gap:4px}
-.wpv .wpz button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line,#dde0e6);background:var(--card,#fff);color:var(--ink);font:800 15px/1 var(--fnum);padding:0;cursor:pointer}
 .wpv .wpsel:empty{display:none}
 .wpv .wpsel{margin:0 0 8px}
 .wpv .wpstory h5{margin:4px 2px 6px;font:800 11px var(--fbody);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -90,3 +88,16 @@ html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin
 .wplive{animation:wppl 1.4s ease-in-out infinite}
 @keyframes wppl{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.wpdraw,.wpfade{animation:none;stroke-dasharray:none;opacity:1}}
+
+.wpcard[data-wpd]{cursor:pointer}
+.wpst{overflow:hidden;transition:height .38s cubic-bezier(.2,.8,.2,1)}
+.wptrk{display:flex;align-items:flex-start;width:200%;transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+.wppane{width:50%;flex:none;min-width:0}
+.wpst.det .wptrk{transform:translateX(-50%)}
+.wpst:not(.det) .wpdet,.wpst.det .wpstory{visibility:hidden;transition:visibility 0s .38s}
+.wpst.det .wpdet,.wpst:not(.det) .wpstory{visibility:visible;transition:none}
+html .card.mu .wpv .wpbk{position:absolute;top:2px;z-index:3;margin:0!important;padding:6px 4px!important;min-height:0!important;border:0!important;background:none!important;box-shadow:none!important;font:800 11px var(--fbody)!important;letter-spacing:.04em;text-transform:uppercase;color:var(--c)!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;width:auto!important;height:auto!important}
+html .card.mu .wpv .wpbk.l{left:0}html .card.mu .wpv .wpbk.r{right:0}
+.card.mu .wpv .wpdd{margin:0}
+.card.mu .wpv .wpdd .ddl.wphl{outline:2px solid var(--c);outline-offset:3px;border-radius:6px;background:color-mix(in srgb,var(--c) 10%,transparent)}
+.card.mu .wpv .wpdd .ddseg.wphl{stroke:var(--ink);stroke-width:2.2}

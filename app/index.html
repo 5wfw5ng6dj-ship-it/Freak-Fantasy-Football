@@ -4470,7 +4470,10 @@ function ux3Morph(w,collapse){const flow=w.querySelector('.flow'),row=w.querySel
   dst.animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],{duration:D});
   setTimeout(()=>{ghost.remove();ovs.forEach(o=>o.remove());w.style.overflow='';if(!collapse)ux3Flash(w)},D+30)}
 // Balken kurz aufleuchten lassen: dort kann man für die Detailansicht tippen
-function ux3Flash(w){w.querySelectorAll('.flow [data-ux3m="A"],.flow [data-ux3m="D"]').forEach(r=>{if(!r.animate)return;const o=+(getComputedStyle(r).opacity)||1;r.animate([{opacity:o},{opacity:.12,offset:.22},{opacity:o,offset:.45},{opacity:.12,offset:.7},{opacity:o}],{duration:950,easing:'ease-in-out'})})}
+const ux3Blink=els=>els.forEach(r=>{if(!r.animate)return;const o=+(getComputedStyle(r).opacity)||1;r.animate([{opacity:o},{opacity:.12,offset:.22},{opacity:o,offset:.45},{opacity:.12,offset:.7},{opacity:o}],{duration:950,easing:'ease-in-out'})});
+function ux3Flash(w){ux3Blink(w.querySelectorAll('.flow [data-ux3m="A"],.flow [data-ux3m="D"]'))}
+// Detailansicht a und b: beim Öffnen und beim Wechsel der Ansicht blinken die antippbaren Balken kurz doppelt
+if(UX3){const _dr=ddRender;ddRender=function(card,st,anim){const r=_dr.apply(this,arguments);if(anim){const di=st&&st.di;setTimeout(()=>{const dv=card&&card.querySelectorAll('.drives2>.drive')[di],b=dv&&dv.querySelector(':scope>.ddet');if(b)ux3Blink([...b.querySelectorAll('svg rect')].filter(x=>!/transparent/.test(x.getAttribute('style')||'')&&(x.getBBox?x.getBBox().height>4:true)))},420)}return r}}
 addEventListener('click',e=>{if(!UX3)return;const c=e.target.closest&&(e.target.closest('[data-ux3c]')||e.target.closest('.ux3row'));if(!c)return;const w=c.closest('.ux3fw');if(!w)return;
   e.preventDefault();e.stopPropagation();const col=!w.classList.contains('col');if(col)UX3COL.add(w.dataset.ux3k);else UX3COL.delete(w.dataset.ux3k);ux3Morph(w,col)},true);
 addEventListener('keydown',e=>{if(!UX3||(e.key!=='Enter'&&e.key!==' '))return;const rw=e.target.closest&&e.target.closest('.ux3row');if(!rw)return;e.preventDefault();rw.click()});

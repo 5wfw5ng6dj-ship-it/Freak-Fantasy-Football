@@ -4626,8 +4626,9 @@ document.addEventListener('click',e=>{if(!UX3)return;const b=e.target.closest('[
 const ux3Key=(me,i)=>[typeof CW==='number'?CW:'p',me.t,i].join('|');
 const ux3Lab=(x,flip)=>x.direct?[f1(x.O),x.lo,'','']:flip?[f1(x.D),x.ld,x.lo,f1(x.O)]:[f1(x.O),x.lo,x.ld,f1(x.D)];
 const ux3Tw=a=>tw(a[0]+' '+a[3],10.5)+tw(a[1]+(a[2]?' · '+a[2]:''),11.5)*1.05+20;
-// Breite des schwarzen Feldes links: je Drive gleich für alle Zeilen inkl. Kicker
-function ux3PW(r,flip,op){const ws=r.duels.map(x=>ux3Tw(ux3Lab(x,flip)));ws.push(ux3Tw([f1(r.K||0),'K','DEF',kNum(op&&op.st||0)]),ux3Tw(['00,00','TO & ST','WAS','']));return Math.max(90,Math.min(156,Math.max(...ws)+12))}
+// Breite des schwarzen Feldes links: in allen Matchups, Drives und Zeilen gleich
+// überall exakt gleich breit (vorher je Drive nach Textlänge, 150–156 px)
+function ux3PW(){return 156}
 const ux3Y='fill:#f2c200;stroke:#5c4a00;stroke-width:.8px;paint-order:stroke';
 function ux3Geo(flip,PW){const W=UX3W,fx0=PW-2,fx1=W-UX3EZ,X=yd=>fx0+(fx1-fx0)*yd/100,P=v=>flip?W-v:v,Rx=(x,w)=>flip?W-x-w:x,an=a=>flip?(a==='start'?'end':a==='end'?'start':a):a;return {W,fx0,fx1,X,P,Rx,an,ezc:(fx1+W)/2+1}}
 function ux3Pill(g,a,PW,y,chev){const [p1,l1,l2,p2]=a;return `<rect data-ux3m="P" x="${g.Rx(0,PW)}" y="${y-12}" width="${PW}" height="24" rx="6" style="fill:#0a0a0c"/>${chev?`<path d="M${g.P(8)},${y-2} L${g.P(12)},${y+2} L${g.P(16)},${y-2}" style="fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8"/>`:''}<text x="${g.P(PW/2+(chev?6:0))}" y="${y+4}" text-anchor="middle" style="fill:#fff;font:800 11.5px var(--fbody)"><tspan style="font:600 10.5px var(--fnum);fill-opacity:.78">${esc(p1)}</tspan> ${esc(l1)}${l2?' · '+esc(l2):''} <tspan style="font:600 10.5px var(--fnum);fill-opacity:.78">${esc(p2)}</tspan></text>`}

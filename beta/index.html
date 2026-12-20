@@ -4657,13 +4657,14 @@ function ux3Row(x,flip,me,op,i,PW){const g=ux3Geo(flip,PW),y=UX3RH/2+2,y0=3,y1=U
   const xe=g.X(reach),len=Math.max(0,xe-g.fx0-7);
   // Prognose (live): gestrichelte Verlängerung bis zur erwarteten Stelle
   const pd=pe&&typeof projDuel==='function'?projDuel(me,op,i):null;let ptd=null,pv=0;
-  if(pd){ptd=pd.direct||pd.ex>0;pv=ptd?(pd.direct?pd.val:pd.ex):pd.val;const pp=pd.O<=0?0:pd.D<=0?1:Math.min(1,pd.O/pd.D),px=g.X(ptd?100:Math.round(pp*100));if(Math.abs(px-xe)>4)s+=`<line x1="${g.P(xe)}" x2="${g.P(px)}" y1="${y}" y2="${y}" style="stroke:${CA};stroke-width:2;stroke-dasharray:3 3;opacity:.6"/>`}
+  if(pd){ptd=pd.direct||pd.ex>0;pv=pd.val;const pp=pd.O<=0?0:pd.D<=0?1:Math.min(1,pd.O/pd.D),px=g.X(ptd?100:Math.round(pp*100));if(Math.abs(px-xe)>4)s+=`<line x1="${g.P(xe)}" x2="${g.P(px)}" y1="${y}" y2="${y}" style="stroke:${CA};stroke-width:2;stroke-dasharray:3 3;opacity:.6"/>`}
   if(reach>0||td)s+=`<rect data-ux3m="A" x="${g.Rx(g.fx0,len)}" y="${y-4}" width="${len}" height="8" rx="4" style="fill:${CA};opacity:${pe?.55:1}"/><path d="M${g.P(xe)},${y} L${g.P(xe-9)},${y-7} L${g.P(xe-9)},${y+7} Z" style="fill:${CA};opacity:${pe?.55:1}"/>`;
   else s+=`<rect data-ux3m="A" x="${g.Rx(g.fx0,3)}" y="${y-4}" width="3" height="8" rx="1.5" style="fill:${CA};opacity:.5"/>`;
   if(!td)s+=`<rect data-ux3m="D" x="${g.Rx(xe+1,4)}" y="${y-10}" width="4" height="20" rx="1.5" style="fill:${CD}"/>`;
   // Ergebnis in der Endzone; FG klein und gelb am Ende der Endzone, der gestrichelte Bogen geht nach oben
-  const it=pe?';font-style:italic':'',ez=g.P(g.ezc),showTd=pe&&pd?ptd:td,val=pe&&pd?pv:td?(x.direct?x.val:x.ex):x.val;
-  if(!td&&x.val>0&&!(pe&&pd)){const gx=g.W-5,mx=(xe+gx)/2;s+=`<path d="M${g.P(xe+3)},${y-10} Q${g.P(mx)},${-4} ${g.P(gx)},${y-11}" style="fill:none;stroke:#f2c200;stroke-width:1.6;stroke-dasharray:3 3"/>`+ux3Post(g,gx,y-6,.9)}
+  const it=pe?';font-style:italic':'',ez=g.P(g.ezc),showTd=td,val=x.val;// gleiche Zahl und gleiches Ergebnis wie unter dem ausgeklappten Drive; offen = grau kursiv
+ 
+  if(!td&&x.val>0){const gx=g.W-5,mx=(xe+gx)/2;s+=`<path d="M${g.P(xe+3)},${y-10} Q${g.P(mx)},${-4} ${g.P(gx)},${y-11}" style="fill:none;stroke:#f2c200;stroke-width:1.6;stroke-dasharray:3 3"/>`+ux3Post(g,gx,y-6,.9)}
   const tcol=pe?'var(--mute)':showTd?TA:x.val>0?null:'var(--mute)';
   if(showTd)s+=`<text x="${ez}" y="${y-2}" text-anchor="middle" style="fill:${tcol};font:800 11px var(--fbody)${it}">TD</text><text x="${ez}" y="${y+11}" text-anchor="middle" style="fill:${tcol};font:800 11.5px var(--fnum)${it}">+${f1(val)}</text>`;
   else if(val>0)s+=`<text x="${ez}" y="${y-2}" text-anchor="middle" style="fill:${pe?'var(--mute)':TA};font:800 11px var(--fbody)${it}">FG</text><text x="${ez}" y="${y+11}" text-anchor="middle" style="fill:${pe?'var(--mute)':TA};font:800 11.5px var(--fnum)${it}">${f1(val)}</text>`;

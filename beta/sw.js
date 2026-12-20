@@ -1,6 +1,6 @@
 // Service Worker der Liga-App: App-Dateien für schnellen Start und Offline-Anzeige zwischenspeichern.
 // Liga-Daten kommen weiter live von Sleeper (dort kein Eingriff); die Spielerdatenbank verwaltet loader.js selbst.
-const VERSION = '202612200829';
+const VERSION = '202612200837';
 // eigener Cache je Pfad (/app/ und /beta/ teilen sich die Domain, löschen sich aber nicht gegenseitig)
 const PRE = 'shell-' + new URL(self.registration.scope).pathname.replace(/\W+/g, '') + '-';
 const SHELL = ['./', './index.html', './loader.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',

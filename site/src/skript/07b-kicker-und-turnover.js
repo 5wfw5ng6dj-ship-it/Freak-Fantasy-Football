@@ -18,6 +18,7 @@ function tstRow(op,flip){let t=tstBar(op,flip);
   // DEF noch nicht gestartet: projizierte Big Plays aus der Hochrechnung (grau), statt 0
   if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,side:ps,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
   const lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
+  if(state.look==='silver'&&UX3&&typeof ux3TRow==='function'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return `<button class="flow tstw ux3t" data-tid="${id}" data-bkd="${id}">${ux3TRow(t.side||op,!flip,t.col,t.dp,UX3R,UX3OP)}</button>`}
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return `<button class="flow tstw" data-tid="${id}" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 

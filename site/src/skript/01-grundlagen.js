@@ -1,7 +1,7 @@
 // Neue Bedienung aus dem UX-Audit: UX2 setzt der Loader der App (immer an); BETA = Testumgebung unter /beta/, speichert nichts
 var UX2=document.documentElement.classList.contains("ux2")||/[?&]ux2=1/.test(location.search);if(UX2)document.documentElement.classList.add("ux2");
 // Beta II (/beta2/): neue Grafiken (Drive-Chart, Duell-Matrix); Stile und Skript-Teil nur in dieser Variante (site/build.mjs ux3)
-var UX3=document.documentElement.classList.contains("ux3"),UX3MX=0;
+var UX3=document.documentElement.classList.contains("ux3"),UX3MX=0,UX3R=null,UX3OP=null;
 var BETA=document.documentElement.classList.contains("ffl-beta");
 var STW={pu:.5,fd:1};
 function normK(s){if(!s||!s.fgm)return s;const o=Object.assign({},s);if(o.fgm_yds_over_30==null)o.fgm_yds_over_30=4.5*(o.fgm_30_39||0)+14.5*(o.fgm_40_49||0)+24*(o.fgm_50p||0);if(o.fgmiss_50p&&!o.fgmiss_50_59&&!o.fgmiss_60p)o.fgmiss_50_59=o.fgmiss_50p;return o}

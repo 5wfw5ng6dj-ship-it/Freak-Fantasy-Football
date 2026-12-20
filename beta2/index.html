@@ -4509,9 +4509,14 @@ if(UX3){SPAGES.push(['dmat',()=>L('Duell-Matrix','Duel matrix')]);SFN.dmat=sDmat
 
 // OL: schwarzes Feld wie die Drive-Zeilen, daneben die Faktoren (ohne „QB-Team“)
 function ux3OLHead(me,r,flip,op){const o=me._ol,PW=ux3PW(r,flip,op),g=ux3Geo(flip,PW),y=UX3RH/2+2,pend=o&&FLOWLIVE&&!o.fin;
-  const lab=[`OL`,o?o.team:'–'],txt=o?(o.missing?L('keine Daten · ×1,00','no data · ×1.00'):`Pass ×${f2(o.fp)} · Run ×${f2(o.fr)}`):`×${f2(1)}`;
-  const s=ux3Pill(g,['',lab[0],lab[1],''],PW,y,true)+`<text x="${g.P(PW+12)}" y="${y+4.5}" text-anchor="${g.an('start')}" style="fill:${pend?'var(--mute)':'var(--ink)'};font:800 12.5px var(--fnum)${pend?';font-style:italic':''}">${esc(txt)}</text>`;
-  return `<svg viewBox="0 0 ${UX3W} ${UX3RH}" class="ux3olr" role="img" aria-label="${esc('OL '+(o?o.team:'')+': '+txt)}">${s}</svg>`}
+  const txt=o?(o.missing?L('keine Daten · ×1,00','no data · ×1.00'):`Pass ×${f2(o.fp)} · Run ×${f2(o.fr)}`):`×${f2(1)}`;
+  // Summe des Drives in der Endzonen-Spalte: live mit offenen Spielern die Prognose (grau, kursiv), sonst der Stand
+  const q=FLOWLIVE&&typeof rnpOf==='function'?rnpOf(me.t,op.t):null,open=FLOWLIVE&&r.duels.some(x=>x.op.concat(x.dp).some(p=>p.pend)),pj=q&&open?rnpTot(q,me.t):null;
+  const tot=pj!=null?pj:r.total,TA=flip?'var(--ux3tb)':'var(--ux3ta)',CD=flip?'#e0142a':'#13a897',mid=(PW+g.fx1)/2;
+  const s=`<rect x="${g.Rx(g.fx1,UX3EZ)}" y="3" width="${UX3EZ}" height="${UX3RH-4}" style="fill:${CD};fill-opacity:.24"/>`+ux3Pill(g,['','OL',o?o.team:'–',''],PW,y,true)
+    +`<text x="${g.P(mid)}" y="${y+4}" text-anchor="middle" style="fill:${pend?'var(--mute)':'var(--ink)'};font:800 11.5px var(--fnum)${pend?';font-style:italic':''}">${esc(txt)}</text>`
+    +`<text x="${g.P(g.ezc)}" y="${y-2}" text-anchor="middle" style="fill:${pj!=null?'var(--mute)':'var(--mute)'};font:700 9px var(--fbody)">${pj!=null?L('Prog.','Proj.'):L('Summe','Total')}</text><text x="${g.P(g.ezc)}" y="${y+11}" text-anchor="middle" style="fill:${pj!=null?'var(--mute)':TA};font:800 11.5px var(--fnum)${pj!=null?';font-style:italic':''}">${f1(tot)}</text>`;
+  return `<svg viewBox="0 0 ${UX3W} ${UX3RH}" class="ux3olr" role="img" aria-label="${esc('OL '+(o?o.team:'')+': '+txt+' · '+(pj!=null?L('Prognose ','projected '):L('Summe ','total '))+f1(tot))}">${s}</svg>`}
 
 // ===== TO & ST ausgeklappt: „Wechsel-Karte“ – Spielzeit waagerecht, Feld senkrecht (unten eigene, oben gegnerische Endzone) =====
 // Jeder Ballgewinn ist eine Marke an Zeit und Feldposition (Raute INT, Kreis Fumble, Quadrat Block, Dreieck Safety), der Pfeil zeigt den Return.

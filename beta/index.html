@@ -4558,7 +4558,7 @@ function wpLine(b,c){const o=b.o,ev=(o&&o.evs||[]).filter(e=>e.el!=null);if(!ev.
   if(hl){const x=X(hl.el);s+=`<line x1="${x}" x2="${x}" y1="3" y2="14" style="stroke:${c};stroke-width:1.5"/><circle cx="${x}" cy="14" r="5.5" style="fill:${c};stroke:var(--card,#fff);stroke-width:1.5"/><text x="${Math.max(x0+16,Math.min(x1-16,x))}" y="3" dy="-1" text-anchor="middle" style="fill:${c};font:800 8px var(--fnum)">${esc(String(hl.l||'').replace(/\s*·\s*/,' '))}</text>`}
   return `<svg viewBox="0 -8 ${W} 42" aria-label="${esc(L('Zeitpunkt im Spiel','Moment in the game'))}">${s}</svg>`}
 function wpSelHTML(g,S,k){const q=WPSEL[k];if(!q)return '';const b=q.s?S.small[q.i]:S.big[q.i];return b?wpCard(g,b,q.s?0:q.i+1,1):''}
-function wpDraw(g,S,k){const first=!S.drawn;S.drawn=1;const top=S.big.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3).sort((a,b)=>a.t-b.t);
+function wpDraw(g,S,k){const first=!S.drawn;S.drawn=1;const top=S.big.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3);// nach Impact, größter zuerst
   const note=[...(S.big.length?[]:[L('keine großen Wendepunkte','no big turning points')]),L('Antippen: Details · Spreizen: Zoom · Doppeltipp: zurück','Tap: details · Pinch: zoom · Double-tap: reset')];
   if(S.snaps&&S.snaps.length>1)note.push(L('gepunktet = live gemessen','dotted = measured live'));if(S.miss&&S.miss.length)note.push(`${L('ohne Daten','no data')}: ${S.miss.join(', ')}`);
   return `<div class="wpcv" data-wpk="${esc(k)}">${wpSvg(g,S,k,first)}</div><div class="wpbar"><span class="wphint">${esc(note.join(' · '))}</span></div>`+

@@ -133,10 +133,10 @@ function kGoal(dat,K,st,col,ocol,ghost,uid,op,fromL){
   const over=Math.max(0,-R.res),s=(350-30)/Math.max(.1,R.gross+over),x0=30+over*s,xN=x0+R.net*s,xR=x0+R.res*s,xG=Math.max(x0,xR),xe=xN-st*s;
   const two=op&&(op.pu!=null||op.fd!=null),dn=op&&op.def?op.def+' ':'',l1=`${dn}−${kNum(st)} Stops`,l2=two?`P ${cnt(op.pu||0)} · 4th ${cnt(op.fd||0)}`:'',one=two?`${l1} · ${l2}`:l1;
   const fits=one.length*4.7<=Math.max(st*s,0)+16,yT=yS+bh+8.5;
-  // Beta II: Stops-Text hinter dem Pfeil, sonst darunter ein-/zweizeilig rechtsbündig, sonst linksbündig rechts vom Tor, sonst einzeilig über das Tor
+  // Stops-Text in der Pfeilzeile (hinter dem Pfeil, sonst vor der Spitze), sonst darunter ein-/zweizeilig rechtsbündig, sonst linksbündig rechts vom Tor, sonst einzeilig über das Tor
   let KM=null;if(UX3&&st>0){const wt=t=>tw(t,8.5)*1.1,FR=356,pd=4,w1=wt(one),w2=Math.max(wt(l1),two?wt(l2):0);
-    KM=xN+pd+w1<=FR?'b':xN-w1>=xG+pd?'r1':two&&xN-w2>=xG+pd?'r2':xG+pd+w1<=FR?'l1':two&&xG+pd+w2<=FR?'l2':'o'}
-  const H=KM?(KM==='b'?yS+bh+6:KM==='r2'||KM==='l2'?yT+18:yT+8):fits||!two?yT+8:yT+18;
+    KM=xN+pd+w1<=FR?'b':xe-pd-w1>=xG+10?'f':xN-w1>=xG+pd?'r1':two&&xN-w2>=xG+pd?'r2':xG+pd+w1<=FR?'l1':two&&xG+pd+w2<=FR?'l2':'o'}
+  const H=KM?(KM==='b'||KM==='f'?yS+bh+6:KM==='r2'||KM==='l2'?yT+18:yT+8):fits||!two?yT+8:yT+18;
   let o=`<line x1="${x0}" y1="12" x2="${x0}" y2="${yS+bh+2}" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:2 2"/>${neg||xG<64?'':T(x0-4,10,'0','end')}`;
   const segs=kRow(R.P,x0,yK,bh,s,1,c);
   o+=`<defs><clipPath id="kva${uid}"><rect x="0" y="0" width="${xG}" height="${yS}"/></clipPath><clipPath id="kvb${uid}"><rect x="${xG}" y="0" width="${Math.max(0,xN-xG)}" height="${yS}"/></clipPath></defs><clipPath id="kvk${uid}"><path d="M${x0},${yK} L${xN-Math.min(8,R.net*s*.5)},${yK} L${xN},${yK+bh/2} L${xN-Math.min(8,R.net*s*.5)},${yK+bh} L${x0},${yK+bh} Z"/></clipPath><g clip-path="url(#kvk${uid})"><g clip-path="url(#kva${uid})">${segs}</g><g clip-path="url(#kvb${uid})" style="opacity:.3">${segs}</g></g>`;
@@ -145,8 +145,9 @@ function kGoal(dat,K,st,col,ocol,ghost,uid,op,fromL){
   if(st>0){const ah=Math.min(8,st*s*.5),ym=yS+bh/2;let sep='',x=xN;R.U.forEach((u,i)=>{x-=u.v*s;if(i<R.U.length-1)sep+=`<line x1="${x}" y1="${yS}" x2="${x}" y2="${yS+bh}" style="stroke:var(--card,#fff);stroke-width:1.3"/>`});
     o+=`<defs><clipPath id="kvs${uid}"><path d="M${xN},${yS} L${xN},${yS+bh} L${xe+ah},${yS+bh} L${xe},${ym} L${xe+ah},${yS} Z"/></clipPath></defs><g clip-path="url(#kvs${uid})">${kRow(R.U,xN,yS,bh,s,-1,oc)}${sep}</g>`;
     // Beschriftung rechtsbündig mit dem Pfeil, immer in der Farbe der stoppenden DEF
-    const tc=ocol;if(KM){const lx=xG+4;o+=KM==='b'?T(xN+4,yS+bh-2.5,one,'start',tc,800,8.5):KM==='r1'||KM==='o'?T(xN,yT,one,'end',tc,800,8.5):KM==='r2'?T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5):KM==='l1'?T(lx,yT,one,'start',tc,800,8.5):T(lx,yT,l1,'start',tc,800,8.5)+T(lx,yT+10,l2,'start',tc,700,8.5)}else o+=fits||!two?T(xN,yT,one,'end',tc,800,8.5):T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5)}
-  o+=T(xN,10,`K ${f1(K)}`,'end',c,900,10);
+    const tc=ocol;if(KM){const lx=xG+4;o+=KM==='b'?T(xN+4,yS+bh-2.5,one,'start',tc,800,8.5):KM==='f'?T(xe-4,yS+bh-2.5,one,'end',tc,800,8.5):KM==='r1'||KM==='o'?T(xN,yT,one,'end',tc,800,8.5):KM==='r2'?T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5):KM==='l1'?T(lx,yT,one,'start',tc,800,8.5):T(lx,yT,l1,'start',tc,800,8.5)+T(lx,yT+10,l2,'start',tc,700,8.5)}else o+=fits||!two?T(xN,yT,one,'end',tc,800,8.5):T(xN,yT,l1,'end',tc,800,8.5)+T(xN,yT+10,l2,'end',tc,700,8.5)}
+  // K-Wert möglichst in derselben Zeile hinter der Pfeilspitze (hinter evtl. Fehlschuss-Kästchen); sonst wie bisher darüber
+  {const kl=`K ${f1(K)}`,kw=tw(kl,10)*1.1,kx=Math.max(xn,xN)+4,kx2=neg?Math.max(kx,xG+10):xG<64?Math.max(kx,xG+12+tw(f1(R.res),11)*1.1+6):kx;if(UX3&&kx2+kw<=356&&(kx2>=xG+10||kx2+kw<=xG-10))T(kx2,yK+bh-2,kl,'start',c,900,10);else if(UX3&&neg&&xG-10-kw>=0)T(xG-10,yK+bh-2,kl,'end',c,900,10);else{const hit=UX3&&xN-kw<xG+10&&xN>xG-10;if(hit&&xG-10-kw>=0)T(xG-10,10,kl,'end',c,900,10);else if(hit&&xG+10+kw<=356)T(xG+10,10,kl,'start',c,900,10);else T(xN,10,kl,'end',c,900,10)}}
   const sl=f1(R.res);o+=neg?T(xG-12,11,sl,'end','#c0392b',900,11):xG<64?T(xG+12,11,sl,'start',c,900,11):T(xG-6,yS+bh-1,sl,'end',c,900,11);
   o+=`<path d="M${xG},${H} L${xG},22 M${xG-8},22 L${xG+8},22 M${xG-8},22 L${xG-8},4 M${xG+8},22 L${xG+8},4" style="fill:none;stroke:#f2c200;stroke-width:2.6;stroke-linecap:round"/>`;
   return [`<svg viewBox="0 0 ${W} ${H}" class="chart kvar"><g${fromL===false?' transform="translate(380,0) scale(-1,1)"':''}>${o}</g>${tx}</svg>`,M(xG)]}

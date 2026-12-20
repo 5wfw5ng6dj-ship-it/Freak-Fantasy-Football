@@ -57,10 +57,36 @@ html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin
 .card.mu .wpl[data-wpx]{cursor:pointer}
 .wpl .wpchev{display:inline-block;width:6px;height:6px;margin:0 1px 2px 6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;vertical-align:middle}
 .wpl.open .wpchev{transform:rotate(-135deg);margin-bottom:-1px}
-.wpv{overflow:hidden;margin:16px 2px 4px;animation:wpup .32s cubic-bezier(.2,.8,.2,1) both}
-.wpv.shut{animation:wpdn .24s ease-in both}
-@keyframes wpup{from{max-height:0;opacity:0}to{max-height:420px;opacity:1}}
-@keyframes wpdn{from{max-height:420px;opacity:1}to{max-height:0;opacity:0}}
+
+.card.mu .wpl[data-wpx]::before{content:'';position:absolute;left:-2px;right:-2px;top:-10px;bottom:-9px}
+.wpv{overflow:hidden;margin:16px 0 4px}
+.wpv .wpin{padding:0 2px 4px}
 .wpv svg{display:block;width:100%;height:auto}
-.wpv .wpmsg,.wpv .wpinfo{margin:4px 4px 2px;font:italic 600 11.5px var(--fbody);color:var(--mute);text-align:center}
-.wpv .wpinfo{font-style:normal;color:var(--ink);min-height:2.6em}
+.wpv .wpcv{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.wpv .wpmsg{margin:10px 4px;font:italic 600 11.5px var(--fbody);color:var(--mute);text-align:center}
+.wpv .wpbar{display:flex;align-items:center;gap:8px;margin:2px 2px 6px}
+.wpv .wphint{flex:1;font:600 10.5px/1.35 var(--fbody);color:var(--mute)}
+.wpv .wpz{display:flex;gap:4px}
+.wpv .wpz button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line,#dde0e6);background:var(--card,#fff);color:var(--ink);font:800 15px/1 var(--fnum);padding:0;cursor:pointer}
+.wpv .wpsel:empty{display:none}
+.wpv .wpsel{margin:0 0 8px}
+.wpv .wpstory h5{margin:4px 2px 6px;font:800 11px var(--fbody);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.wpcard{display:grid;grid-template-columns:22px 1fr auto;grid-template-areas:"n t s" "n g s";column-gap:8px;row-gap:3px;align-items:center;padding:8px 10px 8px 8px;margin:0 0 6px;border-radius:10px;background:color-mix(in srgb,var(--c) 7%,var(--card,#fff));border-left:3px solid var(--c)}
+.wpcard.on{box-shadow:0 0 0 2px var(--c) inset}
+.wpcard .wpn{grid-area:n;align-self:start;width:20px;height:20px;border-radius:50%;background:var(--c);color:#fff;font:800 10.5px/20px var(--fnum);text-align:center}
+.wpcard .wpct{grid-area:t;min-width:0;font:600 12px/1.3 var(--fbody);color:var(--ink)}
+.wpcard .wpct b{font-weight:800}
+.wpcard .wpct em{font-style:normal;font-weight:800;color:var(--c)}
+.wpcard .wpct small{display:block;font:600 10.5px var(--fbody);color:var(--mute)}
+.wpcard .wpgm{grid-area:g;display:flex;align-items:center;gap:6px;min-width:0}
+.wpcard .wpgm svg{width:96px;flex:none;height:auto}
+.wpcard .wpgm span{font:700 10.5px var(--fnum);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wpcard strong{grid-area:s;font:800 17px var(--fnum);color:var(--c);white-space:nowrap}
+.wpcard strong small{font-size:10px;margin-left:1px}
+.wpdraw{stroke-dasharray:1;stroke-dashoffset:1;animation:wpln 1.2s cubic-bezier(.4,0,.2,1) .2s forwards}
+.wpfade{opacity:0;animation:wpfd .6s ease-out 1s forwards}
+@keyframes wpln{to{stroke-dashoffset:0}}
+@keyframes wpfd{to{opacity:1}}
+.wplive{animation:wppl 1.4s ease-in-out infinite}
+@keyframes wppl{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.wpdraw,.wpfade{animation:none;stroke-dasharray:none;opacity:1}}

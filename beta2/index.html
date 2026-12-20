@@ -4513,9 +4513,10 @@ function ux3OLHead(me,r,flip,op){const o=me._ol,PW=ux3PW(r,flip,op),g=ux3Geo(fli
   // Summe des Drives in der Endzonen-Spalte: live mit offenen Spielern die Prognose (grau, kursiv), sonst der Stand
   const q=FLOWLIVE&&typeof rnpOf==='function'?rnpOf(me.t,op.t):null,open=FLOWLIVE&&r.duels.some(x=>x.op.concat(x.dp).some(p=>p.pend)),pj=q&&open?rnpTot(q,me.t):null;
   const tot=pj!=null?pj:r.total,TA=flip?'var(--ux3tb)':'var(--ux3ta)',CD=flip?'#e0142a':'#13a897',mid=(PW+g.fx1)/2;
-  const s=`<rect x="${g.Rx(g.fx1,UX3EZ)}" y="3" width="${UX3EZ}" height="${UX3RH-4}" style="fill:${CD};fill-opacity:.24"/>`+ux3Pill(g,['','OL',o?o.team:'–',''],PW,y,true)
+  const wk=typeof CW==='number'?CW:(D.next&&D.next.week)||'';
+  const s=`<rect x="${g.Rx(g.fx1,UX3EZ)}" y="3" width="${UX3EZ}" height="${UX3RH-4}" rx="3" style="fill:${CD}"/>`+ux3Pill(g,['','OL',o?o.team:'–',''],PW,y,true)
     +`<text x="${g.P(mid)}" y="${y+4}" text-anchor="middle" style="fill:${pend?'var(--mute)':'var(--ink)'};font:800 11.5px var(--fnum)${pend?';font-style:italic':''}">${esc(txt)}</text>`
-    +`<text x="${g.P(g.ezc)}" y="${y-2}" text-anchor="middle" style="fill:${pj!=null?'var(--mute)':'var(--mute)'};font:700 9px var(--fbody)">${pj!=null?L('Prog.','Proj.'):L('Summe','Total')}</text><text x="${g.P(g.ezc)}" y="${y+11}" text-anchor="middle" style="fill:${pj!=null?'var(--mute)':TA};font:800 11.5px var(--fnum)${pj!=null?';font-style:italic':''}">${f1(tot)}</text>`;
+    +`<text x="${g.P(g.ezc)}" y="${y-2}" text-anchor="middle" style="fill:#fff;fill-opacity:.85;font:700 9px var(--fbody)">Points W${wk}</text><text x="${g.P(g.ezc)}" y="${y+11}" text-anchor="middle" style="fill:#fff;font:800 11.5px var(--fnum)${pj!=null?';font-style:italic':''}">${f1(tot)}</text>`;
   return `<svg viewBox="0 0 ${UX3W} ${UX3RH}" class="ux3olr" role="img" aria-label="${esc('OL '+(o?o.team:'')+': '+txt+' · '+(pj!=null?L('Prognose ','projected '):L('Summe ','total '))+f1(tot))}">${s}</svg>`}
 
 // ===== TO & ST ausgeklappt: „Wechsel-Karte“ – Spielzeit waagerecht, Feld senkrecht (unten eigene, oben gegnerische Endzone) =====

@@ -97,6 +97,8 @@ interface LeagueCfg { scoringOverride?: ScoringOverride | null; /** geänderte W
 let quickShown = false;
 const markNav = (lineup: boolean) => document.querySelectorAll<HTMLAnchorElement>('#nav a').forEach(a => a.classList.toggle('on', lineup ? a.id === 'navlu' : a.dataset.v === (location.hash || '#woche').slice(1)));
 // Reiter „Aufstellen“ sofort zeigen; geöffnet wird, sobald Anmeldung und Aufstellungen geladen sind
+/** Aufstellen ist offen: für diesen Tab merken, damit ein Neuladen in der Aufstellung bleibt */
+const luFlag = (on: boolean) => { try { if (on) sessionStorage.setItem('ffl-lu', '1'); else sessionStorage.removeItem('ffl-lu'); } catch { /* egal */ } };
 let setLineupOpener!: (f: () => unknown) => void;
 const lineupOpener = new Promise<() => unknown>(r => { setLineupOpener = r; });
 function addLineupTab() {
@@ -105,9 +107,9 @@ function addLineupTab() {
   const tab = document.createElement('a'); tab.id = 'navlu'; tab.href = '#aufstellen'; tab.dataset.v = 'aufstellen'; tab.textContent = T('Aufstellen', 'Lineup');
   window.addEventListener('ffl-lang', () => { tab.textContent = T('Aufstellen', 'Lineup'); });
   (nav.querySelector('[data-v="woche"]') || nav.firstElementChild)?.after(tab);
-  tab.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); markNav(true); (await lineupOpener)(); });
-  nav.addEventListener('click', e => { if (!(e.target as Element).closest('#navlu')) closeEditor(); }, true);
-  window.addEventListener('hashchange', () => closeEditor());
+  tab.addEventListener('click', async e => { e.preventDefault(); e.stopPropagation(); markNav(true); luFlag(true); (await lineupOpener)(); });
+  nav.addEventListener('click', e => { if (!(e.target as Element).closest('#navlu')) { luFlag(false); closeEditor(); } }, true);
+  window.addEventListener('hashchange', () => { luFlag(false); closeEditor(); });
 }
 /** Nach eigener Änderung (Aufstellung, Scoring): gespeicherte Berechnung verwerfen und neu laden. */
 async function reloadFresh() { await dropResult(leagueId); location.reload(); }
@@ -557,7 +559,7 @@ async function run() {
     // Aufstellen als eigener Reiter in der festen Kopfzeile (der Editor öffnet sich darunter)
     const openLineup = async () => {
       let me: string | null = null; try { me = JSON.parse(localStorage.getItem(UIK) || '{}').me || null; } catch { /* egal */ }
-      const common = { src, data, leagueId, me, meta: await fileOf('live_meta'), onSaved: () => void refreshLineups(), asTab: true, onClose: () => markNav(false) };
+      const common = { src, data, leagueId, me, meta: await fileOf('live_meta'), onSaved: () => void refreshLineups(), asTab: true, onClose: () => { markNav(false); luFlag(false); } };
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},
@@ -566,6 +568,8 @@ async function run() {
       markNav(true); scrollTo(0, 0);
     };
     setLineupOpener(openLineup);
+    // nach dem Neuladen wieder in der Aufstellung, wenn sie vorher offen war
+    try { if (sessionStorage.getItem('ffl-lu') === '1') { void openLineup().then(() => { for (const t of [0, 300, 1200]) setTimeout(() => { if (sessionStorage.getItem('ffl-lu') === '1') { markNav(true); (window as any).uxNavMark?.(); } }, t); }); } } catch { /* egal */ }
     if (unclaimed && cloud) activateBar(() => accountPanel(cloud, status, data));
     // nach der Anmeldung aus „Liga einrichten“ heraus direkt mit der Einrichtung weitermachen
     if (ls.get('ffl-after-login') === leagueId) { ls.del('ffl-after-login'); if (unclaimed && cloud?.user) void accountPanel(cloud, status, data); }

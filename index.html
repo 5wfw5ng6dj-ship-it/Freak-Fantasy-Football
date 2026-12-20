@@ -3655,7 +3655,7 @@ function retBar(){return RET?`<div class="retbar on"><button class="pri" data-re
 function focusCard(mk,open){
   const el=document.querySelector(`.slot:not(.clone) .card.mu[data-mk="${mk}"]`)||document.querySelector(`.card.mu[data-mk="${mk}"]`);if(!el)return null;
   const slot=el.closest('.slot'),vs=el.closest('.vslot');
-  if(slot){const c=$('#car');c.scrollLeft=slot.offsetLeft+slot.offsetWidth/2-c.clientWidth/2}
+  if(slot){const go=()=>{const c=$('#car'),e2=document.querySelector(`.slot:not(.clone) .card.mu[data-mk="${mk}"]`),s2=e2&&e2.closest('.slot');if(c&&s2&&s2.offsetWidth)c.scrollLeft=s2.offsetLeft+s2.offsetWidth/2-c.clientWidth/2};go();requestAnimationFrame(go);setTimeout(go,150);setTimeout(go,700)}
   if(vs){$('#vp').scrollTop=vs.offsetTop}
   if(open&&state.look==='grid')el.querySelectorAll('details.lu').forEach(d=>d.open=true)
   return el;
@@ -3665,7 +3665,8 @@ function afterRender(){
   if(typeof ddRestore==='function')setTimeout(ddRestore,0);
   if(!RESTORE&&FOCUSME&&location.hash==='#woche'){const id=Object.values(T).find(t=>t.mgr===ME)?.id;const c=id==null?null:[...document.querySelectorAll('.card.mu[data-mk]')].find(c=>c.dataset.mk.split('-').includes(String(id)));if(c){FOCUSME=false;RESTORE={mk:c.dataset.mk,flash:true,me:true}}}
   if(!RESTORE)return;const r=RESTORE;RESTORE=null;
-  const el=focusCard(r.mk,r.open);
+  const el=focusCard(r.mk,r.open);  // Karte noch nicht gezeichnet (z. B. erster Aufbau): beim nächsten Zeichnen erneut versuchen
+  if(!el&&(r.tries||0)<6){r.tries=(r.tries||0)+1;RESTORE=r;return}
   if(el){const fix=()=>{if(r.y!=null&&!el.closest('.vslot'))scrollTo(0,r.y);else if(!el.closest('.vslot')){if(r.me){const h=document.querySelector('header'),hb=h&&getComputedStyle(h).position.match(/sticky|fixed/)?h.getBoundingClientRect().bottom:0;scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-hb-8))}else el.scrollIntoView({block:'start'})}else scrollTo(0,0);
       if(r.vp!=null&&$('#vp')){const vp=$('#vp');vp.style.scrollSnapType='none';vp.scrollTop=r.vp;setTimeout(()=>{vp.style.scrollSnapType=''},400)}};fix();requestAnimationFrame(fix);
     if(r.flash){el.classList.add('mfocus');setTimeout(()=>el.classList.remove('mfocus'),1700)}
@@ -3682,6 +3683,18 @@ function fitNames(){fitAtk();
   document.querySelectorAll('.card.mu .sb:not(.hbox) .tm').forEach(el=>{el.style.fontSize='';el.style.whiteSpace='';const w=el.clientWidth;if(!w||el.scrollWidth<=w)return;let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth&&fs>7.5){fs-=.5;el.style.fontSize=fs+'px'}el.title=el.textContent;})}
 try{document.fonts&&document.fonts.ready.then(()=>fitNames())}catch(e){}
 addEventListener('resize',()=>fitNames(),{passive:true});
+/* ---------- Neuladen: in der aktuellen Ansicht bleiben (Matchup, Scrollstand) – nur für diesen Tab ---------- */
+function viewNow(){const h=location.hash||'#woche';let mk=null;const c=$('#car');
+  if(h==='#woche'&&c){const mid=c.scrollLeft+c.clientWidth/2;let bd=1e9;c.querySelectorAll('.slot:not(.clone)').forEach(s=>{const d=Math.abs(s.offsetLeft+s.offsetWidth/2-mid),m=s.querySelector('.card.mu');if(m&&d<bd){bd=d;mk=m.dataset.mk}})}
+  if(!mk&&h==='#woche'){const e=document.elementFromPoint(innerWidth/2,Math.min(innerHeight-140,320)),m=e&&e.closest&&e.closest('.card.mu');if(m)mk=m.dataset.mk}
+  return {h,mk,y:Math.round(scrollY),t:Date.now()}}
+function viewSave(){try{if(window.__ready)sessionStorage.setItem('ffl-view',JSON.stringify(viewNow()))}catch(e){}}
+addEventListener('pagehide',viewSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')viewSave()});addEventListener('beforeunload',viewSave);
+try{const v=JSON.parse(sessionStorage.getItem('ffl-view')||'null');sessionStorage.removeItem('ffl-view');
+  if(v&&v.h===(location.hash||'#woche')&&Date.now()-v.t<6*3600e3){
+    if(v.h==='#woche'&&v.mk)RESTORE={mk:v.mk,y:v.y};
+    else if(v.y){const t0=Date.now(),iv=setInterval(()=>{if(window.__ready||Date.now()-t0>20000){clearInterval(iv);setTimeout(()=>scrollTo(0,v.y),250)}},100)}}}catch(e){}
+
 /* ---------- Karussell (Grid) ---------- */
 let CAR_I=0;
 function carSetup(){

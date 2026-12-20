@@ -50,3 +50,6 @@ html.ux3 .card.mu .tstw.ux3t.ux3tx{padding:10px 8px 8px!important;border:1px sol
 .ux3tinfo{display:block;margin-top:4px;font:italic 600 11px var(--fbody);color:var(--mute);text-align:right}
 .ux3ol .ux3pl b{color:#fff!important}
 .ux3olr{display:block;width:100%;height:auto;overflow:visible}
+/* Siegchance-Leiste: W% fett · „Starting Offense“ beidseitig mit gleichem Abstand zum unteren Rand */
+html.ux3 .card.mu .wpl b em{font-weight:800!important}
+html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin-top:auto!important;margin-bottom:0!important}

@@ -151,7 +151,7 @@ if(UX3){SPAGES.push(['dmat',()=>L('Duell-Matrix','Duel matrix')]);SFN.dmat=sDmat
 // OL: schwarzes Feld wie die Drive-Zeilen, daneben die Faktoren (ohne „QB-Team“)
 function ux3OLHead(me,r,flip,op){const o=me._ol,PW=ux3PW(r,flip,op),g=ux3Geo(flip,PW),y=UX3RH/2+2,pend=o&&FLOWLIVE&&!o.fin;
   const lab=[`OL`,o?o.team:'–'],txt=o?(o.missing?L('keine Daten · ×1,00','no data · ×1.00'):`Pass ×${f2(o.fp)} · Run ×${f2(o.fr)}`):`×${f2(1)}`;
-  const s=ux3Pill(g,['',lab[0],lab[1],''],PW,y,true)+`<text x="${g.P(PW+12)}" y="${y+4.5}" text-anchor="${g.an('start')}" style="fill:${pend?'var(--mute)':'var(--ink)'};font:800 12.5px var(--fnum)${pend?';font-style:italic':''}">${esc(txt)}${pend?' · '+L('vorläufig','provisional'):''}</text>`;
+  const s=ux3Pill(g,['',lab[0],lab[1],''],PW,y,true)+`<text x="${g.P(PW+12)}" y="${y+4.5}" text-anchor="${g.an('start')}" style="fill:${pend?'var(--mute)':'var(--ink)'};font:800 12.5px var(--fnum)${pend?';font-style:italic':''}">${esc(txt)}</text>`;
   return `<svg viewBox="0 0 ${UX3W} ${UX3RH}" class="ux3olr" role="img" aria-label="${esc('OL '+(o?o.team:'')+': '+txt)}">${s}</svg>`}
 
 // ===== TO & ST ausgeklappt: „Wechsel-Karte“ – Spielzeit waagerecht, Feld senkrecht (unten eigene, oben gegnerische Endzone) =====

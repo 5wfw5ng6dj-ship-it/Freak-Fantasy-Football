@@ -1273,6 +1273,29 @@ html.ux3 :is(#pop .pop-x,#ffe .x,.hd2 .x,#setp .sph .x,[data-ddx],[data-ddbk],.u
 html[data-mode=dark] #ux3fab button{background:rgba(40,44,54,.55);border-color:rgba(255,255,255,.14);color:#f1f3f6;box-shadow:0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
 html.ux3 .card.mu .drives2>.drive{row-gap:0!important;gap:0!important}
 html.ux3 .card.mu .kcw.ux3k svg,html.ux3 .card.mu .tstw.ux3t svg{margin:0!important}
+html.ux3{--ux3or:#c2410c}
+html.ux3[data-mode=dark]{--ux3or:#fb923c}
+/* Balken kurz aufleuchten: hier kann man tippen */
+@keyframes ux3fl{0%,100%{filter:none}25%,75%{filter:brightness(1.45) drop-shadow(0 0 5px rgba(242,194,0,.95))}50%{filter:brightness(1.1)}}
+.flow rect.ux3fl{animation:ux3fl 1.2s ease-in-out}
+/* OL als schwarzes Feld */
+html.ux3 .card.mu .bpt.ux3olb{display:block!important;width:100%!important;padding:0!important;background:none!important;border:0!important;margin:3px 0!important}
+.ux3ol{display:flex;align-items:center;gap:10px;width:100%}
+.ux3ol.fl{flex-direction:row-reverse}
+.ux3ol .ux3pl{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:26px;padding:0 8px;border-radius:7px;background:#0a0a0c;color:#fff;font:800 12px var(--fbody);white-space:nowrap}
+.ux3ol .ux3pl svg{flex:none;opacity:.8}
+.ux3ol .ux3pl b{font-weight:800}
+.ux3ol .ux3of{font:600 12.5px var(--fbody);color:var(--ink);white-space:nowrap}
+.ux3ol .ux3of b{font-weight:800}
+.ux3ol .ux3of.pd{color:var(--mute)}
+html.ux3 .card.mu .bpt.ux3olb[aria-expanded=true] .ux3pl svg{transform:rotate(180deg)}
+/* TO & ST ausgeklappt */
+html.ux3 .card.mu .tstw.ux3t.ux3tx{padding:10px 8px 8px!important;border:1px solid var(--line,#dde0e6)!important;border-radius:12px!important;margin:6px 0!important;text-align:center}
+.tstw.ux3tx .tsp{display:inline-block;margin:0 auto 2px}
+.tstw.ux3tx .tsr{display:block;margin:2px 0 4px}
+.tstw.ux3tx .ux3tm{display:block;width:100%;height:auto;margin-top:4px}
+.ux3tinfo{display:block;margin-top:4px;font:italic 600 11px var(--fbody);color:var(--mute);text-align:right}
+.ux3ol .ux3pl b{color:#fff!important}
 
 </style>
 </head>
@@ -1886,7 +1909,7 @@ function tstRow(op,flip){let t=tstBar(op,flip);
   // DEF noch nicht gestartet: projizierte Big Plays aus der Hochrechnung (grau), statt 0
   if(t.dp&&FLOWLIVE&&RNP){const q=RNP.find(x=>x.A.t===op.t||x.B.t===op.t),ps=q&&(q.A.t===op.t?q.A:q.B);if(ps&&ps.def===op.def){const t2=tstBar(ps,flip),c0=t2.col,g='#9aa0aa';t={...t2,side:ps,dp:true,col:g,html:t2.html.split(c0).join(g).replace('class="tst ','class="tst pend ')}}}
   const lab='Turnover & ST',pt=`${lab} · DEF ${op.def||'–'}`,body=bpList(op,typeof CW==='number'?CW:null),val=`${t.dp&&PROG?'':'+'}${f1(t.tot)}`;
-  if(state.look==='silver'&&UX3&&typeof ux3TRow==='function'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return `<button class="flow tstw ux3t" data-tid="${id}" data-bkd="${id}">${ux3TRow(t.side||op,!flip,t.col,t.dp,UX3R,UX3OP)}</button>`}
+  if(state.look==='silver'&&UX3&&typeof ux3TRow==='function'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return ux3TReg(t.side||op,!flip,t.col,t.dp,UX3R,UX3OP)}
   if(state.look==='silver'){const id='f'+(BKDN++);BKD[id]={h:body,t:pt};TSTD[id]={side:t.side||op,flip};return `<button class="flow tstw" data-tid="${id}" data-bkd="${id}"><span class="tsp">${lab} · ${esc(op.def||'–')}</span>${t.html}<span class="tsr" style="color:${t.col}">${val}</span></button>`}
   return `<div class="duel tsd"><span class="lab">T&amp;ST</span><button class="tb" data-pt="${esc(pt)}" aria-expanded="false">${t.html}</button><span class="res" style="color:${t.col}">${val}</span></div><div class="bk" hidden>${body}</div>`}
 
@@ -1948,7 +1971,7 @@ function drive(r,me,op,scale,flip){
   return `<div class="drive"><div class="atk${flip?' atk-b':''}"><span class="atk-l"><span class="atk-t${flip?'':' on'}">${esc(nm(La.t))}</span></span><span class="atk-s">${flip?'':'◀ '}${L('im Angriff','on offense')}${flip?' ▶':''}</span><span class="atk-v${flip?' on':''}">${esc(nm(Rb.t))}</span></div>${lineup(me,op,flip?1:0)}
   ${state.look==='silver'?flowHTML(r,flip,me,op):r.duels.map((x,i)=>`<div class="duel"><span class="lab">${esc(flip?x.ld:x.lo)}</span><button class="tb" aria-expanded="false" title="${L('Antippen für Spieleranteile','Tap for player shares')}">${tug(x,flip)}</button><span class="res ${x.fg?'fg':'ow'} ${win(x)}" title="${x.fg?L('Field Goal (K-Floor)','Field goal (K floor)'):L('Überschuss','Surplus')}">${x.fg?'FG ':''}${f1(x.val)}${(()=>{const pd=projDuel(me,op,i);return pd?`<small class="pres ${win(pd)}">${L('Prog.','Proj.')} ${pd.fg?'FG ':'+'}${f1(pd.val)}</small>`:''})()}</span></div><div class="bk" hidden>${breakdown(x,flip)}</div>`).join('')}${kfgProj(me,op,r,flip,kst)}${(UX3R=r,UX3OP=op,'')}${tstRow(me,!flip)}
   ${`<div class="mp">
-  <button class="bpt" aria-expanded="false"><span class="bl">${olHead(me)}</span><span class="br"><span class="more">▾</span></span></button><div class="bpx" hidden>${olList(me)}</div></div>`}</div>`;
+  <button class="bpt${UX3?' ux3olb':''}" aria-expanded="false">${UX3?ux3OLHead(me,r,flip,op):`<span class="bl">${olHead(me)}</span><span class="br"><span class="more">▾</span></span>`}</button><div class="bpx" hidden>${olList(me)}</div></div>`}</div>`;
 }
 const SL={opp_pu:'Erzwungene Punts (Gegner-DEF)',opp_fd:'4th-Down-Stops (Gegner-DEF)',opp_st:'Stops der Gegner-DEF',penalty_yd:'Penalty Yards',penalty_k:'Kicker-Strafen (pauschal)',ol_pass:'OL-Boost Passing',ol_rush:'OL-Boost Rushing',pass_yd:'Passing-Yards',pass_td:'Passing-Touchdowns',pass_cmp:'Completions',pass_inc:'Incompletions',pass_int:'Geworfene Interceptions',pass_sack:'Sacks kassiert',pass_2pt:'2-Point (Pass)',pass_td_40p:'Pass-TD 40+ Yards (Bonus)',pass_td_50p:'Pass-TD 50+ Yards (Bonus)',bonus_pass_yd_300:'300+ Pass-Yards (Bonus)',bonus_pass_yd_400:'400+ Pass-Yards (Bonus)',
 rush_yd:'Rushing-Yards',rush_td:'Rushing-Touchdowns',rush_fd:'Rushing-First-Downs',rush_2pt:'2-Point (Lauf)',rush_td_40p:'Rush-TD 40+ Yards (Bonus)',rush_td_50p:'Rush-TD 50+ Yards (Bonus)',bonus_rush_yd_100:'100+ Rush-Yards (Bonus)',bonus_rush_yd_200:'200+ Rush-Yards (Bonus)',
@@ -4379,14 +4402,14 @@ function ux3Row(x,flip,me,op,i,PW){const g=ux3Geo(flip,PW),y=UX3RH/2+2,y0=3,y1=U
   if(!td&&x.val>0&&!(pe&&pd)){const gx=g.W-5,mx=(xe+gx)/2;s+=`<path d="M${g.P(xe+3)},${y-10} Q${g.P(mx)},${-4} ${g.P(gx)},${y-11}" style="fill:none;stroke:#f2c200;stroke-width:1.6;stroke-dasharray:3 3"/>`+ux3Post(g,gx,y-6,.9)}
   const tcol=pe?'var(--mute)':showTd?TA:x.val>0?null:'var(--mute)';
   if(showTd)s+=`<text x="${ez}" y="${y-2}" text-anchor="middle" style="fill:${tcol};font:800 11px var(--fbody)${it}">TD</text><text x="${ez}" y="${y+11}" text-anchor="middle" style="fill:${tcol};font:800 11.5px var(--fnum)${it}">+${f1(val)}</text>`;
-  else if(val>0){const ex2=g.P((g.fx1+g.W-12)/2);s+=`<text x="${ex2}" y="${y-2}" text-anchor="middle" style="${pe?'fill:var(--mute)':ux3Y};font:800 11px var(--fbody)${it}">FG</text><text x="${ex2}" y="${y+11}" text-anchor="middle" style="${pe?'fill:var(--mute)':ux3Y};font:800 11.5px var(--fnum)${it}">${f1(val)}</text>`}
+  else if(val>0)s+=`<text x="${ez}" y="${y-2}" text-anchor="middle" style="fill:${pe?'var(--mute)':TA};font:800 11px var(--fbody)${it}">FG</text><text x="${ez}" y="${y+11}" text-anchor="middle" style="fill:${pe?'var(--mute)':TA};font:800 11.5px var(--fnum)${it}">${f1(val)}</text>`;
   else s+=`<text x="${ez}" y="${y+4}" text-anchor="middle" style="fill:${pe?'var(--mute)':'var(--ink)'};font:800 11.5px var(--fbody)${it}">Punt</text>`;
   const tip=x.direct?ux3Satz(x):td?L(`${x.lo}: Touchdown, Überschuss ${f1(x.ex)}`,`${x.lo}: touchdown, surplus ${f1(x.ex)}`):L(`${x.lo} gestoppt bei ${Math.round(prog*100)} % der Defense-Punkte, ${x.val>0?'FG '+f1(x.val):'Punt'}`,`${x.lo} stopped at ${Math.round(prog*100)} % of defense points, ${x.val>0?'FG '+f1(x.val):'punt'}`);
   return `<div class="ux3row" role="button" tabindex="0" aria-label="${esc(tip+'. '+L('Antippen zum Ausklappen','Tap to expand'))}"><svg viewBox="0 0 ${UX3W} ${UX3RH}">${s}</svg></div>`}
 
 // Kicker eingeklappt: dieselbe Zeile wie die Duelle; Kicks an ihrer Distanz, Tor an der Goal Line, FG je Duell dahinter, PATs darunter
 function ux3KRow(dat,col,pend,K,st,op,flip,r,me){const PW=ux3PW(r,flip,op),g=ux3Geo(flip,PW),y=UX3RH/2+2,y0=3,y1=UX3RH-1,CD=flip?'#e0142a':'#13a897';
-  let s=ux3Field(g,y0,y1,col,CD)+ux3Pill(g,[f1(K),'K','DEF',kNum(st)],PW,y);
+  let s=ux3Field(g,y0,y1,col,CD)+ux3Pill(g,[f1(K),'K','DEF',kNum(st)],PW,y,true);
   const ks=dat.ks.slice().sort((a,b)=>a.d-b.d);let last=-99,alt=0;
   ks.forEach(k=>{const x=g.X(Math.max(1,100-Math.min(99,k.d)));alt=Math.abs(x-last)<9?alt+1:0;last=x;const yy=y+(alt?(alt%2?-6:6):0),rr=4.2;
     s+=`<g data-kb="${esc(kInfo(k,1))}"><circle cx="${g.P(x)}" cy="${yy}" r="${rr}" style="${pend?'fill:#9aa0aa;fill-opacity:.5':k.v>0?`fill:${col}`:`fill:none;stroke:${col};stroke-width:1.3;stroke-dasharray:2 1.5`}"/></g>`});
@@ -4394,7 +4417,7 @@ function ux3KRow(dat,col,pend,K,st,op,flip,r,me){const PW=ux3PW(r,flip,op),g=ux3
   {const res=K-st,fr=K>0?Math.max(0,Math.min(1,res/K)):0,xb=g.X(fr*100),cK=pend?'#9aa0aa':col,cS=pend?'#9aa0aa':CD,yb=y0+2;
     s+=`<line x1="${g.P(g.fx0+3)}" x2="${g.P(xb)}" y1="${yb}" y2="${yb}" style="stroke:${cK};stroke-width:3.5"/>`+(st>0?`<line x1="${g.P(xb)}" x2="${g.P(g.fx1)}" y1="${yb}" y2="${yb}" style="stroke:${cS};stroke-width:3.5"/>`:'')+`<circle cx="${g.P(xb)}" cy="${yb}" r="3.6" style="fill:#f2c200;stroke:var(--card,#fff);stroke-width:1"/>`}
   s+=ux3Post(g,g.fx1,y-4,1);
-  const ez=g.P(g.ezc+3);s+=`<text x="${ez}" y="${y+1}" text-anchor="middle" style="${pend?'fill:var(--mute);font-style:italic':ux3Y};font:800 11.5px var(--fnum)">${f1(r.floor)}</text>`;
+  const ez=g.P(g.ezc+3);s+=`<text x="${ez}" y="${y+1}" text-anchor="middle" style="fill:${pend?'var(--mute)':'var(--ux3or)'};font:800 11.5px var(--fnum)${pend?';font-style:italic':''}">${f1(r.floor)}</text>`;
   if(dat.xp.length){const n=dat.xp.length,pw=tw('PAT',9)+3,tot=pw+n*6,x0=g.ezc+3-tot/2;s+=`<text x="${g.P(x0)}" y="${y+14}" text-anchor="${g.an('start')}" style="fill:var(--mute);font:800 9px var(--fbody)">PAT</text>`;
     dat.xp.forEach((k,i)=>{const px=g.P(x0+pw+3+i*6);s+=`<circle cx="${px}" cy="${y+11.5}" r="2.4" style="${pend?'fill:#9aa0aa':k.good?`fill:${col}`:`fill:none;stroke:${col};stroke-width:1`}"/>`})}
   return `<svg viewBox="0 0 ${UX3W} ${UX3RH}" class="ux3kr" role="img" aria-label="${esc(L(`Kicker ${kName(me)}: ${f1(K)} Punkte, Stops der DEF ${kNum(st)}, FG je Duell ${f1(r.floor)}. Antippen für mehr`,`Kicker ${kName(me)}: ${f1(K)} points, DEF stops ${kNum(st)}, FG per duel ${f1(r.floor)}. Tap for more`))}">${s}</svg>`}
@@ -4403,7 +4426,7 @@ function ux3KRow(dat,col,pend,K,st,op,flip,r,me){const PW=ux3PW(r,flip,op),g=ux3
 function ux3TRow(side,flipDrive,col,dp,r,op){const PW=ux3PW(r,flipDrive,op),g=ux3Geo(flipDrive,PW),y=UX3RH/2+2,y0=3,y1=UX3RH-1,CD=flipDrive?'#e0142a':'#13a897';
   const bx=side.bx||{},AB={Interception:'INT','Fumble Recovery':'FR','Forced Fumble':'FF'},ab=t=>String(t).replace(/Interception/,'INT').replace(/Fumble Recovery/,'FR').replace(/Forced Fumble/,'FF').replace(/Geblockter Kick|Blocked kick/,'Block').replace(/Defense-Touchdown|Defensive touchdown/,'D-TD').replace(/Special-Teams-Touchdown|Special teams touchdown/,'ST-TD');
   const it=BPL.filter(([k])=>bx[k]).map(([k,l,v])=>({l:ab(bl(l)),c:bx[k],v:bx[k]*v})).filter(x=>x.v>0),tot=it.reduce((a,x)=>a+x.v,0);
-  let s=ux3Field(g,y0,y1,col,CD)+ux3Pill(g,[f1(tot),'TO & ST',side.def||'–',''],PW,y,false);
+  let s=ux3Field(g,y0,y1,col,CD)+ux3Pill(g,[f1(tot),'TO & ST',side.def||'–',''],PW,y,true);
   const L0=g.fx0+2,full=g.fx1-L0-2,len=Math.min(full,tot/Math.max(1,TSTMAX)*full);let x=L0;
   it.forEach((q,i)=>{const w=q.v/Math.max(tot,.01)*len,last=i===it.length-1;s+=`<g><title>${esc(q.l)}: ${cnt(q.c)} · ${f1(q.v)}</title><rect x="${g.Rx(x,Math.max(1,w-(last?0:1.2)))}" y="${y-6}" width="${Math.max(1,w-(last?0:1.2))}" height="12" rx="3" style="fill:${col}"/>${w>tw(q.l,9)+6?`<text x="${g.P(x+w/2)}" y="${y+3.2}" text-anchor="middle" style="fill:#fff;font:800 9px var(--fbody);pointer-events:none">${esc(q.l)}</text>`:''}</g>`;x+=w});
   if(len>0)s+=`<path d="M${g.P(L0+len+7)},${y} L${g.P(L0+len)},${y-6} L${g.P(L0+len)},${y+6} Z" style="fill:${col}"/>`;
@@ -4425,7 +4448,7 @@ function ux3TRow(side,flipDrive,col,dp,r,op){const PW=ux3PW(r,flipDrive,op),g=ux
 // Einklappen/Ausklappen mit Morph: die beiden Säulen des Flusses werden zum Pfeil und zur Stopp-Linie (und umgekehrt)
 function ux3Morph(w,collapse){const flow=w.querySelector('.flow'),row=w.querySelector('.ux3row');if(!flow||!row)return;
   const set=c=>w.classList.toggle('col',c);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!w.animate){set(collapse);return}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!w.animate){set(collapse);if(!collapse)ux3Flash(w);return}
   const uni=els=>{let r=null;els.forEach(e=>{const b=e.getBoundingClientRect();if(!b.width&&!b.height)return;r=r?{l:Math.min(r.l,b.left),t:Math.min(r.t,b.top),r:Math.max(r.r,b.right),b:Math.max(r.b,b.bottom)}:{l:b.left,t:b.top,r:b.right,b:b.bottom}});return r};
   const parts=root=>['A','D','P'].map(k=>{const els=[...root.querySelectorAll(`[data-ux3m="${k}"]`)];return {r:uni(els),c:els[0]?getComputedStyle(els[0]).fill:'#888'}});
   const src=collapse?flow:row,dst=collapse?row:flow,h0=w.getBoundingClientRect().height,S=parts(src),gb=src.getBoundingClientRect();
@@ -4441,7 +4464,9 @@ function ux3Morph(w,collapse){const flow=w.querySelector('.flow'),row=w.querySel
   w.style.overflow='hidden';w.animate([{height:h0+'px'},{height:h1+'px'}],{duration:D,easing:E});
   ghost.animate([{opacity:1},{opacity:0}],{duration:D*.35,fill:'forwards'});
   dst.animate([{opacity:0},{opacity:0,offset:.7},{opacity:1}],{duration:D});
-  setTimeout(()=>{ghost.remove();ovs.forEach(o=>o.remove());w.style.overflow=''},D+30)}
+  setTimeout(()=>{ghost.remove();ovs.forEach(o=>o.remove());w.style.overflow='';if(!collapse)ux3Flash(w)},D+30)}
+// Balken kurz aufleuchten lassen: dort kann man für die Detailansicht tippen
+function ux3Flash(w){w.querySelectorAll('.flow [data-ux3m="A"],.flow [data-ux3m="D"]').forEach(r=>{r.classList.remove('ux3fl');void r.getBBox();r.classList.add('ux3fl');setTimeout(()=>r.classList.remove('ux3fl'),1300)})}
 addEventListener('click',e=>{if(!UX3)return;const c=e.target.closest&&(e.target.closest('[data-ux3c]')||e.target.closest('.ux3row'));if(!c)return;const w=c.closest('.ux3fw');if(!w)return;
   e.preventDefault();e.stopPropagation();const col=!w.classList.contains('col');if(col)UX3COL.add(w.dataset.ux3k);else UX3COL.delete(w.dataset.ux3k);ux3Morph(w,col)},true);
 addEventListener('keydown',e=>{if(!UX3||(e.key!=='Enter'&&e.key!==' '))return;const rw=e.target.closest&&e.target.closest('.ux3row');if(!rw)return;e.preventDefault();rw.click()});
@@ -4474,6 +4499,61 @@ function sDmat(){const o=so(),pairs=PAIR.map((p,k)=>({p,k})).filter(x=>x.p[1]),m
   return `<div class="ssels">${sel('dmk',opts,L('Duell','Duel'))}</div><div class="scroll"><svg viewBox="0 0 ${W} ${H}" class="chart" style="min-width:340px">${s}</svg></div><p class="orig stip" id="stip"></p><p class="orig">${legend}</p>`}
 if(UX3){SPAGES.push(['dmat',()=>L('Duell-Matrix','Duel matrix')]);SFN.dmat=sDmat;
   SDESC.dmat=[`Jede Duell-Art Woche für Woche: Zeilen sind die Teams, Spalten die Wochen. Wahlweise eine Paarung (z. B. Angriff QB gegen DL) mit dem Vorsprung als Zahl oder alle Duelle zugleich in geteilten Zellen.`,`So sieht man, ob ein Team seine Duelle dauerhaft gewinnt oder nur in einzelnen Wochen, und welche Position bei wem wackelt. Dieselben Werte nutzt die Aufstellung für die Stärke der Gegner-Positionen.`,`Grundlage: Duell-Scoring aller gespielten Wochen. Gewonnen = Überschuss größer als 0, Stop = gegnerischer Überschuss höchstens 0. Farbstärke relativ zum oberen Viertel aller Vorsprünge.`,`Every duel type week by week: rows are teams, columns are weeks. Pick one pairing (e.g. offense QB vs DL) with the margin as number, or all duels at once in split cells.`,`It shows whether a team wins its duels consistently or only in single weeks, and which position wobbles for whom. The lineup uses the same values for the strength of opposing positions.`,`Basis: duel scoring of all played weeks. Won = surplus above 0, stop = opponent's surplus at most 0. Shading relative to the upper quartile of all margins.`]}
+
+// OL: schwarzes Feld wie die Drive-Zeilen, daneben die Faktoren (ohne „QB-Team“)
+function ux3OLHead(me,r,flip,op){const o=me._ol,PW=ux3PW(r,flip,op),pend=o&&FLOWLIVE&&!o.fin;
+  const f=o?(o.missing?L('keine Daten · ×1,00','no data · ×1.00'):`Pass <b>×${f2(o.fp)}</b> · Run <b>×${f2(o.fr)}</b>`):`×${f2(1)}`;
+  return `<span class="ux3ol${flip?' fl':''}"><span class="ux3pl" style="width:${(PW/UX3W*100).toFixed(2)}%"><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1.5 1.5l4.5 4.5 4.5-4.5" style="fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"/></svg><span><b>OL</b> · ${esc(o?o.team:'–')}</span></span><span class="ux3of${pend?' pd':''}">${f}${pend?` · ${L('vorläufig','provisional')}`:''}</span></span>`}
+
+// ===== TO & ST ausgeklappt: „Wechsel-Karte“ – Spielzeit waagerecht, Feld senkrecht (unten eigene, oben gegnerische Endzone) =====
+// Jeder Ballgewinn ist eine Marke an Zeit und Feldposition (Raute INT, Kreis Fumble, Quadrat Block, Dreieck Safety), der Pfeil zeigt den Return.
+// Unten eine Spur mit den Stops (erzwungene Punts, 4th Downs). Zeiten und Yard-Linien aus dem ESPN-Play-by-Play, sonst nach Art nebeneinander.
+const UX3TREG={},UX3TEXP=new Set(),UX3TEV={};let UX3TN=0;
+const ux3Clk=(q,c)=>{const [m,sx]=String(c||'0:00').split(':').map(Number),rem=(m||0)*60+(sx||0);return q<=4?(q-1)*900+(900-rem):3600+(q-5)*600+(600-rem)};
+function ux3TOEvents(plays,T){const tE=ESPNAB[T]||T,V=Object.fromEntries(BPL.map(([k,,v])=>[k,v])),ev=[],stops=[];
+  for(const p of plays){const t=(p.text||'').trim();if(!t||/No Play/i.test(t))continue;const off=p._off||'',opp=off&&off!==tE,q=(p.period||{}).number||0,clk=(p.clock||{}).displayValue||'',ts=ux3Clk(q,clk);
+    const kick=/\bkicks\b|kickoff/i.test(t),punt=/\bpunts\b/i.test(t),fg=/field goal/i.test(t),inc=[];
+    if(opp&&punt&&!/BLOCKED/i.test(t)){stops.push({ts,k:'P',l:`Q${q} · ${clk} · Punt`});continue}
+    const st=p.start||{};if(opp&&st.down===4&&!punt&&!fg&&!/kneels|spikes|PENALTY|TOUCHDOWN/i.test(t)&&(p.statYardage??0)<(st.distance??1)){stops.push({ts,k:'4',l:`Q${q} · ${clk} · 4th Down`});continue}
+    if(opp&&/INTERCEPTED/i.test(t))inc.push('int');
+    if(new RegExp('RECOVERED by '+tE+'-','i').test(t)&&(opp||kick))inc.push('fum_rec');
+    if(opp&&(/Forced by/i.test(t)||/FUMBLES\s*\([^)]*[A-Z]\.\s?[A-Za-z]/.test(t))&&!/Aborted/i.test(t))inc.push('ff');
+    if(opp&&/SAFETY/i.test(t))inc.push('safe');
+    if(/BLOCKED/i.test(t)&&(punt||fg||/extra point/i.test(t))&&opp)inc.push('blk_kick');
+    let td=false;if(/TOUCHDOWN/i.test(t)){if((punt&&opp)||(kick&&off===tE)){inc.push('st_td');td=true}else if(opp&&(inc.includes('int')||inc.includes('fum_rec')||/BLOCKED/i.test(t))){inc.push('def_td');td=true}}
+    if(!inc.length)continue;const v=inc.reduce((s2,k)=>s2+(V[k]||0),0);
+    const aft=t.split(/INTERCEPTED|RECOVERED|BLOCKED/i).slice(1).join(' '),rm=aft.match(/for (-?\d+) yards?/i)||aft.match(/(?:return(?:ed|s)?|ret\.)\D{0,24}?(-?\d+)\s*yard/i),ret=rm?+rm[1]:0,en=p.end||{};
+    let y1=td?100:en.yardsToEndzone!=null?100-en.yardsToEndzone:st.yardsToEndzone!=null?st.yardsToEndzone:50;
+    if(inc.includes('safe'))y1=100;y1=Math.max(0,Math.min(100,y1));const y0=Math.max(0,Math.min(100,y1-Math.max(0,ret)));
+    const shp=inc.includes('int')?'d':inc.includes('blk_kick')?'s':inc.includes('safe')?'t':'c';
+    ev.push({ts,y0,y1,td,v,shp,hollow:inc.length===1&&inc[0]==='ff',l:`Q${q} · ${clk} · ${inc.map(k=>bl((BPL.find(x=>x[0]===k)||[,''])[1])).join(', ')}${ret?` · Return ${ret} Yds`:''} · +${f1(v)}`})}
+  return {ev,stops}}
+async function ux3TLoad(id){const o=UX3TREG[id];if(!o||!o.w||!o.side.def)return;const key=o.side.def+'|'+o.w;if(UX3TEV[key])return;UX3TEV[key]='load';
+  try{const pl=await espnPlays(o.side.def,o.w);UX3TEV[key]=ux3TOEvents(pl,o.side.def)}catch(e){UX3TEV[key]='none'}
+  document.querySelectorAll('[data-ux3t]').forEach(b=>{const q=UX3TREG[b.dataset.ux3t];if(q&&q.side.def+'|'+q.w===key&&UX3TEXP.has(key))b.outerHTML=ux3TButton(b.dataset.ux3t)})}
+function ux3TMap(o){const W=360,xa=34,xb=350,yT=26,yd=1.55,yG=yT+12+100*yd,yS=yG+14,H=yS+34,col=o.col,key=o.side.def+'|'+o.w,E=UX3TEV[key],ok=E&&typeof E==='object';
+  const nq=ok?Math.max(4,...E.ev.concat(E.stops).map(e=>e.ts>3600?5:4)):4,Tm=3600+(nq-4)*600,X=ts=>xa+(xb-xa)*Math.max(0,Math.min(1,ts/Tm)),Y=y=>yG-y*yd;
+  let s=`<rect x="${xa}" y="${yT}" width="${xb-xa}" height="12" style="fill:${col};fill-opacity:.16"/><text x="${xb-4}" y="${yT+9}" text-anchor="end" style="fill:${col};font:800 8.5px var(--fbody);letter-spacing:.06em;opacity:.8">${L('ENDZONE','END ZONE')}</text>`;
+  s+=`<rect x="${xa}" y="${yT+12}" width="${xb-xa}" height="${100*yd}" style="fill:#1d9e75;fill-opacity:.09;stroke:#1d9e75;stroke-opacity:.3"/>`;
+  for(let y=10;y<100;y+=10)s+=`<line x1="${xa}" x2="${xb}" y1="${Y(y)}" y2="${Y(y)}" style="stroke:var(--mute);stroke-opacity:${y===50?.35:.18}"/><text x="${xa-5}" y="${Y(y)+3}" text-anchor="end" style="fill:var(--mute);font:700 8.5px var(--fnum)">${y<=50?y:100-y}</text>`;
+  for(let q=1;q<=nq;q++){const s0=q<=4?(q-1)*900:3600+(q-5)*600,s1=q<=4?q*900:s0+600;if(q>1)s+=`<line x1="${X(s0)}" x2="${X(s0)}" y1="${yT+12}" y2="${yS+12}" style="stroke:var(--mute);stroke-opacity:.25"/>`;s+=`<text x="${(X(s0)+X(s1))/2}" y="${H-4}" text-anchor="middle" style="fill:var(--mute);font:800 9px var(--fbody)">${q<=4?'Q'+q:'OT'}</text>`}
+  s+=`<text x="${xa-5}" y="${yG+3}" text-anchor="end" style="fill:var(--mute);font:700 8.5px var(--fnum)">0</text><text x="${xa+3}" y="${yS+9}" style="fill:var(--mute);font:800 8.5px var(--fbody)">Stops</text><line x1="${xa}" x2="${xb}" y1="${yS+12}" y2="${yS+12}" style="stroke:var(--mute);stroke-opacity:.3"/>`;
+  const shape=(e,x,y)=>{const f=e.hollow?`fill:var(--card,#fff);stroke:${col};stroke-width:1.6`:`fill:${col}`,r=6;return e.shp==='d'?`<path d="M${x},${y-r-1} L${x+r+1},${y} L${x},${y+r+1} L${x-r-1},${y} Z" style="${f}"/>`:e.shp==='s'?`<rect x="${x-r+1}" y="${y-r+1}" width="${2*r-2}" height="${2*r-2}" rx="1.5" style="${f}"/>`:e.shp==='t'?`<path d="M${x},${y-r-1} L${x+r+1},${y+r} L${x-r-1},${y+r} Z" style="${f}"/>`:`<circle cx="${x}" cy="${y}" r="${r}" style="${f}"/>`};
+  if(ok){E.ev.forEach(e=>{const x=X(e.ts),ya=Y(e.y0),yb=e.td?yT+6:Y(e.y1);if(Math.abs(yb-ya)>4)s+=`<line x1="${x}" x2="${x}" y1="${ya}" y2="${yb+5}" style="stroke:${col};stroke-width:2.4"/><path d="M${x},${yb} l-5,7 l10,0 Z" style="fill:${col}"/>`;
+      s+=`<g data-ux3ti="${esc(e.l)}" style="cursor:pointer">${shape(e,x,ya)}<circle cx="${x}" cy="${ya}" r="14" style="fill:transparent"/></g><text x="${x+10}" y="${ya+3.5}" style="fill:var(--ink);font:800 10px var(--fnum);pointer-events:none">+${f1(e.v)}</text>${e.td?`<text x="${x}" y="${yT-3}" text-anchor="middle" style="fill:${col};font:900 10px var(--fbody)">TD</text>`:''}`});
+    E.stops.forEach(e=>{const x=X(e.ts);s+=`<g data-ux3ti="${esc(e.l)}" style="cursor:pointer"><rect x="${x-1.5}" y="${yS+3}" width="3" height="9" rx="1" style="fill:${col};opacity:.75"/><text x="${x}" y="${yS+22}" text-anchor="middle" style="fill:var(--mute);font:800 7.5px var(--fbody)">${e.k}</text><rect x="${x-8}" y="${yS-2}" width="16" height="26" style="fill:transparent"/></g>`})}
+  else{const bx=o.side.bx||{},it=BPL.filter(([k])=>bx[k]).flatMap(([k,l,v])=>Array.from({length:Math.max(1,Math.round(bx[k]))},()=>({k,v,l:bl(l)})));
+    it.forEach((q,i)=>{const x=xa+(xb-xa)*(i+1)/(it.length+1),y=Y(50),e={shp:q.k==='int'?'d':q.k==='blk_kick'?'s':q.k==='safe'?'t':'c',hollow:q.k==='ff'};s+=`<g data-ux3ti="${esc(q.l+' · +'+f1(q.v))}">${shape(e,x,y)}</g><text x="${x+10}" y="${y+3.5}" style="fill:var(--ink);font:800 10px var(--fnum)">+${f1(q.v)}</text>`})}
+  const pu=o.side.pu,fd=o.side.fd,info=E==='load'?L('Lade Spielverlauf von ESPN …','Loading play-by-play from ESPN …'):ok?L('Marke antippen für Details','Tap a mark for details'):L('≈ ohne Spielzeit und Feldposition (ESPN nicht erreichbar)','≈ without game time and field position (ESPN unavailable)');
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart ux3tm" role="img" aria-label="${esc(L('Wechsel-Karte','Turnover map'))}">${s}</svg><span class="ux3tinfo">${pu!=null||fd!=null?`Stops: P ${cnt(pu||0)} · 4th ${cnt(fd||0)} · `:''}${info}</span>`}
+function ux3TButton(id){const o=UX3TREG[id],key=o.side.def+'|'+o.w,ex=UX3TEXP.has(key);
+  if(!ex)return `<button class="flow tstw ux3t" data-ux3t="${id}" aria-expanded="false">${ux3TRow(o.side,o.flipDrive,o.col,o.dp,o.r,o.op)}</button>`;
+  const tot=(BPL.filter(([k])=>(o.side.bx||{})[k]).reduce((a,[k,,v])=>a+o.side.bx[k]*v,0));
+  return `<button class="flow tstw ux3t ux3tx" data-ux3t="${id}" aria-expanded="true"><span class="tsp">TO &amp; ST · ${esc(o.side.def||'–')}</span><span class="tsr" style="color:${o.col}">+${f1(tot)}</span>${ux3TMap(o)}</button>`}
+function ux3TReg(side,flipDrive,col,dp,r,op){const id='t'+(UX3TN++);UX3TREG[id]={side,flipDrive,col,dp,r,op,w:typeof CW==='number'?CW:(D.next&&D.next.week)};const key=side.def+'|'+UX3TREG[id].w;if(UX3TEXP.has(key))setTimeout(()=>ux3TLoad(id),0);return ux3TButton(id)}
+addEventListener('click',e=>{if(!UX3)return;const b=e.target.closest&&e.target.closest('[data-ux3t]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.ux3t,o=UX3TREG[id];if(!o)return;
+  const mk=e.target.closest('[data-ux3ti]');if(mk&&b.classList.contains('ux3tx')){const inf=b.querySelector('.ux3tinfo');if(inf)inf.textContent=mk.dataset.ux3ti;return}
+  const key=o.side.def+'|'+o.w;if(UX3TEXP.has(key))UX3TEXP.delete(key);else{UX3TEXP.add(key);ux3TLoad(id)}b.outerHTML=ux3TButton(id)},true);
 
 </script>
 </body>

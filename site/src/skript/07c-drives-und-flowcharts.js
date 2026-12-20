@@ -72,7 +72,7 @@ function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.
 function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
   if(typeof wpSnapPut==='function')try{wpSnapPut(g,p)}catch(e){}
-  const bx=BETA&&typeof wpKey==='function'?wpKey(g):null;if(bx)WPG[bx]=g;
+  const bx=UX3&&typeof wpKey==='function'?wpKey(g):null;if(bx)WPG[bx]=g;
   return `<div class="wpl${bx&&WPX.has(bx)?' open':''}" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"${bx?` data-wpx="${esc(bx)}" role="button" aria-label="${L('Siegchance im Verlauf zeigen','Show win chance over time')}"`:''}><i></i><b>${a}/${100-a} <em>W%</em>${bx?'<span class="wpchev" aria-hidden="true"></span>':''}</b></div>${bx?wpPanel(g):''}`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“

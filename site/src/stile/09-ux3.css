@@ -65,7 +65,7 @@ html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin
 .wpv .wpcv{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .wpv .wpmsg{margin:10px 4px;font:italic 600 11.5px var(--fbody);color:var(--mute);text-align:center}
 .wpv .wpbar{display:flex;align-items:center;gap:8px;margin:2px 2px 6px}
-.wpv .wphint{flex:1;font:600 10.5px/1.35 var(--fbody);color:var(--mute)}
+.wpv .wphint{flex:1;min-width:0;font:600 10.5px/1.35 var(--fbody);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .wpv .wpsel:empty{display:none}
 .wpv .wpsel{margin:0 0 8px}
 .wpv .wpstory h5{margin:4px 2px 6px;font:800 11px var(--fbody);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}

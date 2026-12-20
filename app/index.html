@@ -4772,9 +4772,9 @@ if(UX3){SPAGES.push(['dmat',()=>L('Duell-Matrix','Duel matrix')]);SFN.dmat=sDmat
 // OL: schwarzes Feld wie die Drive-Zeilen, daneben die Faktoren (ohne „QB-Team“)
 function ux3OLHead(me,r,flip,op){const o=me._ol,PW=ux3PW(r,flip,op),g=ux3Geo(flip,PW),y=UX3RH/2+2,pend=o&&FLOWLIVE&&!o.fin;
   const txt=o?(o.missing?L('keine Daten · ×1,00','no data · ×1.00'):`Pass ×${f2(o.fp)} · Run ×${f2(o.fr)}`):`×${f2(1)}`;
-  // Summe des Drives in der Endzonen-Spalte: live mit offenen Spielern die Prognose (grau, kursiv), sonst der Stand
+  // Summe des Drives in der Endzonen-Spalte: immer der aktuelle Stand (wie die Drive-Werte); live mit offenen Spielern kursiv
   const q=FLOWLIVE&&typeof rnpOf==='function'?rnpOf(me.t,op.t):null,open=FLOWLIVE&&r.duels.some(x=>x.op.concat(x.dp).some(p=>p.pend)),pj=q&&open?rnpTot(q,me.t):null;
-  const tot=pj!=null?pj:r.total,TA=flip?'var(--ux3tb)':'var(--ux3ta)',CD=flip?'#e0142a':'#13a897',mid=(PW+g.fx1)/2;
+  const tot=r.total,TA=flip?'var(--ux3tb)':'var(--ux3ta)',CD=flip?'#e0142a':'#13a897',mid=(PW+g.fx1)/2;
   const wk=typeof CW==='number'?CW:(D.next&&D.next.week)||'';
   const s=`<rect x="${g.Rx(g.fx1,UX3EZ)}" y="3" width="${UX3EZ}" height="${UX3RH-4}" rx="3" style="fill:${CD}"/>`+ux3Pill(g,['','OL',o?o.team:'–',''],PW,y,true)
     +`<text x="${g.P(mid)}" y="${y+4}" text-anchor="middle" style="fill:${pend?'var(--mute)':'var(--ink)'};font:800 11.5px var(--fnum)${pend?';font-style:italic':''}">${esc(txt)}</text>`

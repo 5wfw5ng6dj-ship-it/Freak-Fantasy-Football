@@ -26,3 +26,26 @@ html.ux3 :is(#pop .pop-x,#ffe .x,.hd2 .x,#setp .sph .x,[data-ddx],[data-ddbk],.u
 html[data-mode=dark] #ux3fab button{background:rgba(40,44,54,.55);border-color:rgba(255,255,255,.14);color:#f1f3f6;box-shadow:0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
 html.ux3 .card.mu .drives2>.drive{row-gap:0!important;gap:0!important}
 html.ux3 .card.mu .kcw.ux3k svg,html.ux3 .card.mu .tstw.ux3t svg{margin:0!important}
+html.ux3{--ux3or:#c2410c}
+html.ux3[data-mode=dark]{--ux3or:#fb923c}
+/* Balken kurz aufleuchten: hier kann man tippen */
+@keyframes ux3fl{0%,100%{filter:none}25%,75%{filter:brightness(1.45) drop-shadow(0 0 5px rgba(242,194,0,.95))}50%{filter:brightness(1.1)}}
+.flow rect.ux3fl{animation:ux3fl 1.2s ease-in-out}
+/* OL als schwarzes Feld */
+html.ux3 .card.mu .bpt.ux3olb{display:block!important;width:100%!important;padding:0!important;background:none!important;border:0!important;margin:3px 0!important}
+.ux3ol{display:flex;align-items:center;gap:10px;width:100%}
+.ux3ol.fl{flex-direction:row-reverse}
+.ux3ol .ux3pl{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:26px;padding:0 8px;border-radius:7px;background:#0a0a0c;color:#fff;font:800 12px var(--fbody);white-space:nowrap}
+.ux3ol .ux3pl svg{flex:none;opacity:.8}
+.ux3ol .ux3pl b{font-weight:800}
+.ux3ol .ux3of{font:600 12.5px var(--fbody);color:var(--ink);white-space:nowrap}
+.ux3ol .ux3of b{font-weight:800}
+.ux3ol .ux3of.pd{color:var(--mute)}
+html.ux3 .card.mu .bpt.ux3olb[aria-expanded=true] .ux3pl svg{transform:rotate(180deg)}
+/* TO & ST ausgeklappt */
+html.ux3 .card.mu .tstw.ux3t.ux3tx{padding:10px 8px 8px!important;border:1px solid var(--line,#dde0e6)!important;border-radius:12px!important;margin:6px 0!important;text-align:center}
+.tstw.ux3tx .tsp{display:inline-block;margin:0 auto 2px}
+.tstw.ux3tx .tsr{display:block;margin:2px 0 4px}
+.tstw.ux3tx .ux3tm{display:block;width:100%;height:auto;margin-top:4px}
+.ux3tinfo{display:block;margin-top:4px;font:italic 600 11px var(--fbody);color:var(--mute);text-align:right}
+.ux3ol .ux3pl b{color:#fff!important}

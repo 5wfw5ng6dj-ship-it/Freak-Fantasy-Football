@@ -24,10 +24,11 @@ import { leagueSig } from '../src/sig.js';
 /** Neue Bedienung aus dem UX-Audit (in der App immer an). Unter /beta/ läuft dieselbe App als Testumgebung, die nichts speichert. */
 const UX2 = true;
 const BETA = /\/beta2?\//.test(location.pathname);
-/** Beta II (/beta2/): neue Grafiken zum Testen (Klasse ux3), ebenfalls ohne Speichern. */
+/** Beta II (/beta2/): Testumgebung ohne Speichern. */
 const BETA2 = /\/beta2\//.test(location.pathname);
 document.documentElement.classList.add('ux2');
-if (BETA2) document.documentElement.classList.add('ux3');
+// Drive-Zeilen, Duell-Matrix, TO-&-ST-Karte, Glas-Knöpfe (zuerst in Beta II getestet) gelten jetzt überall in der App
+document.documentElement.classList.add('ux3');
 if (BETA) { document.documentElement.classList.add('ffl-beta'); (globalThis as any).FFL_BETA = true; }
 
 const FILES = ['data', 'jn', 'pinfo', 'roster', 'extra', 'bye', 'sched', 'raw', 'opp', 'live_meta', 'hist'];

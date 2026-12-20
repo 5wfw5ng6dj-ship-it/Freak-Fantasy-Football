@@ -23,7 +23,8 @@ await build({ entryPoints: [join(here, '../src/site.ts')], bundle: true, format:
 await build({ entryPoints: [join(here, 'worker.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'worker.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
 await build({ entryPoints: [join(here, 'loader.ts')], bundle: true, format: 'iife', target: 'es2020', minify: true, outfile: join(out, 'loader.js'), legalComments: 'none', define: { __ENGINE__: JSON.stringify(ENGINE) } });
 const inject = h => { const i = h.indexOf('<script>'); if (i < 0) throw new Error('Kein <script> in der Website gefunden'); return h.slice(0, i) + '<script src="loader.js"></script>\n' + h.slice(i); };
-let html = inject(readFileSync(site, 'utf8'));
+// Die App nutzt die Website-Variante mit den Teilen aus Beta II (ux3); die Website selbst (dynasty.html) bleibt ohne
+let html = inject(process.argv[2] ? readFileSync(site, 'utf8') : (await import('../../site/build.mjs')).buildSite({ ux3: true }));
 // Beta II: dieselbe App mit den Design-Änderungen (ux3) als eigene Seite; wird nach /beta2/ als index.html kopiert
 let html3 = null;
 if (!process.argv[2]) { const { buildSite } = await import('../../site/build.mjs'); html3 = inject(buildSite({ ux3: true })); }

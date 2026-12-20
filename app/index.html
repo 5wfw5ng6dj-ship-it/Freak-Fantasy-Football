@@ -1312,7 +1312,7 @@ html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin
 .wpv .wpcv{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .wpv .wpmsg{margin:10px 4px;font:italic 600 11.5px var(--fbody);color:var(--mute);text-align:center}
 .wpv .wpbar{display:flex;align-items:center;gap:8px;margin:2px 2px 6px}
-.wpv .wphint{flex:1;font:600 10.5px/1.35 var(--fbody);color:var(--mute)}
+.wpv .wphint{flex:1;min-width:0;font:600 10.5px/1.35 var(--fbody);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .wpv .wpsel:empty{display:none}
 .wpv .wpsel{margin:0 0 8px}
 .wpv .wpstory h5{margin:4px 2px 6px;font:800 11px var(--fbody);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -2088,7 +2088,7 @@ function winP(g){let p=.5;try{const sd=(ODDS&&ODDS.sd)||25;p=!PROG?(g.w===0?1:g.
 function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
   if(typeof wpSnapPut==='function')try{wpSnapPut(g,p)}catch(e){}
-  const bx=BETA&&typeof wpKey==='function'?wpKey(g):null;if(bx)WPG[bx]=g;
+  const bx=UX3&&typeof wpKey==='function'?wpKey(g):null;if(bx)WPG[bx]=g;
   return `<div class="wpl${bx&&WPX.has(bx)?' open':''}" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"${bx?` data-wpx="${esc(bx)}" role="button" aria-label="${L('Siegchance im Verlauf zeigen','Show win chance over time')}"`:''}><i></i><b>${a}/${100-a} <em>W%</em>${bx?'<span class="wpchev" aria-hidden="true"></span>':''}</b></div>${bx?wpPanel(g):''}`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
@@ -4408,11 +4408,11 @@ if(UX2){try{const r=localStorage.getItem('ffl-ret');if(r&&!/access_token/.test(l
    - DEF: Big Plays nach ihren Ereignissen, Stops/Punts anteilig; offener Rest mit dem Ligaschnitt.
    - Daraus rechnet die echte Duell-Wertung die erwarteten Endstände; Streuung wie bei der Live-Siegchance (sd × √offener Anteil).
    Große Ereignisse = Spielzüge, die die Siegchance um mindestens 5 Prozentpunkte bewegt haben (höchstens 8).
-   Antippen der Siegchance-Leiste klappt die Ansicht auf. */
+   Antippen der Siegchance-Leiste klappt die Ansicht auf (live in der App, html.ux3). */
 const WPX=new Set(),WPS={},WPG={},WPZ={},WPSEL={};let WPN=0;
 const wpKey=g=>[typeof CW==='number'?CW:'p',g.A.t,g.B.t].join('|');
 const wpOpen=g=>WPX.has(wpKey(g));
-function wpPanel(g){if(!BETA)return '';const k=wpKey(g);WPG[k]=g;if(!WPX.has(k))return '';const S=WPS[k];
+function wpPanel(g){if(!UX3)return '';const k=wpKey(g);WPG[k]=g;if(!WPX.has(k))return '';const S=WPS[k];
   return `<div class="wpv" data-wpv="${esc(k)}"><div class="wpin">${wpBody(g,k)}</div></div>`}
 function wpBody(g,k){const S=WPS[k];return S&&S.ok?wpDraw(g,S,k):`<p class="wpmsg">${S&&S.err?esc(S.err):L('Lade Spielverlauf von ESPN …','Loading play-by-play from ESPN …')}</p>`}
 
@@ -4520,7 +4520,7 @@ function wpSvg(g,S,k,first){const Z=WPZ[k]||(WPZ[k]={z:1,c:.5}),A=wpAxis(S,Z.z),
   A.mg.forEach(([a],i)=>{if(!i)return;const x=X(a);s+=`<line x1="${x-5}" x2="${x-5}" y1="${WPY0}" y2="${WPY1}" style="stroke:var(--card,#fff);stroke-width:8"/><line x1="${x-5}" x2="${x-5}" y1="${WPY0}" y2="${WPY1}" style="stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:1 3"/>`});
   if(S.snaps&&S.snaps.length>1){const sp=S.snaps.map((q,i)=>`${i?'L':'M'}${X(Math.max(S.t0,Math.min(S.t1,q.t))).toFixed(1)},${Y(q.p).toFixed(1)}`).join(' ');s+=`<path d="${sp}" style="fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.4;stroke-dasharray:1.5 2.5;stroke-linecap:round"/>`}
   s+=`<path d="${line}" pathLength="1" class="${first?'wpdraw':''}" style="fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round"/>`;
-  if(S.dec){const x=X(S.t1),c=S.dec.a?WPCA:WPCB;s+=`<line x1="${x}" x2="${x}" y1="${WPY0}" y2="${WPY1}" style="stroke:${c};stroke-width:1.4;stroke-dasharray:4 3"/><circle cx="${x}" cy="${WPY0-12}" r="7" style="fill:${c}"/><path d="M${x-3},${WPY0-12} l2.2,2.4 l4,-4.6" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"/>`}
+  if(S.dec){const x=X(S.t1),c=S.dec.a?WPCA:WPCB;s+=`<line x1="${x}" x2="${x}" y1="${WPY0}" y2="${WPY1}" style="stroke:${c};stroke-width:1.4;stroke-dasharray:4 3"/><circle cx="${x}" cy="${WPY0}" r="6" style="fill:${c}"/><path d="M${x-2.6},${WPY0} l2,2.2 l3.6,-4.2" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"/>`}
   // Zeitachse über die ganze Breite: Blockanfänge, dann immer feinere Takte, solange Platz ist
   const tk=[],x9=WPX0+A.cw,put=(t,day)=>{const x=X(t);if(x<WPX0-1||x>x9+1)return;const lab=(day||wpHM(t)==='00:00'?wpWD(t)+' ':'')+wpHM(t),hw=lab.length*2.7+5,xx=Math.max(WPX0+hw-3,Math.min(x9-hw+3,x));
     if(tk.some(o=>Math.abs(o.xx-xx)<o.hw+hw+4))return;tk.push({x,xx,hw,t,lab})};
@@ -4528,7 +4528,7 @@ function wpSvg(g,S,k,first){const Z=WPZ[k]||(WPZ[k]={z:1,c:.5}),A=wpAxis(S,Z.z),
   tk.forEach(o=>s+=`<line x1="${o.x}" x2="${o.x}" y1="${WPY1}" y2="${WPY1+4}" style="stroke:var(--mute);stroke-opacity:.6"/><text x="${o.xx}" y="${WPY1+15}" text-anchor="middle" style="fill:var(--mute);font:700 9px var(--fbody)">${esc(o.lab)}</text>`);
   s+='</g></g>';
   const dx=S.dec?X(S.t1)-off:-1;
-  s+=`<text x="${WPX0}" y="${WPY0-9}" style="fill:${WPCA};font:800 10.5px var(--fbody)">▲ ${esc(nm(g.A.t))}</text><text x="${WPX0}" y="${WPH-5}" style="fill:${WPCB};font:800 10.5px var(--fbody)">▼ ${esc(nm(g.B.t))}</text><text x="${dx>WPX1-100&&dx<=WPX1+1?dx-12:WPX1}" y="${WPY0-9}" text-anchor="end" style="fill:var(--mute);font:700 9px var(--fbody)">${L('Siegchance','win chance')} 100 %</text><text x="${WPX1-3}" y="${Y(.5)-4}" text-anchor="end" style="fill:var(--mute);font:700 8.5px var(--fbody)">50 %</text>`;
+  s+=`<text x="${WPX0}" y="${WPY0-9}" style="fill:${WPCA};font:800 10.5px var(--fbody)">▲ ${esc(nm(g.A.t))}</text><text x="${WPX0}" y="${WPH-5}" style="fill:${WPCB};font:800 10.5px var(--fbody)">▼ ${esc(nm(g.B.t))}</text>${S.dec?`<text x="${WPX1}" y="${WPY0-9}" text-anchor="end" style="fill:${S.dec.a?WPCA:WPCB};font:800 9px var(--fbody)">✓ ${L('Sieg fix','win locked')} ${esc(wpWD(S.t1))} ${esc(wpHM(S.t1))}</text>`:`<text x="${WPX1}" y="${WPY0-9}" text-anchor="end" style="fill:var(--mute);font:700 9px var(--fbody)">${L('Siegchance','win chance')} 100 %</text>`}<text x="${WPX1-3}" y="${Y(.5)-4}" text-anchor="end" style="fill:var(--mute);font:700 8.5px var(--fbody)">50 %</text>`;
   if(Z.z>1.01)s+=`<text x="${WPX1}" y="${WPH-5}" text-anchor="end" style="fill:var(--mute);font:700 9px var(--fnum)">${Math.round(Z.z*10)/10}×</text>`;
   // Wendepunkte: nummeriert und antippbar; kleinere Ausschläge erst im Zoom
   s+=`<g clip-path="url(#${id}m)"><g ${mv}>`;
@@ -4556,7 +4556,7 @@ function wpLine(b,c){const o=b.o,ev=(o&&o.evs||[]).filter(e=>e.el!=null);if(!ev.
   return `<svg viewBox="0 -8 ${W} 42" aria-label="${esc(L('Zeitpunkt im Spiel','Moment in the game'))}">${s}</svg>`}
 function wpSelHTML(g,S,k){const q=WPSEL[k];if(!q)return '';const b=q.s?S.small[q.i]:S.big[q.i];return b?wpCard(g,b,q.s?0:q.i+1,1):''}
 function wpDraw(g,S,k){const first=!S.drawn;S.drawn=1;const top=S.big.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3).sort((a,b)=>a.t-b.t);
-  const note=[...(S.dec?[`✓ ${L('Sieg fix','win locked')} ${wpWD(S.t1)} ${wpHM(S.t1)}`]:[]),...(S.big.length?[]:[L('keine großen Wendepunkte','no big turning points')]),L('Punkte und Karten antippen · zwei Finger spreizen zoomt, Wischen verschiebt','tap points and cards · pinch to zoom, swipe to pan')];
+  const note=[...(S.big.length?[]:[L('keine großen Wendepunkte','no big turning points')]),L('Antippen: Details · Spreizen: Zoom · Wischen: Verschieben','Tap: details · Pinch: zoom · Swipe: pan')];
   if(S.snaps&&S.snaps.length>1)note.push(L('gepunktet = live gemessen','dotted = measured live'));if(S.miss&&S.miss.length)note.push(`${L('ohne Daten','no data')}: ${S.miss.join(', ')}`);
   return `<div class="wpcv" data-wpk="${esc(k)}">${wpSvg(g,S,k,first)}</div><div class="wpbar"><span class="wphint">${esc(note.join(' · '))}</span></div>`+
     `<div class="wpsel">${wpSelHTML(g,S,k)}</div>${top.length?`<div class="wpstory"><h5>${L('Top 3 Wendepunkte','Top 3 turning points')}</h5>${top.map(b=>wpCard(g,b,S.big.indexOf(b)+1,0)).join('')}</div>`:''}`}
@@ -4572,7 +4572,7 @@ function wpFill(pnl,g,k){const old=pnl.offsetHeight,inn=pnl.querySelector('.wpin
 
 // Antippen: Leiste (auf/zu), Wendepunkte, Zoom-Knöpfe
 const WPP={};
-addEventListener('click',e=>{if(!BETA||!e.target.closest)return;const pv=e.target.closest('.wpv');
+addEventListener('click',e=>{if(!UX3||!e.target.closest)return;const pv=e.target.closest('.wpv');
   if(pv){const k=pv.dataset.wpv,S=WPS[k],g=WPG[k];if(!S||!S.ok||!g)return;
     const z=e.target.closest('[data-wpz]');if(z){e.preventDefault();e.stopPropagation();const d=+z.dataset.wpz;if(!d){WPZ[k]={z:1,c:.5};wpRe(k)}else wpZoomTo(k,(WPZ[k]||{z:1}).z*(d>0?2:.5));return}
     const cd=e.target.closest('.wpcard');if(cd){e.preventDefault();e.stopPropagation();cd.classList.toggle('open');return}
@@ -4589,14 +4589,14 @@ addEventListener('click',e=>{if(!BETA||!e.target.closest)return;const pv=e.targe
     wpCompute(g).then(S=>{if(keep)S.drawn=1;WPS[k]=S},er=>{console.warn(er);if(!keep)WPS[k]={err:String(er&&er.message||er)}}).then(()=>{document.querySelectorAll(`.wpv[data-wpv="${CSS.escape(k)}"]`).forEach(p=>wpFill(p,g,k))})}},true);
 // Zoom per Geste: zwei Finger spreizen, ein Finger verschiebt (im Zoom); am Rechner Strg + Mausrad / Trackpad
 const wpScale=cv=>{const r=cv.getBoundingClientRect();return {r,f:WPW/(r.width||WPW)}};
-addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('.wpcv');if(!cv||!BETA)return;const k=cv.dataset.wpk,P=WPP[k]||(WPP[k]={pt:new Map()});
+addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('.wpcv');if(!cv||!UX3)return;const k=cv.dataset.wpk,P=WPP[k]||(WPP[k]={pt:new Map()});
   P.pt.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX});P.cv=cv;P.mv=0;if(P.pt.size===2){const [a,b]=[...P.pt.values()];P.d0=Math.hypot(a.x-b.x,a.y-b.y)||1;P.z0=(WPZ[k]||{z:1}).z}},true);
 addEventListener('pointermove',e=>{for(const k in WPP){const P=WPP[k],o=P.pt.get(e.pointerId);if(!o)continue;const {r,f}=wpScale(P.cv),dx=e.clientX-o.x;o.x=e.clientX;o.y=e.clientY;
   if(P.pt.size===2){const [a,b]=[...P.pt.values()],d=Math.hypot(a.x-b.x,a.y-b.y);P.mv=1;wpZoomTo(k,P.z0*d/P.d0,((a.x+b.x)/2-r.left)*f-WPX0);e.preventDefault()}
   else{const Z=WPZ[k];if(Math.abs(e.clientX-o.x0)>6)P.mv=1;if(Z&&Z.z>1&&P.mv){wpPan(k,dx*f);e.preventDefault()}}}},{capture:true,passive:false});
 const wpUp=e=>{for(const k in WPP){const P=WPP[k];if(P.pt.delete(e.pointerId)&&P.mv)P.blk=Date.now();if(P.pt.size<2)P.d0=0}};
 addEventListener('pointerup',wpUp,true);addEventListener('pointercancel',wpUp,true);
-addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('.wpcv');if(!cv||!BETA)return;const k=cv.dataset.wpk,Z=WPZ[k];if(!Z)return;const {r,f}=wpScale(cv);
+addEventListener('wheel',e=>{const cv=e.target.closest&&e.target.closest('.wpcv');if(!cv||!UX3)return;const k=cv.dataset.wpk,Z=WPZ[k];if(!Z)return;const {r,f}=wpScale(cv);
   if(e.ctrlKey){e.preventDefault();wpZoomTo(k,Z.z*Math.exp(-e.deltaY/120),(e.clientX-r.left)*f-WPX0)}else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Z.z>1){e.preventDefault();wpPan(k,-e.deltaX*f)}},{passive:false});
 
 /* ===== Beta II (ux3): neue Grafiken zum Testen =====

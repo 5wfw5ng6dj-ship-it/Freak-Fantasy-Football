@@ -1344,6 +1344,10 @@ html.ux3 .card.mu .hbox .hb-a .hb-so,html.ux3 .card.mu .hbox .hb-b .hb-so{margin
 .wpcard.open .wpsl{transform:translateX(-50%)}
 .wpcard.open .wppa{opacity:0}.wpcard.open .wppb{opacity:1}
 html.ux3 .retbar.on{margin:0;height:0;overflow:visible}
+/* Aufstellung: Auswahl-Blatt (Bank/Tauschen) endet über der unteren Leiste, sonst liegen die letzten Spieler darunter und lassen sich nicht erreichen */
+html.ux2 #ffe.tab .sheet-bg{top:var(--ffe-top,0px)}
+html.ux2 #ffe .sheet-bg{bottom:calc(61px + max(14px,calc(env(safe-area-inset-bottom) + 6px)))}
+html.ux2 #ffe .sheet{max-height:calc(100% - 16px);overscroll-behavior:contain}
 
 </style>
 </head>

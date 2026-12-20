@@ -1985,7 +1985,7 @@ function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
   if(typeof wpSnapPut==='function')try{wpSnapPut(g,p)}catch(e){}
   const bx=BETA&&typeof wpKey==='function'?wpKey(g):null;if(bx)WPG[bx]=g;
-  return `<div class="wpl${bx&&WPX.has(bx)?' open':''}" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"${bx?` data-wpx="${esc(bx)}" role="button" aria-label="${L('Siegchance im Verlauf zeigen','Show win chance over time')}"`:''}><i></i><b>${a}/${100-a} <em>${uxGl('wp','W%')}</em>${bx?'<span class="wpchev" aria-hidden="true"></span>':''}</b></div>${bx?wpPanel(g):''}`}
+  return `<div class="wpl${bx&&WPX.has(bx)?' open':''}" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"${bx?` data-wpx="${esc(bx)}" role="button" aria-label="${L('Siegchance im Verlauf zeigen','Show win chance over time')}"`:''}><i></i><b>${a}/${100-a} <em>W%</em>${bx?'<span class="wpchev" aria-hidden="true"></span>':''}</b></div>${bx?wpPanel(g):''}`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};
@@ -4305,7 +4305,7 @@ if(UX2){try{const r=localStorage.getItem('ffl-ret');if(r&&!/access_token/.test(l
    - Daraus rechnet die echte Duell-Wertung die erwarteten Endstände; Streuung wie bei der Live-Siegchance (sd × √offener Anteil).
    Große Ereignisse = Spielzüge, die die Siegchance um mindestens 5 Prozentpunkte bewegt haben (höchstens 8).
    Antippen der Siegchance-Leiste klappt die Ansicht auf. */
-const WPX=new Set(),WPS={},WPG={},WPZ={},WPSEL={},WPDET={};let WPN=0;
+const WPX=new Set(),WPS={},WPG={},WPZ={},WPSEL={};let WPN=0;
 const wpKey=g=>[typeof CW==='number'?CW:'p',g.A.t,g.B.t].join('|');
 const wpOpen=g=>WPX.has(wpKey(g));
 function wpPanel(g){if(!BETA)return '';const k=wpKey(g);WPG[k]=g;if(!WPX.has(k))return '';const S=WPS[k];
@@ -4437,30 +4437,25 @@ function wpSvg(g,S,k,first){const Z=WPZ[k]||(WPZ[k]={z:1,c:.5}),A=wpAxis(S,Z.z),
 // Verschieben: nur die transform-Attribute ändern
 function wpPan(k,dx){const Z=WPZ[k];if(!Z||!Z.cw)return;const vw=WPX1-WPX0;Z.off=Math.max(0,Math.min(Z.cw-vw,Z.off-dx));Z.c=(Z.off+vw/2)/Z.cw;
   const tr=`translate(${(-Z.off).toFixed(2)} 0)`;document.querySelectorAll(`.wpcv[data-wpk="${CSS.escape(k)}"] .wpmv`).forEach(e=>e.setAttribute('transform',tr))}
-// Wendepunkt -> chronologische Ansicht b des Spielers (wie in der Drive-Detailansicht), Play hervorgehoben
-function wpDet(g,b){const o=b.o;if(!o)return null;const si=o.si,side=si?'R':'L',col=DDC[side],edge=si?'L':'R',ev=o.evs.map(e=>({l:e.l,c:e.c,v:e.v}));let chi=ev.slice().reverse(),d;
-  if(o.def)d={title:`Turnover & ST · ${o.t}`,col,edge,chrono:true,total:chi.reduce((s,x)=>s+Math.max(0,x.v),0),items:chi.map((x,i)=>({key:'c'+i,name:x.l,v:x.v,sub:x.c||''}))};
-  else{try{const ms=ddMissing(o.p,ev);if(ms)chi.unshift(ms)}catch(e){}d=ddPlayer(o.p,+o.p[3]||0,false,col,edge,{chrono:true,chi})}
-  return {d,j:chi.findIndex(x=>!x.miss&&x.l===b.l&&x.c===b.c&&x.v===b.v),col}}
-function wpDetFill(pane,g,b){const r=wpDet(g,b);if(!r){pane.innerHTML='';return}const {d,j,col}=r,edge=d.edge,W=pane.clientWidth||320,H0=Math.max(250,84+d.items.length*34),[html,H]=ddDraw(d,W,H0,true);
-  pane.innerHTML=`<div class="ddet wpdd" style="height:${H}px;--c:${col}"><button type="button" class="wpbk ${edge==='R'?'l':'r'}" data-wpbk="1">‹ Top 3</button><div class="ddhd"><span class="tsp${d.pname?' ddpl':''}"${d.pname?` data-player="${esc(d.pname)}" role="link"`:''}>${esc(d.title)}${d.pname?' ›':''}</span></div>${html}</div>`;
-  const hl=[],l=pane.querySelectorAll('.ddl')[j];if(l){l.classList.add('wphl');hl.push(l)}
-  if(j>=0&&d.items[j]&&d.items[j].v>0){const n=d.items.slice(0,j).filter(x=>x.v>0).length,r2=pane.querySelectorAll('.ddseg')[n];if(r2){r2.classList.add('wphl');hl.push(r2)}}
-  setTimeout(()=>{if(typeof ux3Blink==='function')ux3Blink(hl)},450)}
-function wpStoryGo(pv,k,b){const st=pv.querySelector('.wpst');if(!st)return;const g=WPG[k],det=st.querySelector('.wpdet'),story=st.querySelector('.wpstory');
-  st.style.height=(b?story:det).offsetHeight+'px';if(b){WPDET[k]=b;wpDetFill(det,g,b)}else delete WPDET[k];
-  void st.offsetHeight;st.classList.toggle('det',!!b);st.style.height=(b?det:story).offsetHeight+'px';
-  clearTimeout(st._t);st._t=setTimeout(()=>{st.style.height='';if(!b)det.innerHTML=''},420)}
 // Story-Karte eines Wendepunkts (Top 3 und angetippte Punkte gleich dargestellt)
-function wpCard(g,b,n,on){const ben=b.d>=0?0:1,c=ben?WPCB:WPCA,tm=nm((ben?g.B:g.A).t),f=ben?1-b.from:b.from,t=ben?1-b.to:b.to,gx=v=>(6+v*88).toFixed(1);
-  return `<div class="wpcard${on?' on':''}" style="--c:${c}" data-wpd="${n?'b':'s'}${n?n-1:''}" role="button"><span class="wpn">${n||'·'}</span><div class="wpct"><b>${esc(b.who)}</b> <span>${esc(b.c||'')}</span> <em>${b.v>0?'+':''}${f1(b.v)}</em><small>${esc(wpWD(b.t))} ${esc(wpHM(b.t))} · ${esc(b.l||'')}</small></div>`+
-    `<div class="wpgm"><svg viewBox="0 0 100 16" aria-hidden="true"><rect x="6" y="7" width="88" height="2" rx="1" style="fill:var(--mute);opacity:.3"/><line x1="50" x2="50" y1="3" y2="13" style="stroke:var(--mute);stroke-opacity:.5"/><line x1="${gx(f)}" x2="${gx(t)}" y1="8" y2="8" style="stroke:${c};stroke-width:3;stroke-linecap:round"/><circle cx="${gx(f)}" cy="8" r="3.2" style="fill:var(--card,#fff);stroke:${c};stroke-width:1.6"/><circle cx="${gx(t)}" cy="8" r="4" style="fill:${c}"/></svg><span>${Math.round(f*100)} → ${Math.round(t*100)} %</span></div><strong>+${Math.round(Math.abs(b.d)*100)}<small>pp</small></strong></div>`}
-function wpSelHTML(g,S,k){if(WPDET[k])setTimeout(()=>document.querySelectorAll(`.wpv[data-wpv="${CSS.escape(k)}"] .wpdet`).forEach(p=>{if(!p.firstChild&&WPDET[k])wpDetFill(p,WPG[k],WPDET[k])}),0);const q=WPSEL[k];if(!q)return '';const b=q.s?S.small[q.i]:S.big[q.i];return b?wpCard(g,b,q.s?0:q.i+1,1):''}
+function wpCard(g,b,n,on){const ben=b.d>=0?0:1,c=ben?WPCB:WPCA,f=ben?1-b.from:b.from,t=ben?1-b.to:b.to,gx=v=>(6+v*88).toFixed(1);
+  return `<div class="wpcard${on?' on':''}" style="--c:${c}" role="button"><span class="wpn">${n||'·'}</span><div class="wpc1"><b>${esc(b.who)}</b> <span>${esc(b.c||'')}</span> <em>${b.v>0?'+':''}${f1(b.v)}</em></div>`+
+    `<strong>+${Math.round(Math.abs(b.d)*100)}<small> %-P.</small></strong><div class="wpc2"><div class="wpsl"><div class="wppa"><small>${esc(wpWD(b.t))} ${esc(wpHM(b.t))} · ${esc(b.l||'')}</small>`+
+    `<div class="wpgm"><svg viewBox="0 0 100 16" aria-hidden="true"><rect x="6" y="7" width="88" height="2" rx="1" style="fill:var(--mute);opacity:.3"/><line x1="50" x2="50" y1="3" y2="13" style="stroke:var(--mute);stroke-opacity:.5"/><line x1="${gx(f)}" x2="${gx(t)}" y1="8" y2="8" style="stroke:${c};stroke-width:3;stroke-linecap:round"/><circle cx="${gx(f)}" cy="8" r="3.2" style="fill:var(--card,#fff);stroke:${c};stroke-width:1.6"/><circle cx="${gx(t)}" cy="8" r="4" style="fill:${c}"/></svg><span>${Math.round(f*100)} → ${Math.round(t*100)} %</span></div></div>`+
+    `<div class="wppb">${wpLine(b,c)}</div></div></div></div>`}
+// Einfacher Zeitstrahl des Spiels: alle punktenden Stats des Spielers als Punkte, der angetippte Stat hervorgehoben
+function wpLine(b,c){const o=b.o,ev=(o&&o.evs||[]).filter(e=>e.el!=null);if(!ev.length)return '';const len=Math.max(3600,...ev.map(e=>e.el)),W=300,x0=8,x1=W-8,X=el=>x0+(x1-x0)*el/len,mx=Math.max(...ev.map(e=>Math.abs(e.v)))||1;
+  let s=`<line x1="${x0}" x2="${x1}" y1="14" y2="14" style="stroke:var(--mute);stroke-opacity:.45;stroke-width:1.5;stroke-linecap:round"/>`;
+  for(let q=0;q<=Math.ceil(len/900);q++){const el=Math.min(len,q*900),x=X(el);s+=`<line x1="${x}" x2="${x}" y1="10" y2="18" style="stroke:var(--mute);stroke-opacity:.45"/>`;if(q<Math.ceil(len/900))s+=`<text x="${(x+X(Math.min(len,(q+1)*900)))/2}" y="30" text-anchor="middle" style="fill:var(--mute);font:700 8px var(--fbody)">${q<4?'Q'+(q+1):'OT'}</text>`}
+  let hl=null;ev.forEach(e=>{const h=e.l===b.l&&e.c===b.c&&e.v===b.v;if(h&&!hl){hl=e;return}s+=`<circle cx="${X(e.el).toFixed(1)}" cy="14" r="${(2+2*Math.abs(e.v)/mx).toFixed(1)}" style="fill:var(--mute);fill-opacity:.55"/>`});
+  if(hl){const x=X(hl.el);s+=`<line x1="${x}" x2="${x}" y1="3" y2="14" style="stroke:${c};stroke-width:1.5"/><circle cx="${x}" cy="14" r="5.5" style="fill:${c};stroke:var(--card,#fff);stroke-width:1.5"/><text x="${Math.max(x0+16,Math.min(x1-16,x))}" y="3" dy="-1" text-anchor="middle" style="fill:${c};font:800 8px var(--fnum)">${esc(String(hl.l||'').replace(/\s*·\s*/,' '))}</text>`}
+  return `<svg viewBox="0 -8 ${W} 42" aria-label="${esc(L('Zeitpunkt im Spiel','Moment in the game'))}">${s}</svg>`}
+function wpSelHTML(g,S,k){const q=WPSEL[k];if(!q)return '';const b=q.s?S.small[q.i]:S.big[q.i];return b?wpCard(g,b,q.s?0:q.i+1,1):''}
 function wpDraw(g,S,k){const first=!S.drawn;S.drawn=1;const top=S.big.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,3).sort((a,b)=>a.t-b.t);
   const note=[...(S.dec?[`✓ ${L('Sieg fix','win locked')} ${wpWD(S.t1)} ${wpHM(S.t1)}`]:[]),...(S.big.length?[]:[L('keine großen Wendepunkte','no big turning points')]),L('Punkte und Karten antippen · zwei Finger spreizen zoomt, Wischen verschiebt','tap points and cards · pinch to zoom, swipe to pan')];
   if(S.snaps&&S.snaps.length>1)note.push(L('gepunktet = live gemessen','dotted = measured live'));if(S.miss&&S.miss.length)note.push(`${L('ohne Daten','no data')}: ${S.miss.join(', ')}`);
   return `<div class="wpcv" data-wpk="${esc(k)}">${wpSvg(g,S,k,first)}</div><div class="wpbar"><span class="wphint">${esc(note.join(' · '))}</span></div>`+
-    `<div class="wpsel">${wpSelHTML(g,S,k)}</div>${top.length?`<div class="wpst${WPDET[k]?' det':''}"><div class="wptrk"><div class="wppane wpstory"><h5>${L('Top 3 Wendepunkte','Top 3 turning points')}</h5>${top.map(b=>wpCard(g,b,S.big.indexOf(b)+1,0)).join('')}</div><div class="wppane wpdet"></div></div></div>`:''}`}
+    `<div class="wpsel">${wpSelHTML(g,S,k)}</div>${top.length?`<div class="wpstory"><h5>${L('Top 3 Wendepunkte','Top 3 turning points')}</h5>${top.map(b=>wpCard(g,b,S.big.indexOf(b)+1,0)).join('')}</div>`:''}`}
 
 // Neu zeichnen (Zoom, Auswahl) – höchstens einmal pro Frame
 const WPRQ=new Set();function wpRe(k){if(WPRQ.has(k))return;WPRQ.add(k);requestAnimationFrame(()=>{WPRQ.delete(k);const S=WPS[k],g=WPG[k];if(!S||!S.ok||!g)return;
@@ -4476,9 +4471,7 @@ const WPP={};
 addEventListener('click',e=>{if(!BETA||!e.target.closest)return;const pv=e.target.closest('.wpv');
   if(pv){const k=pv.dataset.wpv,S=WPS[k],g=WPG[k];if(!S||!S.ok||!g)return;
     const z=e.target.closest('[data-wpz]');if(z){e.preventDefault();e.stopPropagation();const d=+z.dataset.wpz;if(!d){WPZ[k]={z:1,c:.5};wpRe(k)}else wpZoomTo(k,(WPZ[k]||{z:1}).z*(d>0?2:.5));return}
-    const bk=e.target.closest('[data-wpbk]');if(bk){e.preventDefault();e.stopPropagation();wpStoryGo(pv,k,null);return}
-    const cd=e.target.closest('[data-wpd]');if(cd){e.preventDefault();e.stopPropagation();const q=cd.dataset.wpd,b=q[0]==='b'?S.big[+q.slice(1)]:(WPSEL[k]&&WPSEL[k].s?S.small[WPSEL[k].i]:null);if(b)wpStoryGo(pv,k,b);return}
-    if(e.target.closest('.wpdd'))return;
+    const cd=e.target.closest('.wpcard');if(cd){e.preventDefault();e.stopPropagation();cd.classList.toggle('open');return}
     const m=e.target.closest('[data-wpe],[data-wps]');if(!m)return;e.preventDefault();e.stopPropagation();if(WPP[k]&&Date.now()-(WPP[k].blk||0)<350)return;
     const q=m.hasAttribute('data-wps')?{s:1,i:+m.dataset.wps}:{i:+m.dataset.wpe},cur=WPSEL[k];if(cur&&cur.s===q.s&&cur.i===q.i)delete WPSEL[k];else WPSEL[k]=q;
     wpRe(k);const sl=pv.querySelector('.wpsel');if(sl){const o=pv.offsetHeight;sl.innerHTML=wpSelHTML(g,S,k);wpSlide(pv,o,pv.querySelector('.wpin').offsetHeight);const cd=sl.firstElementChild;if(cd&&cd.animate)cd.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}return}

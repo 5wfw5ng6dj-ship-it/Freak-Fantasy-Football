@@ -73,7 +73,7 @@ function gradVars(g){return '--gm:50%'}
 function winLine(g){const p=winP(g),a=Math.round(p*100),pc=(p*100).toFixed(1);
   if(typeof wpSnapPut==='function')try{wpSnapPut(g,p)}catch(e){}
   const bx=BETA&&typeof wpKey==='function'?wpKey(g):null;if(bx)WPG[bx]=g;
-  return `<div class="wpl${bx&&WPX.has(bx)?' open':''}" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"${bx?` data-wpx="${esc(bx)}" role="button" aria-label="${L('Siegchance im Verlauf zeigen','Show win chance over time')}"`:''}><i></i><b>${a}/${100-a} <em>${uxGl('wp','W%')}</em>${bx?'<span class="wpchev" aria-hidden="true"></span>':''}</b></div>${bx?wpPanel(g):''}`}
+  return `<div class="wpl${bx&&WPX.has(bx)?' open':''}" style="--wp:${pc}%" title="${L('Siegchance','Win probability')}"${bx?` data-wpx="${esc(bx)}" role="button" aria-label="${L('Siegchance im Verlauf zeigen','Show win chance over time')}"`:''}><i></i><b>${a}/${100-a} <em>W%</em>${bx?'<span class="wpchev" aria-hidden="true"></span>':''}</b></div>${bx?wpPanel(g):''}`}
 
 // Verletzungen als Kürzel (Q, D, O, IR …) mit Anzahl statt „x fraglich“
 function injAb(side){if(!PROG)return '';const A={Questionable:'Q',Doubtful:'D',Out:'O',IR:'IR',Sus:'SUS',PUP:'PUP'},c={};

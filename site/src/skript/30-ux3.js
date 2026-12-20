@@ -82,7 +82,7 @@ function ux3TRow(side,flipDrive,col,dp,r,op){const PW=ux3PW(r,flipDrive,op),g=ux
   return `<svg viewBox="0 0 ${UX3W} ${UX3RH}" class="ux3tr" role="img" aria-label="${esc(`TO & ST ${side.def||''}: ${it.map(q=>q.l+' '+f1(q.v)).join(', ')||L('keine Big Plays','no big plays')}, ${L('zusammen','total')} ${f1(tot)}`)}">${s}</svg>`}
 
 // Schließen und Zurück: aus der Seite genommen, als schwebende Glas-Knöpfe unten rechts
-(()=>{if(!UX3)return;const CTX=[{c:'#pop .pop-x'},{c:'#ffe .x'},{c:'.hd2 .x'},{c:'#setp .sph .x'},{c:'[data-ddx]',b:'[data-ddbk]'},{b:'.uxback'}];
+(()=>{if(!UX3)return;const CTX=[{c:'#pop .pop-x'},{c:'#ffe .x'},{c:'.hd2 .x'},{c:'#setp .sph .x'},{c:'[data-ddx]',b:'[data-ddbk]'},{b:'.retbar.on [data-ret]'},{b:'.uxback'}];
   const vis=e=>e&&e.getClientRects().length>0&&!e.closest('[hidden]');
   const lastVis=sel=>{const a=[...document.querySelectorAll(sel)].filter(vis);return a.at(-1)||null};
   let fab=null,tc=null,tb=null;

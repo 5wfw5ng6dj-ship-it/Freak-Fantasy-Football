@@ -132,6 +132,8 @@ async function ddChrono(){const st=DDET;if(!st)return;const card=ddCard(st.mk);i
   catch(e){DDET={...st,load:false,err:L('ESPN-Daten sind gerade nicht abrufbar.','ESPN data is not available right now.')};ddRender(card,DDET,false)}}
 
 /** Klicks im Spieltag: true = erledigt (dann kein Pop-up) */
+// liegt der Tipp auf dem Text (nicht nur im Kasten daneben)?
+function ddOnText(el,e){try{const r=document.createRange();r.selectNodeContents(el);return [...r.getClientRects()].some(q=>q.width>0&&e.clientX>=q.left-6&&e.clientX<=q.right+6&&e.clientY>=q.top-4&&e.clientY<=q.bottom+4)}catch(x){return true}}
 function ddClick(e){
   if(state.look!=='silver')return false;
   const kc=e.target.closest('.kcw[data-kc]');if(kc){kToggle(kc,e.target.closest('[data-kb]'),e.target.closest('[data-kv]'));return true}
@@ -142,12 +144,16 @@ function ddClick(e){
     if(e.target.closest('[data-ddbk]')){ddBack();return true}
     const it=e.target.closest('[data-ddp]');
     if(DDET&&DDET.mode==='b'&&(e.target.closest('[data-ddbar],.ddseg,.ddsvg rect')||it)){{const card=ddCard(DDET.mk),d=card&&ddData(card,{...DDET,chrono:false});if(d&&d.chrono)ddChrono()}return true}
-    if(it&&DDET&&DDET.mode==='a'&&DDET.kind==='flow'){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,mode:'b',pn:it.dataset.ddp,from:'a',chrono:false,chi:null});return true}
+    if(it&&DDET&&DDET.mode==='a'&&DDET.kind==='flow'&&(!UX3||ddOnText(it,e))){const card=ddCard(DDET.mk);if(card)ddOpen(card,{...DDET,mode:'b',pn:it.dataset.ddp,from:'a',chrono:false,chi:null});return true}
+    // UX3: Tipp auf freie Fläche (Rand gegenüber den Balken, unter den Spielern, neben dem Text) = eine Ebene zurück
+    if(UX3&&!e.target.closest('[data-ddbar],.ddseg,.ddrib,button,.ddhd')&&!(e.target.closest('.ddsvg rect')&&!e.target.closest('.ddbg'))&&!(e.target.closest('.ddl')&&ddOnText(e.target.closest('.ddl'),e)))ddBack();
     return true}
   const card=e.target.closest('.card.mu');if(!card)return false;
   const drive=e.target.closest('.drives2>.drive');if(!drive)return false;const di=[...drive.parentNode.children].indexOf(drive);
   const fl=e.target.closest('.flow[data-fid]');
   if(fl){const i=[...drive.querySelectorAll('.flow[data-fid]')].indexOf(fl),ps=e.target.closest('[data-ps]'),db=e.target.closest('[data-db]');
+    // UX3: Tipp neben Spieler und Balken klappt den Drive zu
+    if(UX3&&!ps&&!db){const w=fl.closest('.ux3fw');if(w&&typeof ux3Morph==='function'&&!w.classList.contains('col')){UX3COL.add(w.dataset.ux3k);ux3Morph(w,true);return true}}
     if(ps){const p=BKP[ps.dataset.fbkp];if(p){ddOpen(card,{mk:card.dataset.mk,di,kind:'flow',i,side:ps.dataset.ps,mode:'b',pn:p[0],from:null});return true}}
     const r=fl.getBoundingClientRect(),side=db?db.dataset.db:(e.clientX<r.left+r.width/2?'L':'R');
     ddOpen(card,{mk:card.dataset.mk,di,kind:'flow',i,side,mode:'a'});return true}

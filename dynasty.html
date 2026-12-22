@@ -4198,21 +4198,24 @@ const UXIC={
   aufstellen:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" />',
   team:'<circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.4"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5 M14 14.5c2.4-.4 4.8 1 5.5 4.5" />',
   tabelle:'<path d="M4 6h16 M4 12h16 M4 18h16 M8 4v16" />',
+  kader:'<circle cx="9" cy="8" r="3"/><path d="M3.5 18c.6-3.2 3-5 5.5-5 1.6 0 3.1.7 4.2 2 M16 12v7 M12.5 15.5h7" />',
   mehr:'<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>'};
 const uxIcon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${UXIC[k]}</svg>`;
 function uxNavHTML(){
-  const it=(k,href,de,en)=>`<a class="uxn" data-ux="${k}" href="${href}">${uxIcon(k)}<span>${L(de,en)}</span>${k==='aufstellen'?'<i class="uxdot" hidden></i>':''}</a>`;
-  return it('woche','#woche','Spieltag','Matchups')+it('aufstellen','#aufstellen','Aufstellen','Lineup')+it('team','#team','Team','Team')+it('tabelle','#tabelle','Tabelle','Standings')
+  const it=(k,href,de,en)=>`<a class="uxn" data-ux="${k}" href="${href}">${uxIcon(k)}<span>${L(de,en)}</span>${k==='aufstellen'?'<i class="uxdot" hidden></i>':k==='kader'?'<i class="uxdot own" hidden></i>':''}</a>`;
+  return it('woche','#woche','Spieltag','Matchups')+it('aufstellen','#aufstellen','Aufstellen','Lineup')+(window.fflOwnLg?it('kader','#kader','Kader','Roster'):it('team','#team','Team','Team'))+it('tabelle','#tabelle','Tabelle','Standings')
     +`<button type="button" class="uxn" data-ux="mehr" aria-haspopup="dialog">${uxIcon('mehr')}<span>${L('Mehr','More')}</span></button>`}
 function uxNavMark(){const n=document.getElementById('uxnav');if(!n)return;const h=(location.hash||'#woche').slice(1).split('/')[0];
   const lu=!!document.querySelector('#navlu.on');
-  const cur=lu?'aufstellen':['woche','team','tabelle'].includes(h)?h:['spieler','statistiken','ol','regeln','scoring','roster'].includes(h)?(h==='roster'?'team':'mehr'):'woche';
+  const cur=document.getElementById('own')?'kader':lu?'aufstellen':['woche','team','tabelle'].includes(h)?h:['spieler','statistiken','ol','regeln','scoring','roster'].includes(h)?(h==='roster'?'team':'mehr'):'woche';
   n.querySelectorAll('.uxn').forEach(a=>{const on=a.dataset.ux===cur;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 function uxNavInit(){if(!UX2||document.getElementById('uxnav'))return;
   const n=document.createElement('nav');n.id='uxnav';n.setAttribute('aria-label',L('Hauptnavigation','Main navigation'));n.innerHTML=uxNavHTML();document.body.appendChild(n);
   n.addEventListener('click',e=>{const a=e.target.closest('.uxn');if(!a)return;
     if(a.dataset.ux==='mehr'){e.preventDefault();uxMore();return}
-    if(a.dataset.ux==='aufstellen'){e.preventDefault();const t=document.getElementById('navlu');if(t&&!window.fflLogin){const was=!!document.querySelector('#navlu.on');t.click();setTimeout(uxNavMark,50);if(!was)uxPush('lu',()=>{const w=document.querySelector('#nav a[data-v="woche"]');if(w)w.click()})}else uxLoginCard();return}
+    if(a.dataset.ux==='aufstellen'){e.preventDefault();if(window.fflOwnClose)window.fflOwnClose();const t=document.getElementById('navlu');if(t&&!window.fflLogin){const was=!!document.querySelector('#navlu.on');t.click();setTimeout(uxNavMark,50);if(!was)uxPush('lu',()=>{const w=document.querySelector('#nav a[data-v="woche"]');if(w)w.click()})}else uxLoginCard();return}
+    if(a.dataset.ux==='kader'){e.preventDefault();const w=document.querySelector('#navlu.on');if(w){const z=document.querySelector('#nav a[data-v="woche"]');if(z)z.click()}uxMoreClose('nav');if(window.fflOwnOpen)window.fflOwnOpen();return}
+    if(window.fflOwnClose)window.fflOwnClose();
     // über die (versteckte) alte Leiste navigieren: schließt den Aufstellungs-Editor auch bei gleicher Adresse
     uxMoreClose('nav');const o=document.querySelector(`#nav a[data-v="${a.dataset.ux}"]`);if(o){e.preventDefault();o.click()}});
   window.addEventListener('hashchange',()=>setTimeout(uxNavMark,0));
@@ -4222,7 +4225,7 @@ function uxNavInit(){if(!UX2||document.getElementById('uxnav'))return;
   uxNavMark();
   // Beta-Kennzeichen im Kopf
   const h=document.querySelector('header .hrow h1');if(BETA&&h&&!document.getElementById('uxbeta')){const b=document.createElement('a');b.id='uxbeta';b.href='#';b.textContent=/\/beta2\//.test(location.pathname)?'BETA II':'BETA';b.title=L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved');b.addEventListener('click',e=>{e.preventDefault();uxBetaInfo()});h.after(b)}}
-function uxBetaInfo(){openPop(`${/\/beta2\//.test(location.pathname)?`<p>${L('<b>Beta II</b> testet zwei neue Grafiken: den Drive-Chart je Duell im Spieltag und die Duell-Matrix in den Statistiken.','<b>Beta II</b> tests two new charts: the drive chart per duel on the matchup page and the duel matrix in the stats.')}</p>`:''}<p>${L('Das ist die <b>Testumgebung</b> mit der neuen Bedienung aus dem UX-Audit. Alle Daten sind echt, aber <b>hier wird nichts gespeichert</b>: Änderungen an Aufstellung oder OL-Wahl gelten nur in dieser Ansicht.','This is the <b>test environment</b> with the new navigation from the UX audit. All data is real, but <b>nothing is saved here</b>: lineup or OL changes only apply to this view.')}</p><p><a href="${location.href.replace(/\/beta2?\//,'/app/').replace(/([?&])ux2=1&?/,'$1')}">${L('Zur Live-App','Open the live app')} ›</a></p>`,UX3?L('Beta II · Design-Audit','Beta II · design audit'):L('Beta-Testumgebung','Beta test environment'))}
+function uxBetaInfo(){if(window.fflOwnLg){openPop(`<p>${L('Ligen ohne Sleeper gibt es zuerst in dieser Beta. <b>In deiner eigenen Liga wird alles echt gespeichert</b>: Kader, Draft, Trades und Aufstellungen.','Leagues without Sleeper start in this beta. <b>Everything in your own league is really saved</b>: rosters, draft, trades and lineups.')}</p>`,L('Über diese Beta','About this beta'));return}openPop(`${/\/beta2\//.test(location.pathname)?`<p>${L('<b>Beta II</b> testet zwei neue Grafiken: den Drive-Chart je Duell im Spieltag und die Duell-Matrix in den Statistiken.','<b>Beta II</b> tests two new charts: the drive chart per duel on the matchup page and the duel matrix in the stats.')}</p>`:''}<p>${L('Das ist die <b>Testumgebung</b> mit der neuen Bedienung aus dem UX-Audit. Alle Daten sind echt, aber <b>hier wird nichts gespeichert</b>: Änderungen an Aufstellung oder OL-Wahl gelten nur in dieser Ansicht.','This is the <b>test environment</b> with the new navigation from the UX audit. All data is real, but <b>nothing is saved here</b>: lineup or OL changes only apply to this view.')}</p><p><a href="${location.href.replace(/\/beta2?\//,'/app/').replace(/([?&])ux2=1&?/,'$1')}">${L('Zur Live-App','Open the live app')} ›</a></p>`,UX3?L('Beta II · Design-Audit','Beta II · design audit'):L('Beta-Testumgebung','Beta test environment'))}
 
 // rotes Pünktchen bei „Aufstellen“: eigener Starter ist Out/IR/Doubtful in der offenen Woche
 function uxLuDot(){const d=document.querySelector('#uxnav .uxdot');if(!d)return;let bad=0;
@@ -4234,14 +4237,14 @@ function uxMore(){if(document.getElementById('uxmore')){uxMoreClose();return}
   const ol=document.getElementById('navol'),olOn=ol&&!ol.hidden;
   const row=(href,de,en,sde,sen,extra)=>`<a class="it" href="${href}"${extra||''}><span class="tx"><b>${L(de,en)}</b><small>${L(sde,sen)}</small></span><span class="chev">›</span></a>`;
   const s=document.createElement('div');s.id='uxmore';s.innerHTML=`<div class="uxm-bg"></div><div class="uxm-sheet" role="dialog" aria-modal="true" aria-label="${L('Mehr','More')}"><div class="uxm-grip"></div>
-    <div class="grp">${row('#spieler','Spieler','Players','Profil, Punkte je Woche, Suche','Profile, points per week, search')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
+    <div class="grp">${window.fflOwnLg?row('#team','Teams','Teams','Kader und Bilanz aller Teams','Rosters and records of all teams'):''}${row('#spieler','Spieler','Players','Profil, Punkte je Woche, Suche','Profile, points per week, search')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
     <div class="grp">${row('#regeln','Regeln','Rules','Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}${row('#scoring','Scoring','Scoring','Punkte je Stat und Position','Points per stat and position')}<button class="it" data-uxset="1"><span class="tx"><b>${L('Einstellungen','Settings')}</b><small>${L('Sprache, Darstellung, Konto, Liga','Language, appearance, account, league')}</small></span><span class="chev">›</span></button></div>
-    ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
+    ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${window.fflOwnLg?L('Eigene Liga: Änderungen werden gespeichert','Own league: changes are saved'):L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
   document.body.appendChild(s);requestAnimationFrame(()=>s.classList.add('on'));uxPush('more',()=>uxMoreClose(true));
   s.addEventListener('click',e=>{if(e.target.closest('.uxm-bg')){uxMoreClose();return}
     if(e.target.closest('[data-uxset]')){uxMoreClose('nav');openSettings();return}
     if(e.target.closest('[data-uxbeta]')){uxMoreClose('nav');uxBetaInfo();return}
-    if(e.target.closest('a.it'))uxMoreClose('nav')})}
+    if(e.target.closest('a.it')){if(window.fflOwnClose)window.fflOwnClose();uxMoreClose('nav')}})}
 // mode: true = durch „Zurück“ geschlossen · 'nav' = es wird gleich weiternavigiert (Eintrag nur vergessen, kein history.go,
 // sonst würde der Rücksprung die neue Seite gleich wieder verlassen) · leer = in der Oberfläche geschlossen
 function uxMoreClose(mode){const s=document.getElementById('uxmore');if(!s)return;s.remove();if(mode==='nav'){if(UXH.length&&UXH.at(-1).kind==='more')UXH.pop()}else if(!mode)uxDrop('more')}

@@ -1273,7 +1273,8 @@ async function main() {
       "college",
       "gsis_id",
       "depth_chart_order",
-      "depth_chart_position"
+      "depth_chart_position",
+      "search_rank"
     ];
     const P = JSON.parse(readFileSync3(join3(G, "players.json"), "utf8")), slim = {};
     for (const [id, p] of Object.entries(P)) {
@@ -1301,6 +1302,7 @@ async function main() {
   } catch (e) {
     log("Aktivierte Ligen nicht geladen:", String(e?.message || e).slice(0, 80));
   }
+  leagues = leagues.filter((l) => !/^99\d{12}$/.test(l.league_id));
   if (!leagues.some((l) => l.league_id === REF2)) leagues.unshift({ league_id: REF2, scoring_override: null });
   if (only) leagues = leagues.filter((l) => l.league_id === only);
   log(`${leagues.length} Liga(en):`, leagues.map((l) => l.league_id).join(", "));

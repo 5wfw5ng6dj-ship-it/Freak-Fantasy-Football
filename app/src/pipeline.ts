@@ -79,7 +79,7 @@ async function main() {
   // schlanke Spielerliste für die App (statt ~15 MB von Sleeper): nur die Felder, die Engine, Editor und Website nutzen
   {
     const KEEP = ['full_name', 'first_name', 'last_name', 'position', 'fantasy_positions', 'team', 'number', 'status', 'active', 'injury_status', 'injury_body_part',
-      'injury_notes', 'injury_start_date', 'practice_participation', 'news_updated', 'years_exp', 'age', 'height', 'weight', 'college', 'gsis_id', 'depth_chart_order', 'depth_chart_position'];
+      'injury_notes', 'injury_start_date', 'practice_participation', 'news_updated', 'years_exp', 'age', 'height', 'weight', 'college', 'gsis_id', 'depth_chart_order', 'depth_chart_position', 'search_rank'];
     const P = JSON.parse(readFileSync(join(G, 'players.json'), 'utf8')) as Record<string, Record<string, unknown>>, slim: Record<string, Record<string, unknown>> = {};
     for (const [id, p] of Object.entries(P)) { const o: Record<string, unknown> = {}; for (const k of KEEP) if (p[k] != null && p[k] !== '') o[k] = p[k]; slim[id] = o; }
     putIfChanged(join(ROOT, 'spieler.json'), slim);
@@ -102,6 +102,7 @@ async function main() {
     const r = await fetch(cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/public_leagues', { method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: '{}' });
     if (r.ok) leagues = await r.json();
   } catch (e: any) { log('Aktivierte Ligen nicht geladen:', String(e?.message || e).slice(0, 80)); }
+  leagues = leagues.filter(l => !/^99\d{12}$/.test(l.league_id)); // eigene Ligen (ohne Sleeper) rechnen die Geräte aus der Datenbank
   if (!leagues.some(l => l.league_id === REF)) leagues.unshift({ league_id: REF, scoring_override: null });
   if (only) leagues = leagues.filter(l => l.league_id === only);
   log(`${leagues.length} Liga(en):`, leagues.map(l => l.league_id).join(', '));

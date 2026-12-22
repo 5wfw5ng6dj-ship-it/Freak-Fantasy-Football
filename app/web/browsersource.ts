@@ -1,6 +1,7 @@
 /** Sleeper-Datenquelle im Browser (Hauptseite und Web Worker): Spielerdatenbank einmal täglich im Cache, Kicker-Distanzen
  *  und OL-Positionen aus der live_meta.json der Liga-Seite. */
 import { SleeperSource } from '../src/source.js';
+import { ownPath, nflFallback, isOwn } from './ownapi.js';
 
 /** fetch mit Tages-Cache für die 15 MB große Spielerdatenbank (Cache API, auch im Worker verfügbar). */
 export function makeCachedFetch(f: typeof fetch): typeof fetch {
@@ -26,9 +27,17 @@ export class BrowserSource extends SleeperSource {
     try { const m = await this.meta(); return String(m.season) === String(season) && m.olpos && Object.keys(m.olpos).length ? m.olpos : null; } catch { return null; }
   }
   /** Spieler: schlanke Liste vom eigenen Server (spieler.json neben live_meta.json), sonst Sleepers Gesamtliste. */
+  private ownSeason = '';
+  private ownP: Record<string, Promise<any>> = {};
   private playersP: Promise<any> | null = null;
   async json(path: string): Promise<any | null> {
-    if (path !== 'players') return super.json(path);
+    const own = ownPath(this.raw, this.leagueId, path);
+    if (own) return (this.ownP[path] ||= own.catch(() => null));
+    if (path !== 'players') {
+      if (isOwn(this.leagueId) && !/^(state|schedule|picks)$/.test(path)) this.ownSeason ||= String((await this.json('league'))?.season || '');
+      const v = await super.json(path);
+      return v || !isOwn(this.leagueId) || !/^(stats|proj|season_)/.test(path) ? v : nflFallback(this.raw, this.ownSeason, path).catch(() => null);
+    }
     return (this.playersP ||= this.raw(new URL('spieler.json', this.metaUrl).toString())
       .then(r => (r.ok ? r.json() : null)).catch(() => null)
       .then(p => (p && Object.keys(p).length > 1000 ? p : super.json('players'))));

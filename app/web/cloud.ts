@@ -7,6 +7,7 @@ import type { ScoringOverride } from '../src/scoring.js';
 import type { Lineups } from '../src/lineup.js';
 import type { OLPick } from '../src/olpick.js';
 import { tr, T } from './i18n.js';
+import { isOwn } from './ownapi.js';
 
 export interface SbLike {
   auth: {
@@ -94,9 +95,11 @@ export class Cloud {
   /** Ligen, in denen das angemeldete Konto Mitglied ist (Startbildschirm) */
   async myLeagues(): Promise<{ league_id: string; name: string; roster_id: number | null; commish: boolean }[]> { const r = await this.call<any[]>('my_leagues', {}); return Array.isArray(r.data) ? r.data : []; }
 
+  /** Funktionen der eigenen Ligen (fl_*) */
+  own<T = any>(fn: string, args: Record<string, unknown> = {}) { return this.call<T>(fn, args); }
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<{ data: T | null; error: string | null }> {
     // Beta-Testumgebung: schreibende Aufrufe gehen nie an den Server
-    if ((globalThis as any).FFL_BETA && /^(save_|set_|claim_|takeover_|move_|remove_|revoke_|delete_)/.test(fn)) return { data: null, error: T('Beta-Testumgebung: Hier wird nichts gespeichert.', 'Beta test environment: nothing is saved here.') };
+    if ((globalThis as any).FFL_BETA && !isOwn(this.leagueId) && /^(save_|set_|claim_|takeover_|move_|remove_|revoke_|delete_)/.test(fn)) return { data: null, error: T('Beta-Testumgebung: Hier wird nichts gespeichert.', 'Beta test environment: nothing is saved here.') };
     const { data, error } = await this.sb.rpc(fn, args);
     return { data: data as T, error: msg(error) };
   }

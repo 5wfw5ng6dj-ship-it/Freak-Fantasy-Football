@@ -20,6 +20,8 @@ import { T, LOC, isEn, setLang, tr, statLabel, authMsg } from './i18n.js';
 import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js';
 import { BrowserSource } from './browsersource.js';
 import { leagueSig } from '../src/sig.js';
+import { isOwn, ownUrl, dbCall } from './ownapi.js';
+import { openOwn, closeOwn, createLeague, importLeague, sheet, toast, type OwnCtx } from './own.js';
 
 /** Neue Bedienung aus dem UX-Audit (in der App immer an). Unter /beta/ läuft dieselbe App als Testumgebung, die nichts speichert. */
 const UX2 = true;
@@ -50,6 +52,9 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&a
 }
 const qs = new URLSearchParams(location.search);
 let leagueId = (qs.get('liga') || ls.get(KEY) || '').trim();
+/** Eigene Ligen ohne Sleeper: gründen und übernehmen zuerst in der Beta; bestehende öffnen geht überall */
+const OWN_NEW = BETA;
+(globalThis as any).fflOwnLg = isOwn(leagueId);
 
 // ---------- Ansichtszustand der Website pro Liga getrennt speichern ----------
 const UIK = 'duell-ui';
@@ -64,6 +69,14 @@ try {
 function seedLang() { try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); if (!s.lang) { s.lang = isEn() ? 'en' : 'de'; localStorage.setItem(UIK, JSON.stringify(s)); } } catch { /* egal */ } }
 if (leagueId) seedLang();
 
+// Fehlerprotokoll: unerwartete Skriptfehler (ohne Liga-Inhalte) an die eigene Datenbank, höchstens 5 je Besuch
+{
+  let n = 0; const seen = new Set<string>();
+  const rep = (m: string, st = '') => { if (n >= 5 || !m || seen.has(m) || /ResizeObserver|Script error|Load failed|Failed to fetch|NetworkError/i.test(m) || location.hostname === 'localhost') return; seen.add(m); n++; void dbCall(fetch0, 'log_error', { m, s: st, u: location.pathname + location.search.replace(/beitritt=[^&]*/, 'beitritt=…'), a: navigator.userAgent }).catch(() => null); };
+  const fetch0 = window.fetch.bind(window);
+  addEventListener('error', e => rep(e.message, e.error?.stack)); addEventListener('unhandledrejection', e => rep(String(e.reason?.message || e.reason), e.reason?.stack));
+}
+
 // ---------- Datendateien aus dem Rechenergebnis beantworten ----------
 let resolveFiles!: (f: Record<string, any>) => void, rejectFiles!: (e: unknown) => void;
 const files = new Promise<Record<string, any>>((res, rej) => { resolveFiles = res; rejectFiles = rej; });
@@ -74,6 +87,9 @@ window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const m = u.match(/^(?:\.\/)?([a-z_]+)\.json(?:\?.*)?$/);
   if (m && FILES.includes(m[1])) return filesP.then(async f => { const v = f[m[1]]; return new Response(JSON.stringify(typeof v === 'function' ? await v() : v), { headers: { 'content-type': 'application/json' } }); });
+  // eigene Liga: Live-Modus und Kaderabruf der Seite aus der eigenen Datenbank statt von Sleeper
+  const o = ownUrl(u); if (o) return dbCall(nativeFetch, 'fl_api', { l: o.id, path: o.path }).then(v => new Response(JSON.stringify(v), { status: v ? 200 : 404, headers: { 'content-type': 'application/json' } }));
+  if (/\/functions\/v1\/live\?l=99\d{12}&/.test(u)) return Promise.resolve(new Response('null', { status: 404 }));
   return nativeFetch(input as any, init);
 }) as typeof fetch;
 
@@ -313,9 +329,10 @@ async function startFlow(host: HTMLElement) {
     host.innerHTML = `<h2>${T('Willkommen!', 'Welcome!')}</h2><p>${T('Was möchtest du tun?', 'What would you like to do?')}</p><div class="chos">
       ${big('login', T('Ich habe schon ein Konto', 'I already have an account'), T('Anmelden und zu meiner Liga', 'Sign in and go to my league'))}
       ${big('invite', T('Ich wurde zu einer Liga eingeladen', 'I was invited to a league'), T('Mein Commissioner hat mir einen Liga-Link geschickt', 'My commissioner sent me a league link'))}
+      ${OWN_NEW && cloud ? big('own', T('Ich will eine neue Liga gründen', 'I want to start a new league'), T('Ohne Sleeper: mit Draft, Waivers und Trades in der App', 'Without Sleeper: draft, waivers and trades in the app')) : ''}
       ${big('connect', T('Ich will meine Sleeper-Liga verbinden', 'I want to connect my Sleeper league'), T('Für Commissioner: Liga einrichten und Mitspieler einladen', 'For commissioners: set up the league and invite your leaguemates'))}
     </div>`;
-    host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ login, invite, connect } as Record<string, () => void>)[b.dataset.c!]()));
+    host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ login, invite, connect, own: () => { ls.set('ffl-new', '1'); login(); } } as Record<string, () => void>)[b.dataset.c!]()));
   };
   // Weg 1: anmelden → eigene Ligen
   const login = () => {
@@ -329,10 +346,11 @@ async function startFlow(host: HTMLElement) {
     host.innerHTML = `<h2>${T('Deine Ligen', 'Your leagues')}</h2><p class="note">${T('Angemeldet als', 'Signed in as')} <b>${esc(cloud?.user?.email || '')}</b></p>`
       + (lgs.length ? `<p>${T('Tippe auf deine Liga:', 'Tap your league:')}</p><div class="lg">${lgs.map(l => `<button data-id="${esc(l.league_id)}"><span>${esc(l.name || l.league_id)}<br><small>${l.commish ? T('Du bist Commissioner', 'You are commissioner') : T('Du spielst mit', 'You play in it')}</small></span><b>›</b></button>`).join('')}</div>`
         : `<p>${T('Dein Konto ist noch in keiner Liga.', 'Your account is not in any league yet.')}</p><ul class="todo"><li>${T('<b>Mitspieler:</b> Öffne den Liga-Link deines Commissioners – du landest dann direkt bei der Teamwahl.', '<b>Player:</b> Open your commissioner\'s league link – it takes you straight to picking your team.')}</li><li>${T('<b>Commissioner:</b> Verbinde unten deine Sleeper-Liga.', '<b>Commissioner:</b> Connect your Sleeper league below.')}</li></ul>`)
-      + `<div class="chos">${big('invite', T('Liga-Link einfügen', 'Paste a league link'), T('Ich habe einen Link bekommen', 'I received a link'))}${big('connect', T('Weitere Sleeper-Liga verbinden', 'Connect another Sleeper league'), T('Für Commissioner', 'For commissioners'))}</div>
+      + `<div class="chos">${OWN_NEW ? big('own', T('Neue Liga gründen', 'Start a new league'), T('Ohne Sleeper: mit Draft, Waivers und Trades in der App', 'Without Sleeper: draft, waivers and trades in the app')) + big('imp', T('Liga aus Sleeper übernehmen', 'Import a league from Sleeper'), T('Kader, Picks und Ergebnisse kopieren, dann hier weiterspielen', 'Copy rosters, picks and results, then continue here')) : ''}${big('invite', T('Liga-Link einfügen', 'Paste a league link'), T('Ich habe einen Link bekommen', 'I received a link'))}${big('connect', T('Weitere Sleeper-Liga verbinden', 'Connect another Sleeper league'), T('Für Commissioner', 'For commissioners'))}</div>
       <p><button type="button" class="lnk" id="st-out">${T('Abmelden', 'Sign out')}</button></p>`;
     host.querySelectorAll<HTMLButtonElement>('button[data-id]').forEach(b => b.addEventListener('click', () => choose(b.dataset.id!, null)));
-    host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ invite, connect } as Record<string, () => void>)[b.dataset.c!]()));
+    host.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.addEventListener('click', () => ({ invite, connect, own: () => void newOwn(cloud!), imp: () => void newOwn(cloud!, '') } as Record<string, () => void>)[b.dataset.c!]()));
+    if (OWN_NEW && ls.get('ffl-new')) { ls.del('ffl-new'); void newOwn(cloud!); }
     homeScreenHint();
     host.querySelector('#st-out')!.addEventListener('click', async () => { await cloud?.signOut(); menu(); });
   };
@@ -379,13 +397,44 @@ async function startFlow(host: HTMLElement) {
   if (cloud?.user) void leagues(); else menu();
 }
 
+/** Liga gründen (src fehlt) oder aus Sleeper übernehmen (src = vorausgefüllte Liga-ID), danach öffnen */
+async function newOwn(cloud: Cloud, src?: string) {
+  const go = (id: string) => { ls.set(KEY, id); const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('liga', id); location.href = u.toString(); };
+  if (src !== undefined) return importLeague(cloud, src, p => nativeFetch(`${A}/${p}`).then(r => (r.ok ? r.json() : null)).catch(() => null), go);
+  createLeague(cloud, await nativeFetch(`${A}/state/nfl`).then(r => r.json()).catch(() => null), go);
+}
+
 function choose(id: string, user: any) {
+  if (isOwn(id) !== !!(globalThis as any).fflOwnLg) { ls.set(KEY, id); const u = new URL(location.href); u.searchParams.set('liga', id); location.href = u.toString(); return; }
   leagueId = id; ls.set(KEY, id);
   try { const rc = JSON.parse(ls.get('ffl-recent') || '[]').filter((x: string) => x !== id); rc.unshift(id); ls.set('ffl-recent', JSON.stringify(rc.slice(0, 10))); } catch { /* privat */ }
   rememberMe(id, user);
   seedLang();
   const u = new URL(location.href); u.searchParams.set('liga', id); history.replaceState(null, '', u.toString());
   run();
+}
+
+const goStart = () => { ls.del(KEY); const u = new URL(location.href); u.search = ''; u.hash = ''; location.href = u.toString(); };
+async function shareLink(cloud: Cloud) {
+  const r = await cloud.joinLink(false); if (r.error || !r.data) return void alertBox(r.error || T('kein Link erhalten', 'no link received'));
+  const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('beitritt', `${leagueId}-${r.data}`);
+  try { await navigator.clipboard.writeText(u.toString()); toast(T('Liga-Link kopiert. Schick ihn deinen Mitspielern.', 'League link copied. Send it to your managers.')); }
+  catch { sheet(T('Liga-Link', 'League link'), `<label class="ow-f"><span>${T('Zum Kopieren antippen und halten', 'Tap and hold to copy')}</span><input readonly value="${esc(u.toString())}"></label>`); }
+}
+/** Eigene Liga ohne Spieltag (vor Draft oder Saison): Beitritt, Anmeldung oder die Verwaltung im Vollbild */
+async function ownSolo(cloud: Cloud, L: any, src: any, el: HTMLElement) {
+  const [R, U, status] = await Promise.all([src.json('rosters'), src.json('users'), cloud.user ? cloud.status() : Promise.resolve(null as Status | null)]);
+  const names = new Map((U as any[]).map(u => [u.user_id, u])), data = { league: L.name, teams: (R as any[]).map(r => ({ id: r.roster_id, mgr: names.get(r.owner_id)?.metadata?.team_name || names.get(r.owner_id)?.display_name || `Team ${r.roster_id}` })) };
+  document.title = `${L.name} · Freak Fantasy Football`; document.documentElement.classList.add('own-solo');
+  const JK = 'ffl-join', q = new URLSearchParams(location.search), ut = q.get('beitritt'); if (ut) ls.set(JK, JSON.stringify({ l: leagueId, t: ut, ts: Date.now() }));
+  let tok = ut; if (!tok) { try { const p = JSON.parse(ls.get(JK) || 'null'); if (p && p.l === leagueId && Date.now() - p.ts < 7 * 864e5) tok = p.t; } catch { /* egal */ } }
+  if (!cloud.user || !status?.roster_id) {
+    const e2 = shell(`<h2>${esc(L.name)}</h2><p>${tok ? T('Du bist zu dieser Liga eingeladen.', 'You are invited to this league.') : T('Diese Liga sehen nur ihre Mitglieder. Bist du dabei, melde dich an. Sonst frag den Kommissar nach dem Liga-Link.', 'Only members can see this league. Sign in if you are one, or ask the commissioner for the league link.')}</p><div class="row"><button id="os-in">${tok ? T('Liga beitreten', 'Join league') : cloud.user ? T('Zu meinen Ligen', 'My leagues') : T('Anmelden', 'Sign in')}</button></div>`);
+    const st = document.createElement('style'); st.textContent = '#ffl-acc-p{z-index:100001}'; document.head.appendChild(st);
+    const go = () => (tok ? void joinFlow(cloud, status, data, tok) : cloud.user ? goStart() : void accountPanel(cloud, status, data)); e2.querySelector('#os-in')!.addEventListener('click', go); if (tok) go(); return;
+  }
+  el.remove();
+  void openOwn({ cloud, leagueId, solo: true, players: () => src.json('players'), changed: () => { location.reload(); }, leave: goStart, manage: () => void accountPanel(cloud, status, data, false, true), share: () => shareLink(cloud), removed: goStart }, (q.get('ansicht') as any) || undefined);
 }
 
 async function run() {
@@ -412,7 +461,13 @@ async function run() {
     if (cloud?.user) await passwordGate(cloud);
     step(10, T('Liga laden', 'Loading league'));
     const L = await LP;
-    if (!L) throw new Error(T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
+    const own = isOwn(leagueId);
+    if (!L) throw new Error(own ? T('Diese Liga gibt es nicht mehr.', 'This league no longer exists.') : T('Diese Liga-ID gibt es bei Sleeper nicht.', 'This league ID does not exist on Sleeper.'));
+    if (own && cloud) {
+      const ST = await SP;
+      // vor dem Draft und vor Saisonbeginn gibt es keinen Spieltag: nur die Liga-Verwaltung zeigen
+      if (L.fl_status === 'predraft' || L.fl_status === 'drafting' || +L.season > +(ST?.season || 0)) { await ownSolo(cloud, L, src, el); return; }
+    }
     if (!isIdp(L)) throw new Error(T(`„${L.name}“ hat keine IDP-Positionen. Die Duell-Wertung braucht DL, LB und DB.`, `“${L.name}” has no IDP positions. Duel scoring needs DL, LB and DB.`));
     let notice = '';
     const [status, pub, pubCfg] = await Promise.all([
@@ -488,9 +543,19 @@ async function run() {
       { get label() { return T('Scoring anwenden und Drives neu berechnen', 'Apply scoring and recalculate drives'); }, get sub() { return T('Der Entwurf gilt danach für die ganze Saison', 'The draft then applies to the whole season'); }, show: () => canEdit && !!lcfg.scoringDraft, onClick: () => applyDraft() },
       { get label() { return T('Liga entfernen', 'Remove league'); }, get sub() { return T('Neu einrichten: Aufstellungen und Mitglieder werden gelöscht', 'Set up again: lineups and members are deleted'); }, show: () => canEdit && !!lcfg.scoringDecided, onClick: () => removeLeague(cloud!) },
       { get label() { return T('Daten neu berechnen', 'Recalculate data'); }, get sub() { return T('Gespeicherte Berechnung auf diesem Gerät verwerfen', 'Discard the saved calculation on this device'); }, onClick: async () => { await dropResult(leagueId); location.reload(); } },
+      ...(OWN_NEW && cloud ? [{ get label() { return T('Neue Liga gründen (Beta)', 'Start a new league (beta)'); }, get sub() { return T('Ohne Sleeper, mit Draft, Waivers und Trades', 'Without Sleeper, with draft, waivers and trades'); }, show: () => !!cloud.user, onClick: () => void newOwn(cloud) },
+        { get label() { return T('Diese Liga aus Sleeper übernehmen (Beta)', 'Import this league from Sleeper (beta)'); }, get sub() { return T('Kopie anlegen, die Sleeper-Liga bleibt unverändert', 'Creates a copy, your Sleeper league stays unchanged'); }, show: () => !!cloud.user && !own, onClick: () => void newOwn(cloud, leagueId) }] : []),
       { get label() { return T('Liga wechseln', 'Switch league'); }, sub: data.league, onClick: () => leaguePanel(data.league) },
       { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];
+    if (own && cloud) {
+      const ctx: OwnCtx = { cloud, leagueId, players: () => src.json('players'), changed: () => { void dropResult(leagueId); updateToast(); }, manage: () => void accountPanel(cloud, status, data, false, true), share: () => shareLink(cloud), removed: goStart };
+      if (member) W.fflOwnOpen = (v?: any) => { void openOwn({ ...ctx, ...(canEdit ? { editScoring: () => { closeOwn(); void editScoring(); } } : {}) }, v); };
+      else W.fflOwnOpen = () => (cloud.user ? alertBox(T('Du bist in dieser Liga noch keinem Team zugeordnet.', 'You are not assigned to a team in this league yet.')) : void accountPanel(cloud, status, data));
+      W.fflOwnClose = closeOwn;
+      const want = new URLSearchParams(location.search).get('ansicht'); if (member && want) { const u = new URL(location.href); u.searchParams.delete('ansicht'); history.replaceState(null, '', u.toString()); setTimeout(() => W.fflOwnOpen(want), 300); }
+      if (member) void cloud.own<any>('fl_state', { l: leagueId }).then(r => { const d = document.querySelector('#uxnav .uxdot.own') as HTMLElement | null; if (d && r.data) d.hidden = !r.data.unread; });
+    }
     const applyDraft = () => {
       const o = overlay(`<div class="hd2"><h2>${T('Scoring anwenden', 'Apply scoring')}</h2><button class="x" aria-label="${T('Schließen', 'Close')}">×</button></div>
         <p>${T('Die geänderten Punktwerte gelten dann für alle Wochen der Saison. Alle Drives und Ergebnisse werden neu berechnet; das kann Siege und Tabelle ändern.', 'The changed point values then apply to every week of the season. All drives and results are recalculated; this can change wins and standings.')}</p>
@@ -563,7 +628,7 @@ async function run() {
       if (member) {
         const me2 = data.teams.find((t: any) => t.id === status!.roster_id); if (me2) common.me = me2.mgr;
         void openEditor({ ...common, store, saveStore: () => {},
-          cloud: { rid: status!.roster_id!, save: BETA ? async () => null : async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
+          cloud: { rid: status!.roster_id!, save: BETA && !isOwn(leagueId) ? async () => null : async (week, starters, ol) => (await cloud!.saveLineup(String(data.season), week, starters)) || (week < (data.olAutoFrom ?? 99) ? await cloud!.saveOl(String(data.season), week, ol) : null) } });
       } else void openEditor({ ...common, store: loadStore(), saveStore: s => ls.set(storeKey(), JSON.stringify(s)) });
       markNav(true); scrollTo(0, 0);
     };
@@ -710,8 +775,8 @@ async function joinFlow(cloud: Cloud, status: Status | null, data: any, tok: str
   const free = teams.filter(t => !taken.has(t.id)).map(t => ({ ...t, ...(fresh[t.id] || {}) }))
     .sort((a: any, b: any) => Number(b.owned ?? true) - Number(a.owned ?? true) || String(a.mgr).localeCompare(String(b.mgr), undefined, { numeric: true }));
   const paint = () => {
-    shell(`<p class="stp">${T('Schritt 4 von 4', 'Step 4 of 4')}</p><h3 class="stt">${T('Dein Team', 'Your team')}</h3><p>${T(`Welches Team gehört dir in <b>${esc(data.league)}</b>? Wähle deinen Namen wie bei Sleeper.`, `Which team is yours in <b>${esc(data.league)}</b>? Pick your name as on Sleeper.`)}</p>
-      ${free.length ? `<label for="jn-team">${T('Dein Team (Name wie bei Sleeper)', 'Your team (name as on Sleeper)')}</label><select id="jn-team"><option value="">${T('Team wählen', 'Pick team')}</option>${free.map((t: any) => `<option value="${t.id}">${esc(t.mgr)}${t.name ? ' · ' + esc(t.name) : ''}${t.owned === false ? T(' (bei Sleeper noch frei)', ' (still open on Sleeper)') : ''}</option>`).join('')}</select>
+    shell(`<p class="stp">${T('Schritt 4 von 4', 'Step 4 of 4')}</p><h3 class="stt">${T('Dein Team', 'Your team')}</h3><p>${T(`Welches Team gehört dir in <b>${esc(data.league)}</b>?${isOwn(leagueId) ? ' Deinen Teamnamen kannst du danach ändern.' : ' Wähle deinen Namen wie bei Sleeper.'}`, `Which team is yours in <b>${esc(data.league)}</b>?${isOwn(leagueId) ? ' You can rename it afterwards.' : ' Pick your name as on Sleeper.'}`)}</p>
+      ${free.length ? `<label for="jn-team">${isOwn(leagueId) ? T('Dein Team', 'Your team') : T('Dein Team (Name wie bei Sleeper)', 'Your team (name as on Sleeper)')}</label><select id="jn-team"><option value="">${T('Team wählen', 'Pick team')}</option>${free.map((t: any) => `<option value="${t.id}">${esc(t.mgr)}${t.name ? ' · ' + esc(t.name) : ''}${t.owned === false ? T(' (bei Sleeper noch frei)', ' (still open on Sleeper)') : ''}</option>`).join('')}</select>
       <p class="note">${T('Wähle nur dein eigenes Team. Der Kommissar sieht die Zuordnung und kann sie ändern.', 'Only pick your own team. The commissioner sees the assignment and can change it.')}</p>
       <div class="row"><button id="jn-ok">${T('Beitreten', 'Join')}</button></div>` : `<p class="note">${T('Alle Teams sind schon vergeben. Wende dich an den Kommissar.', 'All teams are taken. Please contact the commissioner.')}</p>`}`);
     bindLang(box, paint);

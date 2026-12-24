@@ -434,7 +434,7 @@ async function ownSolo(cloud: Cloud, L: any, src: any, el: HTMLElement) {
     const go = () => (tok ? void joinFlow(cloud, status, data, tok) : cloud.user ? goStart() : void accountPanel(cloud, status, data)); e2.querySelector('#os-in')!.addEventListener('click', go); if (tok) go(); return;
   }
   el.remove();
-  void openOwn({ cloud, leagueId, solo: true, players: () => src.json('players'), changed: () => { location.reload(); }, leave: goStart, manage: () => void accountPanel(cloud, status, data, false, true), share: () => shareLink(cloud), removed: goStart }, (q.get('ansicht') as any) || undefined);
+  void openOwn({ cloud, leagueId, solo: true, players: () => src.json('players'), json: (x: string) => src.json(x), changed: () => { location.reload(); }, leave: goStart, manage: () => void accountPanel(cloud, status, data, false, true), share: () => shareLink(cloud), removed: goStart }, (q.get('ansicht') as any) || undefined);
 }
 
 async function run() {
@@ -549,7 +549,7 @@ async function run() {
       { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];
     if (own && cloud) {
-      const ctx: OwnCtx = { cloud, leagueId, players: () => src.json('players'), changed: () => { void dropResult(leagueId); updateToast(); }, manage: () => void accountPanel(cloud, status, data, false, true), share: () => shareLink(cloud), removed: goStart };
+      const ctx: OwnCtx = { cloud, leagueId, players: () => src.json('players'), json: (x: string) => src.json(x), changed: () => { void dropResult(leagueId); updateToast(); }, manage: () => void accountPanel(cloud, status, data, false, true), share: () => shareLink(cloud), removed: goStart };
       if (member) W.fflOwnOpen = (v?: any) => { void openOwn({ ...ctx, ...(canEdit ? { editScoring: () => { closeOwn(); void editScoring(); } } : {}) }, v); };
       else W.fflOwnOpen = () => (cloud.user ? alertBox(T('Du bist in dieser Liga noch keinem Team zugeordnet.', 'You are not assigned to a team in this league yet.')) : void accountPanel(cloud, status, data));
       W.fflOwnClose = closeOwn;

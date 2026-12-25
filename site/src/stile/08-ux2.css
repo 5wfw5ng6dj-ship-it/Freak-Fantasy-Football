@@ -95,3 +95,5 @@ html.ux2 #uxbeta{min-height:28px;padding:4px 10px}
 /* die Verlaufsmaske der alten scrollenden Reiterleiste gilt für alle <nav> – nicht für die untere Leiste */
 html.ux2 #uxnav{-webkit-mask-image:none!important;mask-image:none!important;overflow:visible!important}
 html.ux2 #uxnav::before,html.ux2 #uxnav::after{display:none!important;content:none!important}
+
+html.ux2 .uxpb{border:0;background:none;padding:0;width:auto;cursor:pointer}html.ux3 .uxpb{position:absolute}

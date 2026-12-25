@@ -68,6 +68,38 @@ class PipeSource extends SiteSource {
 class GlobalNfl extends SiteSource { constructor() { super(G, null); } }
 const NFL = new GlobalNfl();
 
+/** Was jedes NFL-Team gegen jede Positionsgruppe zugelassen hat (Summen der Rohwerte, nur beendete Spiele).
+ *  Die App rechnet daraus Punkte nach dem Scoring der jeweiligen Liga: defpos.json */
+const DGRP: Record<string, string> = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', K: 'K', DEF: 'DEF', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+async function defPos(season: string, cw: number) {
+  const sch: any[] = JSON.parse(readFileSync(join(G, 'schedule.json'), 'utf8')), done = new Set<string>();
+  for (const g of sch) if (g.status === 'complete') { done.add(`${g.week}/${g.home}`); done.add(`${g.week}/${g.away}`); }
+  const d: Record<string, Record<string, Record<string, number>>> = {}, g: Record<string, number> = {};
+  for (const k of done) { const t = k.split('/')[1]; g[t] = (g[t] || 0) + 1; }
+  for (let w = 1; w <= Math.min(cw, 18); w++) {
+    const f = join(G, `gegner/w${w}.json`);
+    if (!(w < cw - 1 && existsSync(f))) {
+      try { calls++; const v: any[] = await getJson(`https://api.sleeper.com/stats/nfl/${season}/${w}?season_type=regular`);
+        if (Array.isArray(v)) put(f, v.map(x => [x.player?.fantasy_positions?.[0] || x.player?.position || '', x.opponent || '', x.stats || {}]).filter(x => DGRP[x[0]] && x[1])); }
+      catch (e: any) { errors++; log('  Gegnerwerte nicht geladen: Woche', w, String(e?.message || e).slice(0, 60)); }
+    }
+    if (!existsSync(f)) return;
+    for (const [pos, opp, s] of JSON.parse(readFileSync(f, 'utf8')) as [string, string, Record<string, number>][]) {
+      if (!done.has(`${w}/${opp}`)) continue;
+      const o = ((d[opp] ||= {})[DGRP[pos]] ||= {});
+      for (const k in s) if (!/^(pts_(std|ppr|half|idp)|rank|pos_rank|gp$|gs$|gms_|tm_)|_snp$|_lng$|_ypa$|_ypc$|_ypt$|_ypr$|_rtg|_pct$|_per_/.test(k) && typeof s[k] === 'number') o[k] = (o[k] || 0) + s[k];
+    }
+  }
+  for (const t in d) for (const p in d[t]) for (const k in d[t][p]) { const v = Math.round(d[t][p][k] * 100) / 100; if (v) d[t][p][k] = v; else delete d[t][p][k]; }
+  // Anpfiffzeiten dieser und der nächsten Woche (Rückfall der App, wenn ESPN dort nicht antwortet)
+  const kick: Record<string, Record<string, string>> = {}, AB: Record<string, string> = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR' };
+  for (const w of [cw, cw + 1].filter(x => x <= 18)) {
+    const j = await getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${season}`, 2).catch(() => null);
+    for (const e of j?.events || []) if (e.competitions?.[0]?.timeValid !== false) for (const x of e.competitions?.[0]?.competitors || []) (kick[w] ||= {})[AB[x.team.abbreviation] || x.team.abbreviation] = e.date;
+  }
+  if (Object.keys(d).length >= 30 && putIfChanged(join(ROOT, 'defpos.json'), { season, g, kick, d })) log('Gegnerwerte je Position aktualisiert');
+}
+
 async function main() {
   const only = process.argv.includes('--nur') ? process.argv[process.argv.indexOf('--nur') + 1] : null;
   mkdirSync(G, { recursive: true });
@@ -94,6 +126,7 @@ async function main() {
   for (const y of [+season - 3, +season - 2, +season - 1, +season])
     await sync(join(G, `season_${y}.json`), `${SL}/stats/nfl/regular/${y}?season_type=regular`, y < +season && existsSync(join(G, `season_${y}.json`)));
   await NFL.nflverseCsv(season); await NFL.nflverseRosterCsv(season);
+  if (state.season_type === 'regular' || cw > 1) await defPos(season, cw).catch(e => log('Gegnerwerte: Fehler', String(e?.message || e).slice(0, 100)));
 
   // ---------- Ligen ----------
   let leagues: { league_id: string; scoring_override: any; duels?: any }[] = [];

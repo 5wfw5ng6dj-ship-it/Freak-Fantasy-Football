@@ -139,6 +139,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
       PICKS=JSON.parse(JSON.stringify(D.picks||{}))};
     await core();
     // neue Rechenergebnisse der Liga-App (z. B. nach geänderter Aufstellung) ohne Neuladen übernehmen: Ansicht, Woche und Scrollstand bleiben
+    window.fflRerender=()=>{if(!$('#pop').hidden)return;const y=scrollY;try{render()}catch(e){console.error(e)}scrollTo(0,y)};
     window.fflReloadData=async()=>{await core();compute();OPC=null;APC=null;RGC=null;PSC=null;OWNC=null;TWC=null;PTEAM=null;WPF=null;RNP=null;APPLU=null;
       try{await loadLazy()}catch(e){}
       if($('#pop').hidden){const y=scrollY,c=$('#car'),sx=c?c.scrollLeft:0;try{render()}catch(e){console.error(e)}scrollTo(0,y);const c2=$('#car');if(c2)c2.scrollLeft=sx}

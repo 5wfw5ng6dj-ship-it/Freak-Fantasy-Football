@@ -24,6 +24,7 @@ function playerIndex(){
   for(const k in ROS)for(const p of ROS[k]){if(p[1]==='DEF'||m.has(p[0]))continue;const x=EX[p[0]];m.set(p[0],{n:p[0],g:x?x.g:GRPOF(p[1]),pos:p[1],c:0,last:0})}
   const OG={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};for(const n in OPP){if(m.has(n))continue;const e=OPP[n];m.set(n,{n,g:OG[e.p]||e.p,pos:e.p,c:0,last:0,fa:1})}
   if(typeof LM!=='undefined'&&LM&&LM.players)for(const pid in LM.players){const q=LM.players[pid];if(!q[2]||m.has(q[0])||q[1]==='DEF')continue;const g=GRPOF(q[1]);if(!g)continue;m.set(q[0],{n:q[0],g,pos:q[1],c:0,last:0,fa:1})}
+  if(window.PXT)for(const n in PXT)if(!m.has(n)){const e=PXT[n],g=OG[e.p]||e.p;m.set(n,{n,g,pos:e.p,c:0,last:0,fa:1})}
   PIDX=[...m.values()].sort((a,b)=>a.n.localeCompare(b.n));return PIDX;
 }
 function findP(ws,name){for(const g of ws)for(const sd of g){const p=sd.p.find(p=>p[0]===name&&p[8]!=='ol');if(p)return [p,sd]}return [null,null]}

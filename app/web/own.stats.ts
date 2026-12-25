@@ -3,10 +3,10 @@ import { T, LOC } from './i18n.js';
 type St = Record<string, number>;
 const n = (x: number, d = 0) => (x || 0).toLocaleString(LOC(), { minimumFractionDigits: 0, maximumFractionDigits: d });
 export const sc = (k: string, s: St) => k.split('+').reduce((a, x) => a + (s[x] || 0), 0);
-export interface Col { k: string; de: string; en: string; f: (s: St) => string; /** Wert für den Schnitt je Spiel */ pg?: string }
-const c = (k: string, key: string, de: string, en: string, pg = true): Col => ({ k, de, en, f: s => n(sc(key, s), 1), pg: pg ? key : undefined });
-const of = (k: string, a: string, b: string, de: string, en: string): Col => ({ k, de, en, f: s => `${n(sc(a, s))}/${n(sc(b, s))}` });
-const pc = (k: string, a: string, b: string, de: string, en: string): Col => ({ k, de, en, f: s => (sc(b, s) ? `${Math.round(sc(a, s) / sc(b, s) * 100)} %` : '–') });
+export interface Col { k: string; de: string; en: string; f: (s: St) => string; /** Zahlenwert zum Sortieren */ v: (s: St) => number; /** Verhältnis: wird nicht durch Spiele geteilt */ rel?: boolean; /** Wert für den Schnitt je Spiel */ pg?: string }
+const c = (k: string, key: string, de: string, en: string, pg = true): Col => ({ k, de, en, v: s => sc(key, s), f: s => n(sc(key, s), 1), pg: pg ? key : undefined });
+const of = (k: string, a: string, b: string, de: string, en: string): Col => ({ k, de, en, v: s => sc(a, s), f: s => `${n(sc(a, s))}/${n(sc(b, s))}` });
+const pc = (k: string, a: string, b: string, de: string, en: string): Col => ({ k, de, en, rel: true, v: s => (sc(b, s) ? sc(a, s) / sc(b, s) : 0), f: s => (sc(b, s) ? `${Math.round(sc(a, s) / sc(b, s) * 100)} %` : '–') });
 const OS = pc('Snap', 'off_snp', 'tm_off_snp', 'Anteil der Offense-Snaps', 'Share of offensive snaps'), RU = [c('RuAt', 'rush_att', 'Läufe', 'Carries'), c('RuYd', 'rush_yd', 'Rushing-Yards', 'Rushing yards'), c('RuTD', 'rush_td', 'Rushing-Touchdowns', 'Rushing touchdowns')];
 const RE = [c('Tgt', 'rec_tgt', 'Targets', 'Targets'), c('Rec', 'rec', 'Gefangene Pässe', 'Receptions'), c('ReYd', 'rec_yd', 'Receiving-Yards', 'Receiving yards'), c('ReTD', 'rec_td', 'Receiving-Touchdowns', 'Receiving touchdowns')], FL = c('FL', 'fum_lost', 'Verlorene Fumbles', 'Fumbles lost', false);
 const IDP = [pc('Snap', 'def_snp', 'tm_def_snp', 'Anteil der Defense-Snaps', 'Share of defensive snaps'), c('Solo', 'idp_tkl_solo', 'Solo-Tackles', 'Solo tackles'), c('Ast', 'idp_tkl_ast', 'Assist-Tackles', 'Assisted tackles'), c('TFL', 'idp_tkl_loss', 'Tackles mit Raumverlust', 'Tackles for loss'), c('Sack', 'idp_sack', 'Sacks', 'Sacks'), c('QBH', 'idp_qb_hit', 'QB-Hits', 'QB hits'), c('INT', 'idp_int', 'Interceptions', 'Interceptions', false), c('PD', 'idp_pass_def', 'Verteidigte Pässe', 'Passes defended'), c('FF', 'idp_ff', 'Erzwungene Fumbles', 'Forced fumbles', false), c('FR', 'idp_fum_rec', 'Eroberte Fumbles', 'Fumble recoveries', false), c('TD', 'idp_def_td', 'Touchdowns', 'Touchdowns', false)];

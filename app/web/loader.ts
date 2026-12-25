@@ -21,6 +21,7 @@ import { getResult, putResult, dropResult, ENGINE, MAX_AGE } from './rescache.js
 import { BrowserSource } from './browsersource.js';
 import { leagueSig } from '../src/sig.js';
 import { isOwn, ownUrl, dbCall } from './ownapi.js';
+import { playerDb } from './pd.js';
 import { openOwn, closeOwn, createLeague, importLeague, sheet, toast, type OwnCtx } from './own.js';
 
 /** Neue Bedienung aus dem UX-Audit (in der App immer an). Unter /beta/ läuft dieselbe App als Testumgebung, die nichts speichert. */
@@ -52,8 +53,8 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&a
 }
 const qs = new URLSearchParams(location.search);
 let leagueId = (qs.get('liga') || ls.get(KEY) || '').trim();
-/** Eigene Ligen ohne Sleeper: gründen und übernehmen zuerst in der Beta; bestehende öffnen geht überall */
-const OWN_NEW = BETA;
+/** Eigene Ligen ohne Sleeper: gründen und übernehmen */
+const OWN_NEW = true;
 (globalThis as any).fflOwnLg = isOwn(leagueId);
 
 // ---------- Ansichtszustand der Website pro Liga getrennt speichern ----------
@@ -129,13 +130,14 @@ function addLineupTab() {
 }
 /** Nach eigener Änderung (Aufstellung, Scoring): gespeicherte Berechnung verwerfen und neu laden. */
 async function reloadFresh() { await dropResult(leagueId); location.reload(); }
-/** Hinweis, wenn im Hintergrund neuere Daten gefunden wurden (sie liegen dann schon im Gerätespeicher). */
-function updateToast() {
-  if (document.getElementById('ffl-upd')) return;
+/** Hinweis auf neuere Daten. apply übernimmt sie ohne Neuladen; ohne apply wird neu geladen. */
+function updateToast(apply?: () => Promise<void>) {
+  document.getElementById('ffl-upd')?.remove();
   const d = document.createElement('div'); d.id = 'ffl-upd';
   d.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;display:flex;gap:10px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px 4px 14px 4px;background:var(--k-chip-on,#0a0a0c);color:var(--k-chip-on-ink,#fff);font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 24px)';
   d.innerHTML = `<span style="min-width:0">${T('Neue Daten verfügbar', 'New data available')}</span><button style="flex:none;width:auto!important;min-width:max-content!important;height:auto!important;min-height:36px!important;white-space:nowrap!important;overflow:visible!important;font:800 13px/1.2 Inter,sans-serif!important;border:0;border-radius:10px!important;padding:8px 14px!important;background:#e0142a!important;color:#fff!important;cursor:pointer">${T('Aktualisieren', 'Refresh')}</button>`;
-  d.querySelector('button')!.addEventListener('click', () => location.reload());
+  const b = d.querySelector('button')!;
+  b.addEventListener('click', async () => { if (!apply) return location.reload(); b.disabled = true; b.textContent = T('Einen Moment …', 'One moment …'); try { await apply(); d.remove(); } catch (e) { console.warn('Aktualisieren:', e); location.reload(); } });
   document.body.appendChild(d);
 }
 /** Alle Dateien vollständig (nachzuladende werden jetzt geholt). */
@@ -509,11 +511,20 @@ async function run() {
       else files = await computeLeague(src, { lineups: store.lineups, scoringOverride, picks: picksToLegacy(store.ol), duels }, step);
       // vollständig (inkl. nachgeladener Dateien) im Gerät speichern
       // erst nach dem ersten Bild, damit die nachzuladenden Dateien nicht mit den Pflichtdateien um die Leitung konkurrieren
-      const f0 = files; setTimeout(() => void materialize(f0).then(full => putResult(leagueId, { sig, engine: ENGINE, ts: Date.now(), files: full })), 2500);
-      if (quick) updateToast();
+      const f0 = files, saved = new Promise<void>(r => setTimeout(() => void materialize(f0).then(full => putResult(leagueId, { sig, engine: ENGINE, ts: Date.now(), files: full })).then(() => r(), () => r()), 2500));
+      // Hinweis nur, wenn sich sichtbar etwas geändert hat; übernommen wird direkt aus dem Speicher. Früher wurde neu geladen –
+      // war die Berechnung da noch nicht gespeichert, kam der alte Stand und mit ihm derselbe Hinweis zurück.
+      if (quick) {
+        const same = (a: any, b: any) => { const j = (v: any) => JSON.stringify(v, (k, x) => (k === 'asof' ? undefined : x)); return j(a) === j(b); };
+        const apply = async () => { filesP = Promise.resolve(f0); const re = (window as any).fflReloadData; if (re) await re(); else { await saved; location.reload(); } };
+        if (same(f0.data, hit!.files.data) && (typeof f0.roster === 'function' || same(f0.roster, hit!.files.roster))) filesP = Promise.resolve(f0); else updateToast(apply);
+      }
     }
     const fileOf = (n: string) => Promise.resolve(typeof files[n] === 'function' ? files[n]() : files[n]);
     const data: any = quick ? hit!.files.data : files.data;
+    // Spielerdatenbank und „nächster Gegner“ im Reiter Spieler
+    (window as any).fflPd = playerDb({ json: (p: string) => src.json(p), league: L, override: scoringOverride, rosters: R0 as any[], teamName: rid => { const t = data.teams.find((x: any) => x.id === rid); return t ? t.name || t.mgr : `Team ${rid}`; }, me: () => status?.roster_id ?? (() => { try { const m = JSON.parse(localStorage.getItem(UIK) || '{}').me; return data.teams.find((x: any) => x.mgr === m)?.id ?? null; } catch { return null; } })() });
+    if (/^#spieler/.test(location.hash) && (window as any).__ready) (window as any).fflRerender?.();
     // dieselben Aufstellungen gelten auch für die Live-Punkte der Seite
     (window as any).fflAppLineups = { lineups: store.lineups || {}, ol: store.ol || {} };
     step(100, T('Fertig', 'Done'));
@@ -543,8 +554,8 @@ async function run() {
       { get label() { return T('Scoring anwenden und Drives neu berechnen', 'Apply scoring and recalculate drives'); }, get sub() { return T('Der Entwurf gilt danach für die ganze Saison', 'The draft then applies to the whole season'); }, show: () => canEdit && !!lcfg.scoringDraft, onClick: () => applyDraft() },
       { get label() { return T('Liga entfernen', 'Remove league'); }, get sub() { return T('Neu einrichten: Aufstellungen und Mitglieder werden gelöscht', 'Set up again: lineups and members are deleted'); }, show: () => canEdit && !!lcfg.scoringDecided, onClick: () => removeLeague(cloud!) },
       { get label() { return T('Daten neu berechnen', 'Recalculate data'); }, get sub() { return T('Gespeicherte Berechnung auf diesem Gerät verwerfen', 'Discard the saved calculation on this device'); }, onClick: async () => { await dropResult(leagueId); location.reload(); } },
-      ...(OWN_NEW && cloud ? [{ get label() { return T('Neue Liga gründen (Beta)', 'Start a new league (beta)'); }, get sub() { return T('Ohne Sleeper, mit Draft, Waivers und Trades', 'Without Sleeper, with draft, waivers and trades'); }, show: () => !!cloud.user, onClick: () => void newOwn(cloud) },
-        { get label() { return T('Diese Liga aus Sleeper übernehmen (Beta)', 'Import this league from Sleeper (beta)'); }, get sub() { return T('Kopie anlegen, die Sleeper-Liga bleibt unverändert', 'Creates a copy, your Sleeper league stays unchanged'); }, show: () => !!cloud.user && !own, onClick: () => void newOwn(cloud, leagueId) }] : []),
+      ...(OWN_NEW && cloud ? [{ get label() { return T('Neue Liga gründen', 'Start a new league'); }, get sub() { return T('Ohne Sleeper, mit Draft, Waivers und Trades', 'Without Sleeper, with draft, waivers and trades'); }, show: () => !!cloud.user, onClick: () => void newOwn(cloud) },
+        { get label() { return T('Diese Liga aus Sleeper übernehmen', 'Import this league from Sleeper'); }, get sub() { return T('Kopie anlegen, die Sleeper-Liga bleibt unverändert', 'Creates a copy, your Sleeper league stays unchanged'); }, show: () => !!cloud.user && !own, onClick: () => void newOwn(cloud, leagueId) }] : []),
       { get label() { return T('Liga wechseln', 'Switch league'); }, sub: data.league, onClick: () => leaguePanel(data.league) },
       { get label() { return T('App installieren', 'Install app'); }, get sub() { return isIos ? T('Safari: Teilen → Zum Home-Bildschirm', 'Safari: Share → Add to Home Screen') : T('Als App auf dem Startbildschirm', 'As an app on your home screen'); }, show: () => !!installEvt || (isIos && !standalone()), onClick: () => (isIos ? alertBox(T('Als App nutzen: in Safari unten auf Teilen tippen und dann „Zum Home-Bildschirm“.', 'Use as an app: in Safari tap Share at the bottom, then “Add to Home Screen”.')) : install()) },
     ];

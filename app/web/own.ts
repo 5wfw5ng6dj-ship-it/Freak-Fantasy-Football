@@ -10,13 +10,14 @@ import { slotOk } from '../src/lineup.js';
 import { duelCount } from '../src/duels.js';
 import { OWN_CSS } from './own.css.js';
 import { FREAK_DEFAULT } from '../src/presets.js';
-import { scoringWith, skillScoring, normProj, pts as ptsOf } from '../src/scoring.js';
+import { normProj, pts as ptsOf } from '../src/scoring.js';
+import { NFL, scoreFor, fillNext } from './next.js';
 import { PST, keyLine, rows as statRows, sc as stv } from './own.stats.js';
 
 type View = 'kader' | 'markt' | 'trades' | 'draft' | 'liga';
-const PCOL: Record<string, string> = { QB: '#ff6b8b', RB: '#2ecc8f', WR: '#5aa9ff', TE: '#ffa94d', K: '#b48cff', DEF: '#b9a08f', DL: '#ffd43b', LB: '#4dd4d4', DB: '#a9e34b' };
-const GRPS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DL', 'LB', 'DB'];
-const GMAP: Record<string, string> = { FB: 'RB', DE: 'DL', DT: 'DL', NT: 'DL', ILB: 'LB', OLB: 'LB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
+export const PCOL: Record<string, string> = { QB: '#ff6b8b', RB: '#2ecc8f', WR: '#5aa9ff', TE: '#ffa94d', K: '#b48cff', DEF: '#b9a08f', DL: '#ffd43b', LB: '#4dd4d4', DB: '#a9e34b' };
+export const GRPS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF', 'DL', 'LB', 'DB'];
+export const GMAP: Record<string, string> = { FB: 'RB', DE: 'DL', DT: 'DL', NT: 'DL', ILB: 'LB', OLB: 'LB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB' };
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const nf = (x: number, d = 1) => (+x).toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d });
 const when = (t: string | number | null) => (t ? new Date(t).toLocaleString(LOC(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '–');
@@ -40,9 +41,8 @@ let IN: { y: number; st: Record<string, any>; rk: Map<string, number>; sc: (g: s
 let DS: any = null, dtimer = 0, clock = 0, lastTurn = -1;
 
 // ---------- kleine Helfer ----------
-const NFL: Record<string, string> = { ARI: 'Arizona Cardinals', ATL: 'Atlanta Falcons', BAL: 'Baltimore Ravens', BUF: 'Buffalo Bills', CAR: 'Carolina Panthers', CHI: 'Chicago Bears', CIN: 'Cincinnati Bengals', CLE: 'Cleveland Browns', DAL: 'Dallas Cowboys', DEN: 'Denver Broncos', DET: 'Detroit Lions', GB: 'Green Bay Packers', HOU: 'Houston Texans', IND: 'Indianapolis Colts', JAX: 'Jacksonville Jaguars', KC: 'Kansas City Chiefs', LAC: 'Los Angeles Chargers', LAR: 'Los Angeles Rams', LV: 'Las Vegas Raiders', MIA: 'Miami Dolphins', MIN: 'Minnesota Vikings', NE: 'New England Patriots', NO: 'New Orleans Saints', NYG: 'New York Giants', NYJ: 'New York Jets', PHI: 'Philadelphia Eagles', PIT: 'Pittsburgh Steelers', SEA: 'Seattle Seahawks', SF: 'San Francisco 49ers', TB: 'Tampa Bay Buccaneers', TEN: 'Tennessee Titans', WAS: 'Washington Commanders' };
 /** Suche ohne Rücksicht auf Akzente, Apostrophe, Punkte und Bindestriche („jamarr“, „tj watt“, „jets“) */
-const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').replace(/-/g, ' ').trim();
+export const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').replace(/-/g, ' ').trim();
 const grp = (id: string) => { const p = P[id]; const x = (p?.fantasy_positions || [])[0] || p?.position || ''; return GMAP[x] || x; };
 const nm = (id: string) => { const p = P[id]; return p ? p.full_name || [p.first_name, p.last_name].filter(Boolean).join(' ') || id : id; };
 const team = (r: number) => S.teams.find((t: any) => t.id === r) || { name: '–', mgr: '' };
@@ -91,10 +91,10 @@ export function sheet(title: string, html: string, o: { ok?: string; danger?: bo
   o.after?.(d); (q('[data-ok]') || q('[data-no]')).focus({ preventScroll: true }); return { d, q, close, err };
 }
 export function closeSheet() { shBack?.(); }
-const seg = (name: string, cur: string, xs: [string, string, string?][]) => `<div class="ow-sg" role="group" data-seg="${name}">${xs.map(([k, t, s]) => `<button type="button" data-v="${k}" aria-pressed="${k === cur}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
+export const seg = (name: string, cur: string, xs: [string, string, string?][]) => `<div class="ow-sg" role="group" data-seg="${name}">${xs.map(([k, t, s]) => `<button type="button" data-v="${k}" aria-pressed="${k === cur}">${t}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
 const segVal = (box: ParentNode, name: string) => (box.querySelector(`[data-seg="${name}"] [aria-pressed=true]`) as HTMLElement | null)?.dataset.v || '';
 /** Schalterreihen innerhalb eines Elements bedienbar machen */
-function bindSeg(box: ParentNode, on?: (n: string, v: string) => void) { box.querySelectorAll<HTMLElement>('[data-seg]').forEach(s => s.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; s.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); on?.(s.dataset.seg!, b.dataset.v!); })); }
+export function bindSeg(box: ParentNode, on?: (n: string, v: string) => void) { box.querySelectorAll<HTMLElement>('[data-seg]').forEach(s => s.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; s.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); on?.(s.dataset.seg!, b.dataset.v!); })); }
 const stepper = (id: string, v: number, min: number, max: number, by = 1) => `<div class="ow-st" data-stp="${by}"><button type="button" class="ow-i" data-d="-1" aria-label="${T('weniger', 'less')}">−</button><input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}"><button type="button" class="ow-i" data-d="1" aria-label="${T('mehr', 'more')}">+</button></div>`;
 function bindStep(box: ParentNode, on?: () => void) { box.querySelectorAll<HTMLElement>('[data-stp]').forEach(s => { const i = s.querySelector('input')!; s.addEventListener('click', e => { const b = (e.target as HTMLElement).closest('[data-d]') as HTMLElement | null; if (!b) return; i.value = String(Math.max(+i.min, Math.min(+i.max, (+i.value || 0) + +b.dataset.d! * +s.dataset.stp!))); on?.(); }); i.addEventListener('input', () => on?.()); }); }
 export function css() { if (document.getElementById('own-css')) return; const s = document.createElement('style'); s.id = 'own-css'; s.textContent = OWN_CSS.replace(/([^{}]+)(\{[^{}]*\})/g, (_, sel: string, body: string) => sel.split(',').map(x => x.replace(/(::[\w-]+)?\s*$/, ':not(#_)$1')).join(',') + body); /* gewinnt gegen die allgemeinen Knopf-Regeln der Website */ document.head.appendChild(s); }
@@ -118,7 +118,7 @@ async function loadValues() { const r = await C.cloud.own<any[]>('fl_values', { 
 async function loadInfo() {
   const [L, ST, me] = await Promise.all([C.json('league'), C.json('state'), C.cloud.status().catch(() => null)]); if (!L || !ST) return;
   let y = +ST.season, st = await C.json(`season_${y}`); if (!st || Object.values(st).filter((x: any) => x?.gp > 0).length < 300) { y--; st = await C.json(`season_${y}`); } if (!st) return;
-  const ov = (me as any)?.settings?.scoringOverride, w = scoringWith(L.scoring_settings, ov), sk = skillScoring(w.SCO, ov), cache: Record<string, Record<string, number>> = {}, sc = (g: string) => (cache[g] ||= { ...(g === 'QB' ? sk.QBS : ['RB', 'WR', 'TE'].includes(g) ? sk.SKILL : w.SCG[g] || w.SC), ...(g === 'DEF' ? {} : { penalty_yd: -0.1 }) /* Strafyards wie am Spieltag */ }), by: Record<string, [string, number][]> = {}, rk = new Map<string, number>();
+  const sc = scoreFor(L, (me as any)?.settings?.scoringOverride), by: Record<string, [string, number][]> = {}, rk = new Map<string, number>();
   for (const id in st) { const t = st[id]; if (!(t?.gp > 0) || !P[id]) continue; const g = grp(id), x = ptsOf(t, sc(g)), v = V.get(id); (by[g] ||= []).push([id, x]); if (v) { v.pts = x; v.ppg = x / t.gp; } else V.set(id, { pts: x, ppg: x / t.gp, val: -999, rk: 0 }); }
   for (const g in by) by[g].sort((a, b) => b[1] - a[1]).forEach(([id], i) => rk.set(id, i + 1));
   IN = { y, st, rk, sc };
@@ -133,10 +133,10 @@ function infoHead(id: string) {
   const p = P[id] || {}, g = grp(id), v = vv(id), r = IN?.rk.get(id), til = (a: string, b: string) => `<div><b>${a}</b><small>${b}</small></div>`;
   const facts = [p.team ? `${esc(NFL[p.team] || p.team)}${p.number ? ` #${p.number}` : ''}` : T('Ohne Team', 'No team'), p.age ? `${p.age} ${T('Jahre', 'years')}` : '', g === 'DEF' ? '' : p.years_exp === 0 ? 'Rookie' : p.years_exp ? T(`${p.years_exp + 1}. NFL-Saison`, `NFL season ${p.years_exp + 1}`) : '', [cm(p.height), kg(p.weight)].filter(Boolean).join(', '), p.college ? esc(p.college) : '', p.depth_chart_order ? T(`Nr. ${p.depth_chart_order} im Depth Chart${p.depth_chart_position ? ` (${esc(p.depth_chart_position)})` : ''}`, `No. ${p.depth_chart_order} on depth chart${p.depth_chart_position ? ` (${esc(p.depth_chart_position)})` : ''}`) : ''].filter(Boolean);
   return `<div class="ow-w" style="border:0;min-height:0;align-items:flex-start;justify-content:flex-start">${pill(g)}<span style="flex:1">${facts.join(' · ')}${inj(id)}</span></div>
-    <div class="ow-ti z">${til(r ? `${g}${r}` : '–', `${T('nach Punkten', 'by points')} ${IN?.y ?? ''}`)}${til(v?.rk ? `${T('Platz', 'No.')} ${v.rk}` : '–', T('im Wert für eure Liga', 'in value for your league'))}</div>`;
+    <div data-nx="${esc(id)}"></div><div class="ow-ti z">${til(r ? `${g}${r}` : '–', `${T('nach Punkten', 'by points')} ${IN?.y ?? ''}`)}${til(v?.rk ? `${T('Platz', 'No.')} ${v.rk}` : '–', T('im Wert für eure Liga', 'in value for your league'))}</div>`;
 }
 const infoBody = (id: string) => { const y = IN?.y ?? S.cfg.season, n = grp(id) === 'DEF' ? 4 : Math.min(4, (P[id]?.years_exp ?? 0) + 1); return `<div data-st="${esc(id)}">${n > 1 ? seg('yr', String(y), Array.from({ length: n }, (_, i) => [String(y - i), String(y - i)] as [string, string])) : ''}<div class="ow-sx"><p class="ow-m" role="status">${T('Statistiken werden geladen …', 'Loading stats …')}</p></div></div>`; };
-function bindStats(box: HTMLElement, id: string) { const w = box.querySelector('[data-st]') as HTMLElement | null; if (!w) return; let touched = false; if (!IN) void INP.then(() => { const o = box.querySelector('.ow-ti.z'); if (!o || !IN) return; const h = document.createElement('div'); h.innerHTML = infoHead(id); o.replaceWith(h.querySelector('.ow-ti.z')!); }); bindSeg(w, (_, v) => { touched = true; void fillStats(w, id, +v); }); void fillStats(w, id, +(segVal(w, 'yr') || IN?.y || S.cfg.season)).then(leer => { const b = [...w.querySelectorAll<HTMLElement>('[data-seg=yr] button')]; if (leer && !touched && b[1] && w.isConnected) b[1].click(); }); }
+function bindStats(box: HTMLElement, id: string) { const nx = box.querySelector('[data-nx]') as HTMLElement | null; if (nx) { if (IN) fillNext(nx, P[id]?.team || '', grp(id), IN.sc(grp(id))); else { nx.className = 'nxg'; void INP.then(() => { if (nx.isConnected && IN) fillNext(nx, P[id]?.team || '', grp(id), IN.sc(grp(id))); }); } } const w = box.querySelector('[data-st]') as HTMLElement | null; if (!w) return; let touched = false; if (!IN) void INP.then(() => { const o = box.querySelector('.ow-ti.z'); if (!o || !IN) return; const h = document.createElement('div'); h.innerHTML = infoHead(id); o.replaceWith(h.querySelector('.ow-ti.z')!); }); bindSeg(w, (_, v) => { touched = true; void fillStats(w, id, +v); }); void fillStats(w, id, +(segVal(w, 'yr') || IN?.y || S.cfg.season)).then(leer => { const b = [...w.querySelectorAll<HTMLElement>('[data-seg=yr] button')]; if (leer && !touched && b[1] && w.isConnected) b[1].click(); }); }
 /** Saisonwerte und Wochenliste einer Saison; liefert true, wenn der Spieler in dieser Saison nicht gespielt hat */
 async function fillStats(w: HTMLElement, id: string, y: number): Promise<boolean> {
   const out = w.querySelector('.ow-sx') as HTMLElement, g = grp(id), tag = String(y); out.dataset.y = tag; if (!LOG.has(`stats/${id}/${y}`)) out.innerHTML = `<p class="ow-m" role="status">${T('Statistiken werden geladen …', 'Loading stats …')}</p>`;

@@ -77,14 +77,14 @@ function uxMore(){if(document.getElementById('uxmore')){uxMoreClose();return}
   const ol=document.getElementById('navol'),olOn=ol&&!ol.hidden;
   const row=(href,de,en,sde,sen,extra)=>`<a class="it" href="${href}"${extra||''}><span class="tx"><b>${L(de,en)}</b><small>${L(sde,sen)}</small></span><span class="chev">›</span></a>`;
   const s=document.createElement('div');s.id='uxmore';s.innerHTML=`<div class="uxm-bg"></div><div class="uxm-sheet" role="dialog" aria-modal="true" aria-label="${L('Mehr','More')}"><div class="uxm-grip"></div>
-    <div class="grp">${window.fflOwnLg?row('#team','Teams','Teams','Kader und Bilanz aller Teams','Rosters and records of all teams'):''}${row('#spieler','Spieler','Players','Profil, Punkte je Woche, Suche','Profile, points per week, search')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
+    <div class="grp">${window.fflOwnLg?row('#team','Teams','Teams','Kader und Bilanz aller Teams','Rosters and records of all teams'):''}${row('#spieler','Spieler','Players','Alle NFL-Spieler: suchen, filtern, nach Stats sortieren','All NFL players: search, filter, sort by stats')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
     <div class="grp">${row('#regeln','Regeln','Rules','Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}${row('#scoring','Scoring','Scoring','Punkte je Stat und Position','Points per stat and position')}<button class="it" data-uxset="1"><span class="tx"><b>${L('Einstellungen','Settings')}</b><small>${L('Sprache, Darstellung, Konto, Liga','Language, appearance, account, league')}</small></span><span class="chev">›</span></button></div>
     ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${window.fflOwnLg?L('Eigene Liga: Änderungen werden gespeichert','Own league: changes are saved'):L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
   document.body.appendChild(s);requestAnimationFrame(()=>s.classList.add('on'));uxPush('more',()=>uxMoreClose(true));
   s.addEventListener('click',e=>{if(e.target.closest('.uxm-bg')){uxMoreClose();return}
     if(e.target.closest('[data-uxset]')){uxMoreClose('nav');openSettings();return}
     if(e.target.closest('[data-uxbeta]')){uxMoreClose('nav');uxBetaInfo();return}
-    if(e.target.closest('a.it')){if(window.fflOwnClose)window.fflOwnClose();uxMoreClose('nav')}})}
+    if(e.target.closest('a.it')){if(e.target.closest('a[href="#spieler"]')){state.player=null;if(location.hash==='#spieler')setTimeout(render,0)}if(window.fflOwnClose)window.fflOwnClose();uxMoreClose('nav')}})}
 // mode: true = durch „Zurück“ geschlossen · 'nav' = es wird gleich weiternavigiert (Eintrag nur vergessen, kein history.go,
 // sonst würde der Rücksprung die neue Seite gleich wieder verlassen) · leer = in der Oberfläche geschlossen
 function uxMoreClose(mode){const s=document.getElementById('uxmore');if(!s)return;s.remove();if(mode==='nav'){if(UXH.length&&UXH.at(-1).kind==='more')UXH.pop()}else if(!mode)uxDrop('more')}
@@ -142,9 +142,16 @@ const UXRK='ffl-ux-recent';
 function uxRecent(){try{return JSON.parse(sessionStorage.getItem(UXRK)||'[]')}catch(e){return []}}
 function uxRecentAdd(n){if(!n)return;const r=uxRecent().filter(x=>x!==n);r.unshift(n);try{sessionStorage.setItem(UXRK,JSON.stringify(r.slice(0,6)))}catch(e){}}
 function uxPlayerRows(ps){return `<div class="uxlist">${ps.map(p=>`<button class="uxli uxpl" data-player="${esc(p[0])}"><span class="n">${esc(p[1]||'')}</span><span class="tx"><b>${esc(p[0])}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}</span><span class="v">${p[3]!=null?f1(p[3]):''}</span></button>`).join('')}</div>`}
-function uxPlayerStart(){}
+function uxPlayerStart(){const P=window.fflPd;if(!P)return;
+  const nx=document.querySelector('[data-nxt]');if(nx)P.next(nx,nx.dataset.nxt,nx.dataset.ng);
+  const db=document.getElementById('pdb');if(db)P.mount(db,(n,pre)=>{if(pre){(window.PXT=window.PXT||{})[n]=pre;PIDX=null}else if(!playerIndex().some(e=>e.n===n))return;
+    state.player=n;RET=null;uxPush('pl',()=>uxAllPlayers());render();scrollTo(0,0)},n=>!!(OPP[n]||EX[n]||D.weeks.some(w=>findP(w,n)[0])))}
+// zurück zur Spielerdatenbank: Filter, Sortierung und Listenposition bleiben
+function uxAllPlayers(){state.player=null;state.psq='';render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-allpl]');if(!b)return;if(UXH.length&&UXH.at(-1).kind==='pl')history.back();else uxAllPlayers()});
 if(UX2){const vp0=V.spieler;let shown=false;
   V.spieler=function(){if(state.player){uxRecentAdd(state.player);return vp0()}
+    if(window.fflPd)return `<h2>${L('Spieler','Players')}</h2><div id="pdb"></div>`;
     const meId=MEID(),wk=D.weeks.map((ws,i)=>[ws,i+1]).filter(([ws])=>ws.length).at(-1);let mine=[],top=[];
     if(wk){const [ws,w]=wk;for(const g of ws)for(const sd of g){for(const p of sd.p||[]){const q=Object.assign([...p],{sub:`${nm(sd.t)} · W ${w}`});if(sd.t===meId)mine.push(q);top.push(q)}}}
     mine.sort((a,b)=>b[3]-a[3]);top=top.filter(p=>p[8]!=='ol').sort((a,b)=>b[3]-a[3]).slice(0,10);

@@ -1242,6 +1242,8 @@ html.ux2 #uxbeta{min-height:28px;padding:4px 10px}
 html.ux2 #uxnav{-webkit-mask-image:none!important;mask-image:none!important;overflow:visible!important}
 html.ux2 #uxnav::before,html.ux2 #uxnav::after{display:none!important;content:none!important}
 
+html.ux2 .uxpb{border:0;background:none;padding:0;width:auto;cursor:pointer}html.ux3 .uxpb{position:absolute}
+
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gvP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fa3"/><stop offset="1" stop-color="#8a3ad0"/></linearGradient><linearGradient id="gvY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2b"/></linearGradient></defs></svg>
@@ -2541,6 +2543,7 @@ function playerIndex(){
   for(const k in ROS)for(const p of ROS[k]){if(p[1]==='DEF'||m.has(p[0]))continue;const x=EX[p[0]];m.set(p[0],{n:p[0],g:x?x.g:GRPOF(p[1]),pos:p[1],c:0,last:0})}
   const OG={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};for(const n in OPP){if(m.has(n))continue;const e=OPP[n];m.set(n,{n,g:OG[e.p]||e.p,pos:e.p,c:0,last:0,fa:1})}
   if(typeof LM!=='undefined'&&LM&&LM.players)for(const pid in LM.players){const q=LM.players[pid];if(!q[2]||m.has(q[0])||q[1]==='DEF')continue;const g=GRPOF(q[1]);if(!g)continue;m.set(q[0],{n:q[0],g,pos:q[1],c:0,last:0,fa:1})}
+  if(window.PXT)for(const n in PXT)if(!m.has(n)){const e=PXT[n],g=OG[e.p]||e.p;m.set(n,{n,g,pos:e.p,c:0,last:0,fa:1})}
   PIDX=[...m.values()].sort((a,b)=>a.n.localeCompare(b.n));return PIDX;
 }
 function findP(ws,name){for(const g of ws)for(const sd of g){const p=sd.p.find(p=>p[0]===name&&p[8]!=='ol');if(p)return [p,sd]}return [null,null]}
@@ -2627,7 +2630,7 @@ function vSpieler(){
   const name=state.player&&playerIndex().some(e=>e.n===state.player)?state.player:defaultPlayer();
   const search=`<div class="psearch"><input id="psq" type="search" autocomplete="off" placeholder="${L('Spieler suchen …','Search players …')}" aria-label="${L('Spieler suchen','Search players')}"><div class="psres" id="psres"></div></div>`;
   if(!name)return `${retBar()}<h2>${L('Spieler','Players')}</h2>${search}`;
-  const ex=EX[name],op=OPP[name],OGX={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};const rows=D.weeks.map((ws,i)=>{let [p,sd]=findP(ws,name);if(!p&&ex&&ex.w[i+1]){p=[name,ex.pos,ex.g,ex.w[i+1][0],'BN','',1,ex.w[i+1][1],'bn'];sd={t:ex.t}}
+  const ex=EX[name],op=OPP[name]||(window.PXT||{})[name],OGX={QB:'QB',RB:'RBTE',TE:'RBTE',WR:'WR',DL:'DL',LB:'LB',DB:'DB'};const rows=D.weeks.map((ws,i)=>{let [p,sd]=findP(ws,name);if(!p&&ex&&ex.w[i+1]){p=[name,ex.pos,ex.g,ex.w[i+1][0],'BN','',1,ex.w[i+1][1],'bn'];sd={t:ex.t}}
     if(!p&&!ex&&op){const r=op.w.find(x=>x[0]===i+1);if(r){p=[name,op.p,OGX[op.p]||op.p,r[1],'FA','',1,(op.x&&op.x[i+1])||[],'bn'];sd={t:null}}}return {w:i+1,p,sd}});
   const nxr=D.next?findP(D.next.games,name):[null,null],nx=nxr[0];
   const played=rows.filter(r=>r.p);let last=(played[played.length-1]||{}).p||nx;if(!last){const ie=playerIndex().find(e=>e.n===name);if(ie)last=[name,ie.pos,ie.g,0,'BN','',0,[],'bn']}
@@ -2662,7 +2665,7 @@ function vSpieler(){
   const holo=`<div class="holo" aria-hidden="true"><div class="beam"></div>${HOLO(num)}<div class="base"></div><div class="scan"></div></div>`;
   const bio=`<div class="pbio">${holo}<div><div class="bio">${pi.h?`<div><b>${LANG==='en'?(()=>{const i=pi.hi||Math.round(pi.h/2.54);return `${Math.floor(i/12)}′${i%12}″`})():pi.h+' cm'}</b><span>${L('Größe','Height')}</span></div>`:''}${pi.w?`<div><b>${LANG==='en'?(pi.wl||Math.round(pi.w/0.4536))+' lb':pi.w+' kg'}</b><span>${L('Gewicht','Weight')}</span></div>`:''}${pi.age?`<div><b>${pi.age}</b><span>${L('Alter','Age')}</span></div>`:''}${pi.exp!=null?`<div><b>${pi.exp}</b><span>${L('NFL-Jahre','NFL years')}</span></div>`:''}${pi.tm?`<div><b>${esc(pi.tm)}</b><span>NFL-Team</span></div>`:''}${pi.col?`<div><b style="font-size:15px">${esc(pi.col)}</b><span>College</span></div>`:''}</div>
    ${yrs.length?`<table class="seas pstats"><thead><tr><th>${L('Saison','Season')}</th><th class="r">${L('Punkte','Points')}</th><th class="r">${L('Spiele','Games')}</th><th class="r">${L('Ø/Spiel','Avg/game')}</th></tr></thead><tbody>${yrs.map(y=>`<tr><td>${y}</td><td class="r"><b>${f1(pi.s[y][0])}</b></td><td class="r">${pi.s[y][1]}</td><td class="r">${f1(pi.s[y][0]/Math.max(1,pi.s[y][1]))}</td></tr>`).join('')}</tbody></table><p class="orig hint">${L('Frühere Saisons: Punkte mit dem Original-Scoring dieser Liga (Sleeper-Saisonstats), nicht im Duell-Scoring.','Past seasons: points with this league\'s original scoring (Sleeper season stats), not duel scoring.')}</p>`:''}</div></div>`;
-  return `${retBar()}${search}${state.look==='silver'?`<details class="card pbx"><summary class="phead"><div><h2 style="margin:0">${jn(name)}${esc(name)}${posRank(name)}</h2><div class="orig">${esc(last[1])}${last[1]!==(GL[g]||g)?' · '+esc(GL[g]||g):''}${num?' · #'+esc(num):''} · <button class="hlink" data-hist="${esc(name)}">${L('Historie','History')} ▸</button></div>${(()=>{const tm=awTeam(name);return tm?`<div class="orig ptm">${esc(NFLN[tm]||tm)}</div>`:''})()}</div><div style="text-align:right"><div class="orig">Ø ${L('Punkte','points')}</div><div class="score win">${f1(avg)}</div></div>${num?`<span class="bignum">${esc(num)}</span>`:''}</summary>${bio}</details>`:`<div class="card phead"><div><h2 style="margin:0">${jn(name)}${esc(name)}${posRank(name)}</h2><div class="orig">${esc(last[1])}${last[1]!==(GL[g]||g)?' · '+esc(GL[g]||g):''}${num?' · #'+esc(num):''} · <button class="hlink" data-hist="${esc(name)}">${L('Historie','History')} ▸</button></div>${(()=>{const tm=awTeam(name);return tm?`<div class="orig ptm">${esc(NFLN[tm]||tm)}</div>`:''})()}</div><div style="text-align:right"><div class="orig">Ø ${L('Punkte','points')}</div><div class="score win">${f1(avg)}</div></div>${num?`<span class="bignum">${esc(num)}</span>`:''}</div>
+  return `${retBar()}${UX2&&window.fflPd?`<button type="button" class="uxback uxpb" data-allpl="1">‹ ${L('Alle Spieler','All players')}</button>`:search}${state.look==='silver'?`<details class="card pbx"><summary class="phead"><div><h2 style="margin:0">${jn(name)}${esc(name)}${posRank(name)}</h2><div class="orig">${esc(last[1])}${last[1]!==(GL[g]||g)?' · '+esc(GL[g]||g):''}${num?' · #'+esc(num):''} · <button class="hlink" data-hist="${esc(name)}">${L('Historie','History')} ▸</button></div>${(()=>{const tm=awTeam(name);return tm?`<div class="orig ptm">${esc(NFLN[tm]||tm)}</div>`:''})()}</div><div style="text-align:right"><div class="orig">Ø ${L('Punkte','points')}</div><div class="score win">${f1(avg)}</div></div>${num?`<span class="bignum">${esc(num)}</span>`:''}${window.fflPd?`<div class="nxg" data-nxt="${esc(awTeam(name)||(op&&op.t)||'')}" data-ng="${esc(RPOS(last[1]))}"></div>`:''}</summary>${bio}</details>`:`<div class="card phead"><div><h2 style="margin:0">${jn(name)}${esc(name)}${posRank(name)}</h2><div class="orig">${esc(last[1])}${last[1]!==(GL[g]||g)?' · '+esc(GL[g]||g):''}${num?' · #'+esc(num):''} · <button class="hlink" data-hist="${esc(name)}">${L('Historie','History')} ▸</button></div>${(()=>{const tm=awTeam(name);return tm?`<div class="orig ptm">${esc(NFLN[tm]||tm)}</div>`:''})()}</div><div style="text-align:right"><div class="orig">Ø ${L('Punkte','points')}</div><div class="score win">${f1(avg)}</div></div>${num?`<span class="bignum">${esc(num)}</span>`:''}</div>
   ${bio}`}
   <div class="pkp"><div class="card"><div class="v">${f1(tot)}</div><div class="k">${L('Saison','Season')} (${played.length} ${L('Wochen','weeks')})</div></div><div class="card"><div class="v">${f1(med)} <span style="font-size:15px;opacity:.75">± ${f1(sd)}</span></div><div class="k">Median · σ</div></div><div class="card"><div class="v">${best?f1(best.p[3]):'–'}</div><div class="k">${L('Beste','Best')}${best?' · W'+best.w:''}</div></div><div class="card"><div class="v">${worst?f1(worst.p[3]):'–'}</div><div class="k">${L('Schwächste','Lowest')}${worst?' · W'+worst.w:''}</div></div>${nx?`<div class="card"><div class="v">${f1(nx[3])}</div><div class="k">${L('Woche','Week')} ${D.next.week} ${nx[8]==='fin'?L('Endstand','final'):L('Prognose','forecast')}</div></div>`:''}</div>
   <div class="card"><h3 class="sec" style="margin:0 0 6px">${L('Punkte pro Woche','Points per week')}</h3><svg viewBox="0 0 ${W} ${H}" class="chart">${svg}</svg><p class="orig hint">${L('Offense: Duell-Scoring inkl. Penalty Yards, ohne OL-Boost. IDP/K: Sleeper-Punkte. Volle Balken = in der Liga gestartet, blasse Balken (B) = Bank bzw. nicht aufgestellt, gleich gewertet. P = Prognose. Balken antippen für Einzelstats.','Offense: duel scoring incl. penalty yards, without OL boost. IDP/K: Sleeper points. Solid bars = started in the league, faded bars (B) = bench / not started, scored the same way. P = forecast. Tap a bar for individual stats.')}</p></div>
@@ -3841,6 +3844,7 @@ async function installHook(){try{if(!desk)return;const s=await desk.install?.sta
       PICKS=JSON.parse(JSON.stringify(D.picks||{}))};
     await core();
     // neue Rechenergebnisse der Liga-App (z. B. nach geänderter Aufstellung) ohne Neuladen übernehmen: Ansicht, Woche und Scrollstand bleiben
+    window.fflRerender=()=>{if(!$('#pop').hidden)return;const y=scrollY;try{render()}catch(e){console.error(e)}scrollTo(0,y)};
     window.fflReloadData=async()=>{await core();compute();OPC=null;APC=null;RGC=null;PSC=null;OWNC=null;TWC=null;PTEAM=null;WPF=null;RNP=null;APPLU=null;
       try{await loadLazy()}catch(e){}
       if($('#pop').hidden){const y=scrollY,c=$('#car'),sx=c?c.scrollLeft:0;try{render()}catch(e){console.error(e)}scrollTo(0,y);const c2=$('#car');if(c2)c2.scrollLeft=sx}
@@ -4237,14 +4241,14 @@ function uxMore(){if(document.getElementById('uxmore')){uxMoreClose();return}
   const ol=document.getElementById('navol'),olOn=ol&&!ol.hidden;
   const row=(href,de,en,sde,sen,extra)=>`<a class="it" href="${href}"${extra||''}><span class="tx"><b>${L(de,en)}</b><small>${L(sde,sen)}</small></span><span class="chev">›</span></a>`;
   const s=document.createElement('div');s.id='uxmore';s.innerHTML=`<div class="uxm-bg"></div><div class="uxm-sheet" role="dialog" aria-modal="true" aria-label="${L('Mehr','More')}"><div class="uxm-grip"></div>
-    <div class="grp">${window.fflOwnLg?row('#team','Teams','Teams','Kader und Bilanz aller Teams','Rosters and records of all teams'):''}${row('#spieler','Spieler','Players','Profil, Punkte je Woche, Suche','Profile, points per week, search')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
+    <div class="grp">${window.fflOwnLg?row('#team','Teams','Teams','Kader und Bilanz aller Teams','Rosters and records of all teams'):''}${row('#spieler','Spieler','Players','Alle NFL-Spieler: suchen, filtern, nach Stats sortieren','All NFL players: search, filter, sort by stats')}${row('#statistiken','Statistik','Stats','Power-Ranking und 13 weitere Auswertungen','Power ranking and 13 more')}${olOn?row('#ol','OL-Wahl','OL pick','Offensive Line je Team eintragen','Set each team’s offensive line'):''}</div>
     <div class="grp">${row('#regeln','Regeln','Rules','Duelle, Kicker, Stops, Big Plays','Duels, kicker, stops, big plays')}${row('#scoring','Scoring','Scoring','Punkte je Stat und Position','Points per stat and position')}<button class="it" data-uxset="1"><span class="tx"><b>${L('Einstellungen','Settings')}</b><small>${L('Sprache, Darstellung, Konto, Liga','Language, appearance, account, league')}</small></span><span class="chev">›</span></button></div>
     ${BETA?`<div class="grp"><button class="it" data-uxbeta="1"><span class="tx"><b>${L('Über diese Beta','About this beta')}</b><small>${window.fflOwnLg?L('Eigene Liga: Änderungen werden gespeichert','Own league: changes are saved'):L('Testumgebung – es wird nichts gespeichert','Test environment – nothing is saved')}</small></span><span class="chev">›</span></button></div>`:''}</div>`;
   document.body.appendChild(s);requestAnimationFrame(()=>s.classList.add('on'));uxPush('more',()=>uxMoreClose(true));
   s.addEventListener('click',e=>{if(e.target.closest('.uxm-bg')){uxMoreClose();return}
     if(e.target.closest('[data-uxset]')){uxMoreClose('nav');openSettings();return}
     if(e.target.closest('[data-uxbeta]')){uxMoreClose('nav');uxBetaInfo();return}
-    if(e.target.closest('a.it')){if(window.fflOwnClose)window.fflOwnClose();uxMoreClose('nav')}})}
+    if(e.target.closest('a.it')){if(e.target.closest('a[href="#spieler"]')){state.player=null;if(location.hash==='#spieler')setTimeout(render,0)}if(window.fflOwnClose)window.fflOwnClose();uxMoreClose('nav')}})}
 // mode: true = durch „Zurück“ geschlossen · 'nav' = es wird gleich weiternavigiert (Eintrag nur vergessen, kein history.go,
 // sonst würde der Rücksprung die neue Seite gleich wieder verlassen) · leer = in der Oberfläche geschlossen
 function uxMoreClose(mode){const s=document.getElementById('uxmore');if(!s)return;s.remove();if(mode==='nav'){if(UXH.length&&UXH.at(-1).kind==='more')UXH.pop()}else if(!mode)uxDrop('more')}
@@ -4302,9 +4306,16 @@ const UXRK='ffl-ux-recent';
 function uxRecent(){try{return JSON.parse(sessionStorage.getItem(UXRK)||'[]')}catch(e){return []}}
 function uxRecentAdd(n){if(!n)return;const r=uxRecent().filter(x=>x!==n);r.unshift(n);try{sessionStorage.setItem(UXRK,JSON.stringify(r.slice(0,6)))}catch(e){}}
 function uxPlayerRows(ps){return `<div class="uxlist">${ps.map(p=>`<button class="uxli uxpl" data-player="${esc(p[0])}"><span class="n">${esc(p[1]||'')}</span><span class="tx"><b>${esc(p[0])}</b>${p.sub?`<small>${esc(p.sub)}</small>`:''}</span><span class="v">${p[3]!=null?f1(p[3]):''}</span></button>`).join('')}</div>`}
-function uxPlayerStart(){}
+function uxPlayerStart(){const P=window.fflPd;if(!P)return;
+  const nx=document.querySelector('[data-nxt]');if(nx)P.next(nx,nx.dataset.nxt,nx.dataset.ng);
+  const db=document.getElementById('pdb');if(db)P.mount(db,(n,pre)=>{if(pre){(window.PXT=window.PXT||{})[n]=pre;PIDX=null}else if(!playerIndex().some(e=>e.n===n))return;
+    state.player=n;RET=null;uxPush('pl',()=>uxAllPlayers());render();scrollTo(0,0)},n=>!!(OPP[n]||EX[n]||D.weeks.some(w=>findP(w,n)[0])))}
+// zurück zur Spielerdatenbank: Filter, Sortierung und Listenposition bleiben
+function uxAllPlayers(){state.player=null;state.psq='';render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-allpl]');if(!b)return;if(UXH.length&&UXH.at(-1).kind==='pl')history.back();else uxAllPlayers()});
 if(UX2){const vp0=V.spieler;let shown=false;
   V.spieler=function(){if(state.player){uxRecentAdd(state.player);return vp0()}
+    if(window.fflPd)return `<h2>${L('Spieler','Players')}</h2><div id="pdb"></div>`;
     const meId=MEID(),wk=D.weeks.map((ws,i)=>[ws,i+1]).filter(([ws])=>ws.length).at(-1);let mine=[],top=[];
     if(wk){const [ws,w]=wk;for(const g of ws)for(const sd of g){for(const p of sd.p||[]){const q=Object.assign([...p],{sub:`${nm(sd.t)} · W ${w}`});if(sd.t===meId)mine.push(q);top.push(q)}}}
     mine.sort((a,b)=>b[3]-a[3]);top=top.filter(p=>p[8]!=='ol').sort((a,b)=>b[3]-a[3]).slice(0,10);

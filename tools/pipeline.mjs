@@ -1240,6 +1240,49 @@ var GlobalNfl = class extends SiteSource {
   }
 };
 var NFL = new GlobalNfl();
+var DGRP = { QB: "QB", RB: "RB", FB: "RB", WR: "WR", TE: "TE", K: "K", DEF: "DEF", DL: "DL", DE: "DL", DT: "DL", NT: "DL", LB: "LB", ILB: "LB", OLB: "LB", DB: "DB", CB: "DB", S: "DB", SS: "DB", FS: "DB" };
+async function defPos(season, cw) {
+  const sch = JSON.parse(readFileSync3(join3(G, "schedule.json"), "utf8")), done = /* @__PURE__ */ new Set();
+  for (const g2 of sch) if (g2.status === "complete") {
+    done.add(`${g2.week}/${g2.home}`);
+    done.add(`${g2.week}/${g2.away}`);
+  }
+  const d = {}, g = {};
+  for (const k of done) {
+    const t = k.split("/")[1];
+    g[t] = (g[t] || 0) + 1;
+  }
+  for (let w = 1; w <= Math.min(cw, 18); w++) {
+    const f = join3(G, `gegner/w${w}.json`);
+    if (!(w < cw - 1 && existsSync3(f))) {
+      try {
+        calls++;
+        const v = await getJson(`https://api.sleeper.com/stats/nfl/${season}/${w}?season_type=regular`);
+        if (Array.isArray(v)) put(f, v.map((x) => [x.player?.fantasy_positions?.[0] || x.player?.position || "", x.opponent || "", x.stats || {}]).filter((x) => DGRP[x[0]] && x[1]));
+      } catch (e) {
+        errors++;
+        log("  Gegnerwerte nicht geladen: Woche", w, String(e?.message || e).slice(0, 60));
+      }
+    }
+    if (!existsSync3(f)) return;
+    for (const [pos, opp, s] of JSON.parse(readFileSync3(f, "utf8"))) {
+      if (!done.has(`${w}/${opp}`)) continue;
+      const o = (d[opp] ||= {})[DGRP[pos]] ||= {};
+      for (const k in s) if (!/^(pts_(std|ppr|half|idp)|rank|pos_rank|gp$|gs$|gms_|tm_)|_snp$|_lng$|_ypa$|_ypc$|_ypt$|_ypr$|_rtg|_pct$|_per_/.test(k) && typeof s[k] === "number") o[k] = (o[k] || 0) + s[k];
+    }
+  }
+  for (const t in d) for (const p in d[t]) for (const k in d[t][p]) {
+    const v = Math.round(d[t][p][k] * 100) / 100;
+    if (v) d[t][p][k] = v;
+    else delete d[t][p][k];
+  }
+  const kick = {}, AB = { WSH: "WAS", JAC: "JAX", LA: "LAR" };
+  for (const w of [cw, cw + 1].filter((x) => x <= 18)) {
+    const j = await getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${w}&dates=${season}`, 2).catch(() => null);
+    for (const e of j?.events || []) if (e.competitions?.[0]?.timeValid !== false) for (const x of e.competitions?.[0]?.competitors || []) (kick[w] ||= {})[AB[x.team.abbreviation] || x.team.abbreviation] = e.date;
+  }
+  if (Object.keys(d).length >= 30 && putIfChanged(join3(ROOT, "defpos.json"), { season, g, kick, d })) log("Gegnerwerte je Position aktualisiert");
+}
 async function main() {
   const only = process.argv.includes("--nur") ? process.argv[process.argv.indexOf("--nur") + 1] : null;
   mkdirSync2(G, { recursive: true });
@@ -1294,6 +1337,7 @@ async function main() {
     await sync(join3(G, `season_${y}.json`), `${SL}/stats/nfl/regular/${y}?season_type=regular`, y < +season && existsSync3(join3(G, `season_${y}.json`)));
   await NFL.nflverseCsv(season);
   await NFL.nflverseRosterCsv(season);
+  if (state.season_type === "regular" || cw > 1) await defPos(season, cw).catch((e) => log("Gegnerwerte: Fehler", String(e?.message || e).slice(0, 100)));
   let leagues = [];
   try {
     const cfg = JSON.parse(readFileSync3(CONFIG, "utf8"));
